@@ -113,6 +113,33 @@ export function drawSizeCard(
   return pickWeighted(pool, pool.map((c) => cardWeight(c, base, tilt)), rng);
 }
 
+/**
+ * «Спробувати удачу ще раз»: частіше повтор, щоб «доля» траплялася (рішення власника 2026-12-01).
+ * З імовірністю `draw.retry.sameCard` — одна з уже показаних карт; інакше з імовірністю `sameArchetype` —
+ * інша карта архетипу однієї з попередніх (за звичайними вагами з відбитком); інакше — звичайне тасування.
+ */
+export function drawRetryCard(
+  previous: readonly number[],
+  rng: Rng = secureRandom,
+  base: BananaBase = BANANA_BASE,
+  tilt?: Tilt | null,
+): BananaCard | null {
+  const prev = previous
+    .map((i) => base.cards.find((c) => c.index === i))
+    .filter((c): c is BananaCard => Boolean(c));
+  if (prev.length === 0) return drawSizeCard(new Set(), rng, base, tilt);
+  const { sameCard, sameArchetype } = base.draw.retry;
+  const u = rng();
+  if (u < sameCard) return prev[Math.min(prev.length - 1, Math.floor(rng() * prev.length))];
+  if (u < sameCard + sameArchetype) {
+    const arch = prev[Math.min(prev.length - 1, Math.floor(rng() * prev.length))].archetype;
+    const pool = base.cards.filter((c) => c.archetype === arch && !previous.includes(c.index));
+    const picked = pickWeighted(pool, pool.map((c) => cardWeight(c, base, tilt)), rng);
+    if (picked) return picked;
+  }
+  return drawSizeCard(new Set(), rng, base, tilt);
+}
+
 /** Шанси станів для другої карти в регіоні (сума = 1); невідомий регіон — регіон за замовчуванням. */
 export function card2Probabilities(
   region: RegionKey | undefined = undefined,
@@ -282,6 +309,10 @@ export function validateBase(base: BananaBase = BANANA_BASE): string[] {
   const iw = draw.imprintWeights;
   if (!iw || IMPRINT_PARTS.some((k) => !(iw[k] >= 0))) errors.push("imprintWeights: потрібні name, age, country, system ≥ 0");
   else if (Math.abs(IMPRINT_PARTS.reduce((acc, k) => acc + iw[k], 0) - 1) > 1e-6) errors.push("imprintWeights: сума має бути 1");
+  const rt = draw.retry;
+  if (!rt || !(rt.sameCard >= 0 && rt.sameArchetype >= 0 && rt.sameCard + rt.sameArchetype <= 1)) {
+    errors.push("retry: sameCard і sameArchetype ≥ 0, сума ≤ 1");
+  }
   if (!card2.regions[card2.defaultRegion]) errors.push(`немає регіону за замовчуванням ${card2.defaultRegion}`);
   for (const [k, r] of Object.entries(card2.regions)) {
     if (!(r.circumcisedShare >= 0 && r.circumcisedShare <= 1)) errors.push(`регіон ${k}: частка поза 0–1`);

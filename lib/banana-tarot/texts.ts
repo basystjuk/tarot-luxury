@@ -30,6 +30,8 @@ export interface BananaUi {
   errGuyAge: string;
   underageTitle: string;
   underageText: string;
+  /** Alt для фото молодих бананів на екрані «ще рано». */
+  underageImageAlt: string;
   ageBack: string;
   matureNote: string;
   legendNote: string;
