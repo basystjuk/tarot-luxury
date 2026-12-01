@@ -78,8 +78,8 @@ const MUTE_KEY = "ellen-soul:banana-tarot:mute";
 
 const FRAME_CM = frameWidthCm(BANANA_BASE.cards);
 const CARD_BY_INDEX = new Map(BANANA_BASE.cards.map((c) => [c.index, c]));
-const TYPE_NAME = new Map(BANANA_BASE.types.map((t) => [t.code, t.nameUk]));
-const ARCHETYPE_LABEL = new Map(BANANA_BASE.archetypes.map((a) => [a.key, a.labelUk]));
+const TYPE_NAME_UK = new Map(BANANA_BASE.types.map((t) => [t.code, t.nameUk]));
+const ARCHETYPE_LABEL_UK = new Map(BANANA_BASE.archetypes.map((a) => [a.key, a.labelUk]));
 
 type Step = "form" | "underage" | "shuffle" | "result";
 type Card2State = "ask" | "shuffling" | "shown" | "declined";
@@ -176,8 +176,11 @@ function displayName(name: string): string {
   return first.toLocaleUpperCase("uk") + rest.join("");
 }
 
-function typeLine(card: BananaCard): string {
-  return [ARCHETYPE_LABEL.get(card.archetype), TYPE_NAME.get(card.type)].filter(Boolean).join(" · ");
+/** «Архетип · вид» мовою сторінки (назви — у texts/<мова>.json; запасні — українські з бази). */
+function typeLine(card: BananaCard, texts: BananaTexts): string {
+  const arch = texts.archetypes?.[card.archetype] ?? ARCHETYPE_LABEL_UK.get(card.archetype);
+  const type = texts.types?.[card.type] ?? TYPE_NAME_UK.get(card.type);
+  return [arch, type].filter(Boolean).join(" · ");
 }
 
 function currentRegion(geoCountry: string | null) {
@@ -213,7 +216,7 @@ function storyInput(view: View, texts: BananaTexts, lang: Lang): StoryInput | nu
     title: ui.storyTitle,
     tarotSrc: tarot.image,
     cardName: getCardName(tarot, lang),
-    typeLine: typeLine(card),
+    typeLine: typeLine(card, texts),
     photoSrc: photoSrc(card.photo),
     photoCm: size,
     frameCm: FRAME_CM,
@@ -761,7 +764,7 @@ export default function BananaTarot({ geoCountry }: { geoCountry: string | null 
                     <p className="text-xs font-medium uppercase tracking-[0.18em] text-[#1C1512]">{cardName}</p>
                     <span className="text-xs text-[#C4A97A]">✦</span>
                   </div>
-                  <p className="text-sm tracking-wide text-[#7A6A58]">{typeLine(card)}</p>
+                  <p className="text-sm tracking-wide text-[#7A6A58]">{typeLine(card, texts)}</p>
                   {ageNote && (
                     <p className="mt-1 text-lg italic text-[#9A6E28] [font-family:var(--font-cormorant)]">
                       <Upright text={ageNote} />
@@ -824,7 +827,7 @@ export default function BananaTarot({ geoCountry }: { geoCountry: string | null 
                   frameCm={FRAME_CM}
                   scaleCm={SCALE_CM}
                   scaleLabel={fill(ui.scaleLabel, { n: SCALE_CM })}
-                  alt={`${typeLine(card)} — ${formatCm(card.lengthCm, lang)} × ${formatCm(card.thicknessCm, lang)} ${ui.cm}`}
+                  alt={`${typeLine(card, texts)} — ${formatCm(card.lengthCm, lang)} × ${formatCm(card.thicknessCm, lang)} ${ui.cm}`}
                 />
 
                 <p className="max-w-xl text-center text-[1.25rem] italic leading-relaxed text-[#5C4530] [font-family:var(--font-cormorant)]">

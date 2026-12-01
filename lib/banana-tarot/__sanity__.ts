@@ -198,7 +198,43 @@ console.log("");
     return Object.values(v as Record<string, string>).some((x) => !x.trim());
   }).map(([k]) => k);
   ok("тексти: усі рядки інтерфейсу заповнені", emptyUi.length === 0, emptyUi.join(", "));
-  ok("тексти: ru/en поки показують uk (переклад після релізу)", getBananaTexts("ru") === t && getBananaTexts("en") === t);
+  // ru/en — повні переклади тієї ж структури (переклад після релізу, рішення власника 2026-12-01).
+  const placeholders = (x: string) => (x.match(/\{\w+\}/g) ?? []).sort().join(",");
+  const flat = (v: unknown): string[] =>
+    typeof v === "string" ? [v] : Array.isArray(v) ? v.map(String) : Object.values(v as Record<string, string>);
+  for (const lang of ["ru", "en"] as const) {
+    const tr = getBananaTexts(lang);
+    ok(`переклад ${lang}: свій файл (не uk)`, tr !== t && tr.lang === lang);
+    const uiKeys = Object.keys(t.ui).sort().join();
+    ok(`переклад ${lang}: ті самі ключі інтерфейсу`, Object.keys(tr.ui).sort().join() === uiKeys);
+    const badPh = Object.keys(t.ui).filter((k) => {
+      const a = flat(t.ui[k as keyof typeof t.ui]).map(placeholders).join("|");
+      const b = flat(tr.ui[k as keyof typeof tr.ui]).map(placeholders).join("|");
+      return a !== b;
+    });
+    ok(`переклад ${lang}: плейсхолдери {…} збережені`, badPh.length === 0, badPh.join(", "));
+    const sets = ["cards", "cardsMature", "cardsLegend", "card2Cards"] as const;
+    const holes = sets.filter((k) => Array.from({ length: 78 }, (_, i) => tr[k][String(i)] ?? "").some((x) => !x.trim()));
+    ok(`переклад ${lang}: усі 78 × 4 описи на місці`, holes.length === 0, holes.join(", "));
+    const pools = levels.filter(([kind, key]) => (tr[kind][key]?.length ?? 0) !== (t[kind][key]?.length ?? -1));
+    ok(`переклад ${lang}: рядки довжини й товщини — стільки ж варіантів`, pools.length === 0, JSON.stringify(pools));
+    const archOk = BANANA_BASE.archetypes.every((a) => tr.archetypes[a.key]?.trim()) && BANANA_BASE.types.every((x) => tr.types[x.code]?.trim());
+    ok(`переклад ${lang}: назви всіх архетипів і видів`, archOk);
+    ok(`переклад ${lang}: тексти стану другої карти`, Boolean(tr.card2.cut?.trim() && tr.card2.uncut?.trim()));
+    const all = [
+      ...Object.values(tr.ui).flatMap(flat),
+      ...sets.flatMap((k) => Object.values(tr[k])),
+      ...Object.values(tr.length).flat(),
+      ...Object.values(tr.thickness).flat(),
+      ...Object.values(tr.archetypes),
+      ...Object.values(tr.types),
+      tr.card2.cut,
+      tr.card2.uncut,
+    ];
+    const leaked = all.filter((x) => (lang === "en" ? /[А-Яа-яЁёІіЇїЄєҐґ]/ : /[ІіЇїЄєҐґʼ]/).test(x));
+    ok(`переклад ${lang}: без українських слів`, leaked.length === 0, leaked.slice(0, 3).join(" | "));
+    ok(`переклад ${lang}: тексти другої карти всі різні`, new Set(Object.values(tr.card2Cards)).size === 78);
+  }
   ok("формат: 14,2 для uk, 14.2 для en", formatCm(14.2, "uk") === "14,2" && formatCm(14.2, "en") === "14.2" && formatCm(9, "uk") === "9,0");
   ok("шаблон: «Залишилось спроб: {n}»", fill(t.ui.attemptsLeft, { n: 2 }).includes("2") && fill("{a}{b}", { a: 1 }) === "1{b}");
 }
