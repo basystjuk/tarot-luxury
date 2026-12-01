@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { ALL_TOOL_IDS, type ToolId } from "@/lib/tools-config";
+import { ALL_TOOL_IDS, DEFAULT_TOOLS_ENABLED, type ToolId } from "@/lib/tools-config";
 import { useLanguage } from "@/hooks/useLanguage";
 
 type GateState = "loading" | "open" | "blocked";
@@ -45,9 +45,11 @@ export default function ToolGate({ id, children }: ToolGateProps) {
         setState(enabled || preview ? "open" : "blocked");
       })
       .catch(() => {
-        // On API failure, fail open — better to show the tool than to break
-        // public pages because of a transient blob fetch.
-        if (!cancelled) setState("open");
+        // On API failure fall back to the code default: tools that are on by
+        // default fail open (a transient blob fetch must not break public
+        // pages); tools that are off by default (e.g. 18+ Banana Tarot before
+        // release) stay hidden.
+        if (!cancelled) setState(DEFAULT_TOOLS_ENABLED[id] ? "open" : "blocked");
       });
     return () => {
       cancelled = true;

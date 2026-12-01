@@ -7,3 +7,14 @@ node_modules/
 .test-build/
 # Local site-content store for the "admin-safe-local" dev profile
 .local-content/
+
+# Banana Tarot — локальні робочі файли (репозиторій публічний): сторонні фото тренду,
+# проміжні генерації, архів, шрифти й стара копія текстів. У git — лише документи, дані й скрипти.
+banana/out/
+banana/_archive/
+banana/firefly/
+banana/_fonts/
+banana/banana 2 /
+banana/photo_*.jpg
+banana/preview.html
+banana/texts/

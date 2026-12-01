@@ -43,19 +43,28 @@ export default function ToolsPage() {
       <div className="grid gap-4 lg:grid-cols-[1fr_340px] lg:gap-6">
         <Card title="Інструменти Soul Studio">
           <div className="divide-y divide-[var(--sand-100)]">
-            {ALL_TOOL_IDS.map((id) => (
-              <SwitchRow
-                key={id}
-                label={TOOL_LABELS[id].uk}
-                description={
-                  <a href={`/uk/studio/${id}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:underline">
-                    /studio/{id} <ArrowUpRight size={12} aria-hidden />
-                  </a>
-                }
-                checked={enabled[id] ?? DEFAULT_TOOLS_ENABLED[id]}
-                onChange={(next) => setEnabled({ ...enabled, [id]: next })}
-              />
-            ))}
+            {ALL_TOOL_IDS.map((id) => {
+              // Вимкнений у коді (DEFAULT false) — сайт однаково тримає його вимкненим
+              // (lib/public-content.ts), тож перемикач лише збивав би з пантелику.
+              const locked = DEFAULT_TOOLS_ENABLED[id] === false;
+              return (
+                <SwitchRow
+                  key={id}
+                  label={TOOL_LABELS[id].uk}
+                  description={
+                    <>
+                      <a href={`/uk/studio/${id}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:underline">
+                        /studio/{id} <ArrowUpRight size={12} aria-hidden />
+                      </a>
+                      {locked && <span className="block">До релізу вимкнено в коді — дивіться через «Режим перегляду».</span>}
+                    </>
+                  }
+                  checked={locked ? false : (enabled[id] ?? DEFAULT_TOOLS_ENABLED[id])}
+                  disabled={locked}
+                  onChange={(next) => setEnabled({ ...enabled, [id]: next })}
+                />
+              );
+            })}
           </div>
         </Card>
         <Card title="Режим перегляду">

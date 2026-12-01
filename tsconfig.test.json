@@ -18,11 +18,13 @@
       "@/*": [
         "./*"
       ]
-    }
+    },
+    "resolveJsonModule": true
   },
   "include": [
     "lib/astro/**/*.ts",
     "lib/numerology/**/*.ts",
-    "lib/__sanity__/**/*.ts"
+    "lib/__sanity__/**/*.ts",
+    "lib/banana-tarot/**/*.ts"
   ]
 }

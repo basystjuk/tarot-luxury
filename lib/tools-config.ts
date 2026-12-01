@@ -16,7 +16,8 @@ export type ToolId =
   | "natal-chart"
   | "horoscope"
   | "year-forecast"
-  | "dreams";
+  | "dreams"
+  | "banana-tarot";
 
 export const ALL_TOOL_IDS: ToolId[] = [
   "daily-card",
@@ -27,6 +28,7 @@ export const ALL_TOOL_IDS: ToolId[] = [
   "horoscope",
   "year-forecast",
   "dreams",
+  "banana-tarot",
 ];
 
 /**
@@ -58,6 +60,9 @@ export const DEFAULT_TOOLS_ENABLED: Record<ToolId, boolean> = {
   // Phase D1 — Сонник: deterministic symbol detection (free) + AI dream
   // analysis (auth-gated) + SEO dream dictionary.
   dreams: true,
+  // Banana Tarot — жартівливе таро 18+ (без AI). OFF до релізу: власник дивиться
+  // через «Режим перегляду» в адмінці; на релізі — true (рішення власника).
+  "banana-tarot": false,
 };
 
 /** Human-readable labels for the admin toggles (uk/ru/en). */
@@ -70,6 +75,7 @@ export const TOOL_LABELS: Record<ToolId, { uk: string; ru: string; en: string }>
   horoscope:      { uk: "Гороскоп дня",       ru: "Гороскоп дня",         en: "Daily Horoscope" },
   "year-forecast":{ uk: "Прогноз року",       ru: "Прогноз года",         en: "Year Forecast" },
   dreams:         { uk: "Сонник",             ru: "Сонник",               en: "Dream Interpreter" },
+  "banana-tarot": { uk: "Banana Tarot 18+",   ru: "Banana Tarot 18+",     en: "Banana Tarot 18+" },
 };
 
 export function isToolEnabled(

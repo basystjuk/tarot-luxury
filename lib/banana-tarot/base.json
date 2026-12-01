@@ -1,0 +1,1245 @@
+{
+  "version": 1,
+  "updated": "2026-12-01",
+  "about": "База Banana Tarot. Правиться вручну за результатами практики; код читає її як є. Розміри карт (пара довжина + товщина) мають лишатися різними, крок 0,1 см; шанси рахуються з параметрів draw (τ і ваги форми) та weight карти. Перевірка після правок — npm test.",
+  "standard": {
+    "lengthCm": 14.2,
+    "lengthSdCm": 1.66,
+    "thicknessCm": 3.71,
+    "thicknessSdCm": 0.35,
+    "source": "довжина — українські джерела (14,2 см); SD довжини й обхват 11,66 см (SD 1,10) — Veale et al., BJU Int 2015"
+  },
+  "draw": {
+    "tau": 1.3,
+    "tauHelp": "розмʼякшення нормального розподілу: 1 — як у житті, більше — частіше крайні розміри",
+    "shapeWeights": {
+      "mini": 1.0,
+      "stocky": 1.0,
+      "classic": 1.0,
+      "long": 1.0,
+      "giant": 1.0,
+      "smile": 0.8,
+      "wave": 0.6,
+      "droop": 0.6,
+      "curl": 0.35
+    },
+    "personalTilt": 0.3,
+    "personalTiltHelp": "сила особистого відбитка обранця: кожен архетип посилюється чи послаблюється до ±30%; загальні частки по всіх людях не змінюються; далі вирішує випадковість",
+    "imprintWeights": { "name": 0.1, "age": 0.05, "country": 0.6, "system": 0.25 },
+    "imprintWeightsHelp": "з чого складається відбиток (рішення власника 2026-12-01): імʼя обранця 10%, вік 5%, країна 60%, решта 25% — система (нова випадкова частка на кожну спробу); сума має бути 1"
+  },
+  "hands": {
+    "length": [
+      {
+        "maxCm": 10.9,
+        "key": "one_palm"
+      },
+      {
+        "maxCm": 14.9,
+        "key": "two_palms"
+      },
+      {
+        "maxCm": 17.4,
+        "key": "two_palms_plus"
+      },
+      {
+        "maxCm": null,
+        "key": "not_enough_hands"
+      }
+    ],
+    "thickness": [
+      {
+        "maxCm": 3.2,
+        "key": "fingers_close_easily"
+      },
+      {
+        "maxCm": 3.9,
+        "key": "fingers_just_close"
+      },
+      {
+        "maxCm": 4.4,
+        "key": "fingers_barely_meet"
+      },
+      {
+        "maxCm": null,
+        "key": "fingers_dont_meet"
+      }
+    ]
+  },
+  "card2": {
+    "cutBonus": 0.05,
+    "cutBonusHelp": "колишня частка «напівобрізаного» віддана обрізаним (рішення власника 2026-12-01): P(обрізаний) = частка×(1−cutBonus) + cutBonus",
+    "defaultRegion": "UA",
+    "source": "Morris et al. 2016 (Erratum, PMC4820865), зважено за населенням World Bank 2023; сирі дані — banana/data/circumcision.csv",
+    "regions": {
+      "UA": {
+        "label": "Україна",
+        "circumcisedShare": 0.023,
+        "countries": 1
+      },
+      "EU": {
+        "label": "Європа",
+        "circumcisedShare": 0.0874,
+        "countries": 40
+      },
+      "AS": {
+        "label": "Азія",
+        "circumcisedShare": 0.3645,
+        "countries": 42
+      },
+      "AF": {
+        "label": "Африка",
+        "circumcisedShare": 0.8018,
+        "countries": 50
+      },
+      "NA": {
+        "label": "Північна Америка",
+        "circumcisedShare": 0.5117,
+        "countries": 15
+      },
+      "SA": {
+        "label": "Південна Америка",
+        "circumcisedShare": 0.0183,
+        "countries": 12
+      }
+    }
+  },
+  "age": {
+    "min": 18,
+    "mature": 65,
+    "legend": 90,
+    "max": 120,
+    "help": "Вік обранця: < min — «ще рано»; від mature — карта з приміткою «витриманий»; від legend — «легенда», без карти; > max — помилка вводу.",
+    "source": "Lindau et al., NEJM 2007 (статево активні за останній рік чоловіки: 57–64 р. — ~84%, 65–74 — ~67%, 75–85 — ~38%); після 85 даних майже немає"
+  },
+  "archetypes": [
+    {
+      "key": "cut",
+      "num": 0,
+      "labelUk": "Обрізаний чи ні",
+      "separate": true
+    },
+    {
+      "key": "mini",
+      "num": 1,
+      "labelUk": "Міні"
+    },
+    {
+      "key": "stocky",
+      "num": 2,
+      "labelUk": "Міцняк"
+    },
+    {
+      "key": "classic",
+      "num": 3,
+      "labelUk": "Золота середина"
+    },
+    {
+      "key": "droop",
+      "num": 4,
+      "labelUk": "Зажурений"
+    },
+    {
+      "key": "curl",
+      "num": 5,
+      "labelUk": "Закрут"
+    },
+    {
+      "key": "wave",
+      "num": 6,
+      "labelUk": "Хвиля"
+    },
+    {
+      "key": "smile",
+      "num": 7,
+      "labelUk": "Усмішка"
+    },
+    {
+      "key": "long",
+      "num": 8,
+      "labelUk": "Довгий"
+    },
+    {
+      "key": "giant",
+      "num": 9,
+      "labelUk": "Гігант"
+    }
+  ],
+  "types": [
+    {
+      "code": "0.1",
+      "archetype": "cut",
+      "nameUk": "Необрізаний"
+    },
+    {
+      "code": "0.2",
+      "archetype": "cut",
+      "nameUk": "Обрізаний"
+    },
+    {
+      "code": "1.1",
+      "archetype": "mini",
+      "nameUk": "Мізинчик"
+    },
+    {
+      "code": "1.2",
+      "archetype": "mini",
+      "nameUk": "Ріжок"
+    },
+    {
+      "code": "1.3",
+      "archetype": "mini",
+      "nameUk": "Бочечка"
+    },
+    {
+      "code": "1.4",
+      "archetype": "mini",
+      "nameUk": "Напівдужка"
+    },
+    {
+      "code": "1.5",
+      "archetype": "mini",
+      "nameUk": "Дужка"
+    },
+    {
+      "code": "1.6",
+      "archetype": "mini",
+      "nameUk": "Пухляш"
+    },
+    {
+      "code": "2.1",
+      "archetype": "stocky",
+      "nameUk": "Короткий товстун"
+    },
+    {
+      "code": "2.2",
+      "archetype": "stocky",
+      "nameUk": "Грушка"
+    },
+    {
+      "code": "2.3",
+      "archetype": "stocky",
+      "nameUk": "Грушка-хвилька"
+    },
+    {
+      "code": "2.4",
+      "archetype": "stocky",
+      "nameUk": "Бочка"
+    },
+    {
+      "code": "3.1",
+      "archetype": "classic",
+      "nameUk": "Малий класичний"
+    },
+    {
+      "code": "3.2",
+      "archetype": "classic",
+      "nameUk": "Класичний"
+    },
+    {
+      "code": "3.3",
+      "archetype": "classic",
+      "nameUk": "Стрункий"
+    },
+    {
+      "code": "3.4",
+      "archetype": "classic",
+      "nameUk": "Пологий"
+    },
+    {
+      "code": "3.5",
+      "archetype": "classic",
+      "nameUk": "Повний"
+    },
+    {
+      "code": "4.1",
+      "archetype": "droop",
+      "nameUk": "Похилений"
+    },
+    {
+      "code": "5.1",
+      "archetype": "curl",
+      "nameUk": "Гачок"
+    },
+    {
+      "code": "5.2",
+      "archetype": "curl",
+      "nameUk": "Равлик"
+    },
+    {
+      "code": "5.3",
+      "archetype": "curl",
+      "nameUk": "Знак питання"
+    },
+    {
+      "code": "5.4",
+      "archetype": "curl",
+      "nameUk": "Кільце"
+    },
+    {
+      "code": "5.5",
+      "archetype": "curl",
+      "nameUk": "Кочерга"
+    },
+    {
+      "code": "6.1",
+      "archetype": "wave",
+      "nameUk": "Зиґзаґ"
+    },
+    {
+      "code": "6.2",
+      "archetype": "wave",
+      "nameUk": "Полога хвиля"
+    },
+    {
+      "code": "6.3",
+      "archetype": "wave",
+      "nameUk": "Довга хвиля"
+    },
+    {
+      "code": "7.1",
+      "archetype": "smile",
+      "nameUk": "Мала усмішка"
+    },
+    {
+      "code": "7.2",
+      "archetype": "smile",
+      "nameUk": "Глибока тонка"
+    },
+    {
+      "code": "7.3",
+      "archetype": "smile",
+      "nameUk": "Класична усмішка"
+    },
+    {
+      "code": "7.4",
+      "archetype": "smile",
+      "nameUk": "Кривенька"
+    },
+    {
+      "code": "7.5",
+      "archetype": "smile",
+      "nameUk": "Широка усмішка"
+    },
+    {
+      "code": "7.6",
+      "archetype": "smile",
+      "nameUk": "Велика глибока"
+    },
+    {
+      "code": "8.1",
+      "archetype": "long",
+      "nameUk": "Плавний довгий"
+    },
+    {
+      "code": "8.2",
+      "archetype": "long",
+      "nameUk": "Стрункий довгий"
+    },
+    {
+      "code": "8.3",
+      "archetype": "long",
+      "nameUk": "Вигнутий довгий"
+    },
+    {
+      "code": "8.4",
+      "archetype": "long",
+      "nameUk": "Товстий довгий"
+    },
+    {
+      "code": "8.5",
+      "archetype": "long",
+      "nameUk": "Рівний довгий"
+    },
+    {
+      "code": "8.6",
+      "archetype": "long",
+      "nameUk": "Тонкий довгий"
+    },
+    {
+      "code": "8.7",
+      "archetype": "long",
+      "nameUk": "Великий вигнутий"
+    },
+    {
+      "code": "9.1",
+      "archetype": "giant",
+      "nameUk": "Гігант класичний"
+    },
+    {
+      "code": "9.2",
+      "archetype": "giant",
+      "nameUk": "Гігант рівний"
+    },
+    {
+      "code": "9.3",
+      "archetype": "giant",
+      "nameUk": "Гігант тонкий"
+    },
+    {
+      "code": "9.4",
+      "archetype": "giant",
+      "nameUk": "Рекордсмен"
+    }
+  ],
+  "cards": [
+    {
+      "index": 0,
+      "name": "The Fool",
+      "archetype": "giant",
+      "type": "9.3",
+      "lengthCm": 19.1,
+      "thicknessCm": 4.0,
+      "photo": 4,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 1,
+      "name": "The Magician",
+      "archetype": "long",
+      "type": "8.1",
+      "lengthCm": 16.2,
+      "thicknessCm": 3.8,
+      "photo": 1,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 2,
+      "name": "The High Priestess",
+      "archetype": "classic",
+      "type": "3.3",
+      "lengthCm": 14.5,
+      "thicknessCm": 3.6,
+      "photo": 2,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 3,
+      "name": "The Empress",
+      "archetype": "stocky",
+      "type": "2.4",
+      "lengthCm": 14.5,
+      "thicknessCm": 4.8,
+      "photo": 3,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 4,
+      "name": "The Emperor",
+      "archetype": "giant",
+      "type": "9.3",
+      "lengthCm": 19.0,
+      "thicknessCm": 3.9,
+      "photo": 4,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 5,
+      "name": "The Hierophant",
+      "archetype": "wave",
+      "type": "6.2",
+      "lengthCm": 16.1,
+      "thicknessCm": 4.0,
+      "photo": 5,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 6,
+      "name": "The Lovers",
+      "archetype": "smile",
+      "type": "7.3",
+      "lengthCm": 16.3,
+      "thicknessCm": 4.2,
+      "photo": 37,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 7,
+      "name": "The Chariot",
+      "archetype": "mini",
+      "type": "1.3",
+      "lengthCm": 9.8,
+      "thicknessCm": 3.6,
+      "photo": 7,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 8,
+      "name": "Strength",
+      "archetype": "smile",
+      "type": "7.3",
+      "lengthCm": 16.0,
+      "thicknessCm": 4.1,
+      "photo": 8,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 9,
+      "name": "The Hermit",
+      "archetype": "mini",
+      "type": "1.1",
+      "lengthCm": 9.2,
+      "thicknessCm": 2.9,
+      "photo": 9,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 10,
+      "name": "Wheel of Fortune",
+      "archetype": "curl",
+      "type": "5.1",
+      "lengthCm": 15.1,
+      "thicknessCm": 4.3,
+      "photo": 10,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 11,
+      "name": "Justice",
+      "archetype": "classic",
+      "type": "3.1",
+      "lengthCm": 13.2,
+      "thicknessCm": 3.3,
+      "photo": 11,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 12,
+      "name": "The Hanged Man",
+      "archetype": "droop",
+      "type": "4.1",
+      "lengthCm": 14.2,
+      "thicknessCm": 3.8,
+      "photo": 12,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 13,
+      "name": "Death",
+      "archetype": "wave",
+      "type": "6.1",
+      "lengthCm": 15.2,
+      "thicknessCm": 3.8,
+      "photo": 13,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 14,
+      "name": "Temperance",
+      "archetype": "classic",
+      "type": "3.2",
+      "lengthCm": 14.2,
+      "thicknessCm": 3.7,
+      "photo": 14,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 15,
+      "name": "The Devil",
+      "archetype": "long",
+      "type": "8.4",
+      "lengthCm": 16.6,
+      "thicknessCm": 4.4,
+      "photo": 15,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 16,
+      "name": "The Tower",
+      "archetype": "long",
+      "type": "8.7",
+      "lengthCm": 17.8,
+      "thicknessCm": 4.5,
+      "photo": 16,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 17,
+      "name": "The Star",
+      "archetype": "curl",
+      "type": "5.3",
+      "lengthCm": 15.2,
+      "thicknessCm": 4.1,
+      "photo": 17,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 18,
+      "name": "The Moon",
+      "archetype": "giant",
+      "type": "9.1",
+      "lengthCm": 18.8,
+      "thicknessCm": 4.4,
+      "photo": 18,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 19,
+      "name": "The Sun",
+      "archetype": "long",
+      "type": "8.6",
+      "lengthCm": 17.7,
+      "thicknessCm": 3.7,
+      "photo": 19,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 20,
+      "name": "Judgement",
+      "archetype": "classic",
+      "type": "3.4",
+      "lengthCm": 14.6,
+      "thicknessCm": 3.9,
+      "photo": 20,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 21,
+      "name": "The World",
+      "archetype": "smile",
+      "type": "7.1",
+      "lengthCm": 15.7,
+      "thicknessCm": 4.1,
+      "photo": 21,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 22,
+      "name": "Ace of Wands",
+      "archetype": "giant",
+      "type": "9.1",
+      "lengthCm": 18.9,
+      "thicknessCm": 4.4,
+      "photo": 22,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 23,
+      "name": "Two of Wands",
+      "archetype": "classic",
+      "type": "3.2",
+      "lengthCm": 14.5,
+      "thicknessCm": 3.8,
+      "photo": 14,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 24,
+      "name": "Three of Wands",
+      "archetype": "long",
+      "type": "8.2",
+      "lengthCm": 16.3,
+      "thicknessCm": 3.8,
+      "photo": 24,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 25,
+      "name": "Four of Wands",
+      "archetype": "smile",
+      "type": "7.5",
+      "lengthCm": 16.6,
+      "thicknessCm": 4.1,
+      "photo": 25,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 26,
+      "name": "Five of Wands",
+      "archetype": "wave",
+      "type": "6.1",
+      "lengthCm": 15.5,
+      "thicknessCm": 3.9,
+      "photo": 13,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 27,
+      "name": "Six of Wands",
+      "archetype": "wave",
+      "type": "6.3",
+      "lengthCm": 17.2,
+      "thicknessCm": 4.1,
+      "photo": 27,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 28,
+      "name": "Seven of Wands",
+      "archetype": "stocky",
+      "type": "2.4",
+      "lengthCm": 14.8,
+      "thicknessCm": 4.8,
+      "photo": 3,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 29,
+      "name": "Eight of Wands",
+      "archetype": "curl",
+      "type": "5.4",
+      "lengthCm": 16.5,
+      "thicknessCm": 4.0,
+      "photo": 29,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 30,
+      "name": "Nine of Wands",
+      "archetype": "curl",
+      "type": "5.5",
+      "lengthCm": 16.7,
+      "thicknessCm": 4.0,
+      "photo": 30,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 31,
+      "name": "Ten of Wands",
+      "archetype": "giant",
+      "type": "9.4",
+      "lengthCm": 19.1,
+      "thicknessCm": 4.1,
+      "photo": 35,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 32,
+      "name": "Page of Wands",
+      "archetype": "mini",
+      "type": "1.4",
+      "lengthCm": 10.5,
+      "thicknessCm": 3.2,
+      "photo": 68,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 33,
+      "name": "Knight of Wands",
+      "archetype": "long",
+      "type": "8.5",
+      "lengthCm": 18.0,
+      "thicknessCm": 4.3,
+      "photo": 61,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 34,
+      "name": "Queen of Wands",
+      "archetype": "classic",
+      "type": "3.5",
+      "lengthCm": 15.1,
+      "thicknessCm": 4.2,
+      "photo": 34,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 35,
+      "name": "King of Wands",
+      "archetype": "giant",
+      "type": "9.4",
+      "lengthCm": 19.2,
+      "thicknessCm": 3.9,
+      "photo": 35,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 36,
+      "name": "Ace of Cups",
+      "archetype": "classic",
+      "type": "3.5",
+      "lengthCm": 15.4,
+      "thicknessCm": 4.3,
+      "photo": 34,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 37,
+      "name": "Two of Cups",
+      "archetype": "smile",
+      "type": "7.3",
+      "lengthCm": 16.0,
+      "thicknessCm": 4.2,
+      "photo": 37,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 38,
+      "name": "Three of Cups",
+      "archetype": "stocky",
+      "type": "2.1",
+      "lengthCm": 13.5,
+      "thicknessCm": 4.3,
+      "photo": 38,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 39,
+      "name": "Four of Cups",
+      "archetype": "droop",
+      "type": "4.1",
+      "lengthCm": 14.5,
+      "thicknessCm": 3.9,
+      "photo": 12,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 40,
+      "name": "Five of Cups",
+      "archetype": "droop",
+      "type": "4.1",
+      "lengthCm": 13.9,
+      "thicknessCm": 3.7,
+      "photo": 12,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 41,
+      "name": "Six of Cups",
+      "archetype": "mini",
+      "type": "1.2",
+      "lengthCm": 10.0,
+      "thicknessCm": 2.8,
+      "photo": 51,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 42,
+      "name": "Seven of Cups",
+      "archetype": "curl",
+      "type": "5.2",
+      "lengthCm": 15.2,
+      "thicknessCm": 4.3,
+      "photo": 42,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 43,
+      "name": "Eight of Cups",
+      "archetype": "smile",
+      "type": "7.2",
+      "lengthCm": 16.1,
+      "thicknessCm": 4.1,
+      "photo": 48,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 44,
+      "name": "Nine of Cups",
+      "archetype": "smile",
+      "type": "7.4",
+      "lengthCm": 16.8,
+      "thicknessCm": 4.4,
+      "photo": 45,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 45,
+      "name": "Ten of Cups",
+      "archetype": "smile",
+      "type": "7.4",
+      "lengthCm": 16.5,
+      "thicknessCm": 4.3,
+      "photo": 45,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 46,
+      "name": "Page of Cups",
+      "archetype": "mini",
+      "type": "1.5",
+      "lengthCm": 10.7,
+      "thicknessCm": 3.1,
+      "photo": 55,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 47,
+      "name": "Knight of Cups",
+      "archetype": "classic",
+      "type": "3.5",
+      "lengthCm": 14.8,
+      "thicknessCm": 4.1,
+      "photo": 34,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 48,
+      "name": "Queen of Cups",
+      "archetype": "smile",
+      "type": "7.2",
+      "lengthCm": 15.8,
+      "thicknessCm": 3.9,
+      "photo": 48,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 49,
+      "name": "King of Cups",
+      "archetype": "long",
+      "type": "8.3",
+      "lengthCm": 16.5,
+      "thicknessCm": 4.2,
+      "photo": 49,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 50,
+      "name": "Ace of Swords",
+      "archetype": "long",
+      "type": "8.2",
+      "lengthCm": 16.6,
+      "thicknessCm": 3.9,
+      "photo": 24,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 51,
+      "name": "Two of Swords",
+      "archetype": "mini",
+      "type": "1.2",
+      "lengthCm": 9.7,
+      "thicknessCm": 2.7,
+      "photo": 51,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 52,
+      "name": "Three of Swords",
+      "archetype": "curl",
+      "type": "5.3",
+      "lengthCm": 15.5,
+      "thicknessCm": 4.2,
+      "photo": 17,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 53,
+      "name": "Four of Swords",
+      "archetype": "long",
+      "type": "8.6",
+      "lengthCm": 18.0,
+      "thicknessCm": 3.8,
+      "photo": 19,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 54,
+      "name": "Five of Swords",
+      "archetype": "curl",
+      "type": "5.5",
+      "lengthCm": 17.0,
+      "thicknessCm": 4.1,
+      "photo": 30,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 55,
+      "name": "Six of Swords",
+      "archetype": "mini",
+      "type": "1.5",
+      "lengthCm": 10.4,
+      "thicknessCm": 3.0,
+      "photo": 55,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 56,
+      "name": "Seven of Swords",
+      "archetype": "wave",
+      "type": "6.2",
+      "lengthCm": 16.4,
+      "thicknessCm": 4.1,
+      "photo": 5,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 57,
+      "name": "Eight of Swords",
+      "archetype": "curl",
+      "type": "5.4",
+      "lengthCm": 16.8,
+      "thicknessCm": 4.1,
+      "photo": 29,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 58,
+      "name": "Nine of Swords",
+      "archetype": "mini",
+      "type": "1.6",
+      "lengthCm": 10.9,
+      "thicknessCm": 3.8,
+      "photo": 58,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 59,
+      "name": "Ten of Swords",
+      "archetype": "long",
+      "type": "8.6",
+      "lengthCm": 17.4,
+      "thicknessCm": 3.6,
+      "photo": 19,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 60,
+      "name": "Page of Swords",
+      "archetype": "stocky",
+      "type": "2.3",
+      "lengthCm": 14.3,
+      "thicknessCm": 4.1,
+      "photo": 60,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 61,
+      "name": "Knight of Swords",
+      "archetype": "long",
+      "type": "8.5",
+      "lengthCm": 17.7,
+      "thicknessCm": 4.2,
+      "photo": 61,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 62,
+      "name": "Queen of Swords",
+      "archetype": "classic",
+      "type": "3.1",
+      "lengthCm": 13.5,
+      "thicknessCm": 3.4,
+      "photo": 11,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 63,
+      "name": "King of Swords",
+      "archetype": "long",
+      "type": "8.4",
+      "lengthCm": 16.9,
+      "thicknessCm": 4.5,
+      "photo": 15,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 64,
+      "name": "Ace of Pentacles",
+      "archetype": "stocky",
+      "type": "2.4",
+      "lengthCm": 14.2,
+      "thicknessCm": 4.7,
+      "photo": 3,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 65,
+      "name": "Two of Pentacles",
+      "archetype": "wave",
+      "type": "6.3",
+      "lengthCm": 17.5,
+      "thicknessCm": 4.2,
+      "photo": 27,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 66,
+      "name": "Three of Pentacles",
+      "archetype": "stocky",
+      "type": "2.1",
+      "lengthCm": 13.8,
+      "thicknessCm": 4.4,
+      "photo": 38,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 67,
+      "name": "Four of Pentacles",
+      "archetype": "mini",
+      "type": "1.3",
+      "lengthCm": 9.9,
+      "thicknessCm": 3.8,
+      "photo": 67,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 68,
+      "name": "Five of Pentacles",
+      "archetype": "mini",
+      "type": "1.4",
+      "lengthCm": 10.2,
+      "thicknessCm": 3.1,
+      "photo": 68,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 69,
+      "name": "Six of Pentacles",
+      "archetype": "smile",
+      "type": "7.6",
+      "lengthCm": 17.2,
+      "thicknessCm": 4.5,
+      "photo": 77,
+      "card2": "cut",
+      "weight": 1
+    },
+    {
+      "index": 70,
+      "name": "Seven of Pentacles",
+      "archetype": "mini",
+      "type": "1.6",
+      "lengthCm": 11.2,
+      "thicknessCm": 3.9,
+      "photo": 58,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 71,
+      "name": "Eight of Pentacles",
+      "archetype": "stocky",
+      "type": "2.3",
+      "lengthCm": 14.6,
+      "thicknessCm": 4.2,
+      "photo": 60,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 72,
+      "name": "Nine of Pentacles",
+      "archetype": "giant",
+      "type": "9.2",
+      "lengthCm": 19.0,
+      "thicknessCm": 4.3,
+      "photo": 72,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 73,
+      "name": "Ten of Pentacles",
+      "archetype": "giant",
+      "type": "9.2",
+      "lengthCm": 19.1,
+      "thicknessCm": 4.4,
+      "photo": 72,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 74,
+      "name": "Page of Pentacles",
+      "archetype": "classic",
+      "type": "3.4",
+      "lengthCm": 14.9,
+      "thicknessCm": 4.0,
+      "photo": 20,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 75,
+      "name": "Knight of Pentacles",
+      "archetype": "stocky",
+      "type": "2.2",
+      "lengthCm": 14.4,
+      "thicknessCm": 4.2,
+      "photo": 76,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 76,
+      "name": "Queen of Pentacles",
+      "archetype": "stocky",
+      "type": "2.2",
+      "lengthCm": 14.1,
+      "thicknessCm": 4.1,
+      "photo": 76,
+      "card2": "uncut",
+      "weight": 1
+    },
+    {
+      "index": 77,
+      "name": "King of Pentacles",
+      "archetype": "smile",
+      "type": "7.6",
+      "lengthCm": 16.9,
+      "thicknessCm": 4.4,
+      "photo": 77,
+      "card2": "uncut",
+      "weight": 1
+    }
+  ]
+}

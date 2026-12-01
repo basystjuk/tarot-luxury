@@ -22,6 +22,7 @@ import {
 } from "../content-store";
 import { galleryExtension, isGalleryImagePathname } from "../gallery";
 import { STUDIO_TOOL_CARDS, studioOverridesFrom, studioToolTexts, type StudioToolTexts } from "../data/studio-tools";
+import { ALL_TOOL_IDS } from "../tools-config";
 import { jsonLd } from "../seo/json-ld";
 import { lowestPrice } from "../data/services";
 
@@ -110,7 +111,7 @@ function gallery() {
 
 function studio() {
   const daily = STUDIO_TOOL_CARDS[0];
-  eq("8 Studio tools", STUDIO_TOOL_CARDS.length, 8);
+  eq("one Studio card per registered tool", STUDIO_TOOL_CARDS.map((c) => c.id).sort(), [...ALL_TOOL_IDS].sort());
   eq("no override → default text", studioToolTexts(daily, null).title_uk, daily.title_uk);
   const ov = { id: daily.id, title_uk: "Нова назва", title_ru: "", title_en: "", desc_uk: "", desc_ru: "", desc_en: "" };
   eq("override wins, empty fields fall back", studioToolTexts(daily, [ov]).title_ru, daily.title_ru);
