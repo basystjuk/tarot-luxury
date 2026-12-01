@@ -1,0 +1,819 @@
+{
+  "lang": "en",
+  "about": "Banana Tarot texts in English — translated from Ukrainian (2026-12-01, after release, owner decision). uk.json is the source of meaning.",
+  "ui": {
+    "tag": "18+ · Just for fun",
+    "title": "Banana Tarot",
+    "subtitle": "The cards know what he's like. Even the things you're too shy to ask 🍌",
+    "intro": "Fill in the form — and the cards will show you 🍌 your chosen one",
+    "girlNameLabel": "Your name",
+    "girlNamePlaceholder": "E.g., Emma",
+    "guyNameLabel": "His name",
+    "guyNamePlaceholder": "E.g., Andrew",
+    "guyAgeLabel": "His age",
+    "guyAgePlaceholder": "E.g., 27",
+    "reveal": "Reveal the card",
+    "errGirlName": "Write your name",
+    "errGuyName": "Write his name",
+    "errGuyAge": "Enter his age as a number — from 1 to 120",
+    "underageTitle": "Too early to know his secrets",
+    "underageText": "Let him ripen 🌱 Just a little more waiting.",
+    "ageBack": "Enter another age",
+    "matureNote": "Aged like a vintage wine 🍷 Plenty of fire left in him!",
+    "legendNote": "He has seen more than the whole deck put together 🎩",
+    "shuffle": [
+      "Shuffling the deck…",
+      "The cards are whispering…",
+      "Almost there…"
+    ],
+    "resultFor": "{girl}, here's what {guy} is really like",
+    "repeatGuy": "{guy}? You've already asked the cards about him 😏 Here's what they said",
+    "lengthLabel": "Length of pleasure",
+    "thicknessLabel": "Fullness of pleasure",
+    "cm": "cm",
+    "scaleLabel": "{n} cm",
+    "fateSame": "The same card twice — that's no coincidence. That's fate 💫",
+    "fateSimilar": "The cards show him the same way again — you can't run from fate 💫",
+    "fateTriple": "Third time the same — the Universe sets its seal: he's your destiny ❤️",
+    "chooseTitle": "Three different cards — three different roads",
+    "chooseText": "This time fate stays silent and leaves the choice to you. Pick the one your heart is drawn to: where the soul leans, there lies the truth ❤️",
+    "chosenNote": "The heart never lies 💫 You chose him",
+    "card2Title": "One more of his secrets",
+    "card2Open": "Reveal the secret",
+    "card2No": "No, that's enough",
+    "card2Labels": {
+      "uncut": "Uncut",
+      "cut": "Cut"
+    },
+    "retryLuck": "Try your luck again: {guy}",
+    "attemptsLeft": "Attempts left: {n}",
+    "nextGuy": "Check out one more",
+    "friend": "Read for a friend",
+    "save": "Save",
+    "saving": "Preparing the picture…",
+    "saveDone": "Saved ✨",
+    "saveError": "Didn't work — try again",
+    "goddessTitle": "You're a goddess!",
+    "goddessText": "Three different men — and all of them for you 👑",
+    "goddessOk": "Continue",
+    "insatiableTitle": "Insatiable!",
+    "insatiableText": "{n} chosen ones already — the cards can barely keep shuffling 😏",
+    "insatiableNote": "That's a real collection now — save it before the cards lose track.",
+    "insatiableSave": "Save the collection",
+    "insatiableOk": "Keep hunting",
+    "collectionButton": "My collection ({n})",
+    "collectionTitle": "Collection of chosen ones",
+    "collectionTotal": "In total — {cm} cm of happiness",
+    "collectionJoke": "The cards got tired of shuffling, but you didn't. The Museum of Modern Love is already writing to you 😏",
+    "collectionMore": "and {n} more…",
+    "disclaimer": "Just for fun · 18+ · not medical information. Full names are never sent to the server; your collection is stored only in your browser.",
+    "soundOn": "Turn sound on",
+    "soundOff": "Turn sound off",
+    "storyTitle": "My chosen one",
+    "shareText": "The cards revealed my chosen one 🍌 Try it too:",
+    "socialTitle": "More secrets on my socials",
+    "socialInstagram": "Instagram",
+    "socialTiktok": "TikTok",
+    "socialYoutube": "YouTube",
+    "socialTelegram": "Telegram"
+  },
+  "archetypes": {
+    "cut": "Cut or Uncut",
+    "mini": "Mini",
+    "stocky": "Stocky",
+    "classic": "Golden Mean",
+    "droop": "Droopy",
+    "curl": "Curl",
+    "wave": "Wave",
+    "smile": "Smile",
+    "long": "Long",
+    "giant": "Giant"
+  },
+  "types": {
+    "0.1": "Uncut",
+    "0.2": "Cut",
+    "1.1": "Pinkie",
+    "1.2": "Little Horn",
+    "1.3": "Little Barrel",
+    "1.4": "Half Arc",
+    "1.5": "Arc",
+    "1.6": "Chubby",
+    "2.1": "Short & Thick",
+    "2.2": "Little Pear",
+    "2.3": "Wavy Pear",
+    "2.4": "Barrel",
+    "3.1": "Small Classic",
+    "3.2": "Classic",
+    "3.3": "Slender",
+    "3.4": "Gentle Curve",
+    "3.5": "Full",
+    "4.1": "Bowed",
+    "5.1": "Hook",
+    "5.2": "Snail",
+    "5.3": "Question Mark",
+    "5.4": "Ring",
+    "5.5": "Poker",
+    "6.1": "Zigzag",
+    "6.2": "Gentle Wave",
+    "6.3": "Long Wave",
+    "7.1": "Small Smile",
+    "7.2": "Deep & Slim",
+    "7.3": "Classic Smile",
+    "7.4": "Lopsided",
+    "7.5": "Wide Smile",
+    "7.6": "Big & Deep",
+    "8.1": "Smooth Long",
+    "8.2": "Slender Long",
+    "8.3": "Curved Long",
+    "8.4": "Thick Long",
+    "8.5": "Straight Long",
+    "8.6": "Slim Long",
+    "8.7": "Big Curved",
+    "9.1": "Classic Giant",
+    "9.2": "Straight Giant",
+    "9.3": "Slim Giant",
+    "9.4": "Record Holder"
+  },
+  "cards": {
+    "0": "An eternal wanderer with wind in his head and a spark in his eyes: he leaps into the new without fear — and takes you along. Fools are lucky, and this one especially: fate rewarded him generously.",
+    "1": "A magician with everything at hand: a word, a gesture, a glance — and you're already enchanted. His main trick is long and smooth, like a lovely evening you never want to end.",
+    "2": "Mysterious and wise: he knows more about you than you've told him. Slender and elegant — he reveals his secrets slowly, and only to the one he trusts.",
+    "3": "Generous and caring, like the Empress herself: he'll feed you, warm you, spoil you. Not the longest in the deck, but the most powerful — a real barrel of sweet surprises.",
+    "4": "A true rock of a man: reliable, with a plan for life and a firm word. His empire stretches far — and you'll see that for yourself 😉",
+    "5": "Traditions, flowers, meeting your mom — he does everything properly. But behind the serious facade hides a gentle wave that will rock you softly and for a long time.",
+    "6": "The card of the perfect couple: you'll recognise each other at first sight. His curve follows the line of your lips when you're happy 😊",
+    "7": "A winner racing ahead at full speed. Small but sturdy and determined, like a race car: compact, but what a ride!",
+    "8": "Strong yet gentle: he tames lions and your fears. Curved like a smile — and that's exactly what he'll keep bringing to your face.",
+    "9": "A quiet intellectual with a lantern: he searched long for the one — and found you. Compact, but with tenderness enough for two. And he holds his lantern with confidence 😉",
+    "10": "Unpredictable as fate itself: a romantic today, an adventurer tomorrow. With a telling curve — so life never gets too sweet. The wheel is turning in your favour.",
+    "11": "Honest and balanced: he shares everything equally — kisses and chores alike. Neat, classic, nothing extra — exactly as much as happiness needs.",
+    "12": "A dreamer who loves to see the world from a different angle. A little pensive and prone to musing — but whisper his name and he'll come alive before your eyes 😉",
+    "13": "Don't be scared — this is the card of big changes. He'll turn your life upside down, and you'll love it. He moves in waves — swim along with him.",
+    "14": "The golden mean in everything: unhurried, mixing everything in the right proportions. Exactly the average size in Ukraine — a classic that needs nothing added.",
+    "15": "A seducer you can hardly tear yourself away from: one look and you're in his chains — happily. Long, strong and exactly as sinful as you want him to be 😈",
+    "16": "A storm that wrecks boredom: not a single day without adventure. Tall, powerful and full of character — no wonder his card looks like a tower.",
+    "17": "A dreamer under the stars who believes in miracles — and makes them happen for you. Mysterious, curved like a question mark: solving him is a pleasure of its own ✨",
+    "18": "A mysterious night-time romantic: he opens up best in the moonlight. Big and mysterious as the night sky — and just as mesmerising 🌙",
+    "19": "A sunny guy who always brings warmth and fun. Long and slender like a sunbeam — and just as warming 🌞",
+    "20": "The one who hears your call the first time and awakens the best in you. Full of strength, with a gentle curve — reliable classic with a touch of drive.",
+    "21": "With him you'll have it all: travel, harmony and the feeling that the world is at your feet. Rounded and whole, like the World itself — and he holds you just as close 🌍",
+    "22": "Pure energy and passion: with him it all starts with a spark — and grows into a blaze. The cards aren't joking: a wand like this is rare 🔥",
+    "23": "A strategist holding a map of the world: he plans your future together years ahead. Classic and reliable — no surprises except pleasant ones.",
+    "24": "A dreamer with a far horizon: he looks ahead and waits for his ships — that is, for you. Slender and straight all the way — worth the wait.",
+    "25": "Celebrations, a wedding, a home with garlands — he's made for happy moments. Generous and wide, like a smile at a party that never ends 🎉",
+    "26": "A mischief-maker and an athlete: loves to compete and never gives up. Twisty like his character — you'll never be bored with him.",
+    "27": "A winner on a white horse, greeted with applause. Long and wavy like a victory march — and he loves winning together with you 🏆",
+    "28": "A fighter who never retreats: he'll defend you and your relationship from the whole world. Strong as a fortress wall — a real anchor in any storm.",
+    "29": "Lightning-fast and passionate: messages, flowers, dates — everything flies to you like an arrow. Curled into a ring — maybe a hint at a very different ring? 💍",
+    "30": "Hardened and steadfast: he's been through a lot but still believes in love. With a telling hook — and he won't let go of what's his.",
+    "31": "A hard worker who carries everything on his shoulders — and he'll carry you in his arms. His load is no joke: not everyone could lift it 😮",
+    "32": "A young enthusiast with burning eyes: everything excites him, everything is a first. Small, but with so much spark there's fire enough for you both.",
+    "33": "A fiery rider racing toward adventure — and toward you. Long, straight and fast: every date with him feels like a race.",
+    "34": "Charismatic and confident: always the centre of attention, but he looks only at you. Full and generous — a classic you can never have too much of.",
+    "35": "A leader, fire and charisma. The record holder of the deck — the cards actually whistled. Treasure this spread: it comes up rarely.",
+    "36": "Feelings overflowing: the cup of his heart is full to the brim — and all of it is for you. Full, generous and tender as first love 💧",
+    "37": "Your kindred spirit: one meeting of the eyes and everything is clear. Curved like the smile you'll exchange on your first date.",
+    "38": "The life of the party: every evening with him is a celebration, and his friends become yours. Short but sturdy — it's not the length of the toast that counts, but its strength 🥂",
+    "39": "A slightly sad dreamer who doesn't notice the happiness right under his nose. Pensive and drooping — but give him your attention and he'll blossom before your eyes.",
+    "40": "A sensitive soul who knows how to be sad — and how to treasure those close to him. A little crestfallen, but your smile restores his strength in an instant.",
+    "41": "A sweet romantic with childlike sincerity: brings flowers and remembers all your first dates. Small like a gift in pretty wrapping — but so full of warmth!",
+    "42": "A dreamer with a thousand fantasies — and you're in every one of them. Twisted like his ideas — every day with him is a new fairy tale.",
+    "43": "A seeker of depth: the surface isn't enough — he wants real feelings. Deep and slender like his soul — and just as unpredictable.",
+    "44": "The wish card: everything you wished for is him. Happy with life, with a playful curve — and he knows how to please 😉",
+    "45": "Family-minded and warm, with a rainbow over the house: you want him forever. With a mischievous curve — so happiness isn't only the quiet kind 🌈",
+    "46": "A tender dreamer who surprises you at every step — even with a fish from a cup. Small, curved like an arc and as affectionate as a kitten 🐟",
+    "47": "A romantic on a white horse with a cup in his hand: serenades, poems, roses. Full of feelings and generous with tenderness — a classic prince.",
+    "48": "An empath who feels you without words. Deep and caring, with a soft curve — like a cradle for your feelings.",
+    "49": "Calm and wise like the sea: with him everything is quiet, deep and safe. Long, with a beautiful curve — the true captain of your heart ⚓",
+    "50": "A sharp mind and unvarnished honesty: he says what he thinks — and does what he says. Straight and slender like a raised blade ⚔️",
+    "51": "Careful with decisions: he thinks long, but once he chooses — it's forever. Small and curved like a little horn, but his heart is big.",
+    "52": "He's survived a broken heart — and now knows the value of real feelings. Curved like a question: “Are you the one?” Looks like the answer is “yes” ❤️",
+    "53": "Calm and balanced: he knows how to rest and gives you peace and quiet. Long and straight — he lies down beside you like a knight from a fairy tale.",
+    "54": "A trickster who wins every argument: he always knows how to get his way. With a telling hook — and he's already hooked you 😏",
+    "55": "A quiet guide who will carry you through any storm to a peaceful shore. Small and curved like an arc, but reliable as a boat on still water.",
+    "56": "Nimble and mysterious: he'll quietly steal your heart — you won't even notice. He moves in a soft wave: unnoticed, but very sure of himself.",
+    "57": "A little tangled in his own thoughts — but you'll untie every knot. Curled into a ring: hug him and he's yours.",
+    "58": "A night-time thinker whom only your voice can calm. Small, chubby and so sweet that every worry fades 🌙",
+    "59": "He's been through it all — and now he's ready for a new life with you. Long and slender like a new day after the longest night 🌅",
+    "60": "Curious and quick-witted: asks a thousand questions and remembers every answer you give. Sturdy, with a little belly and a gentle wave — an unexpectedly pleasant surprise.",
+    "61": "Decisive and swift: he sees the goal — and flies toward it. Long and straight like his path to your heart ⚡",
+    "62": "Sharp-tongued, honest and independent: arguing with him is fun, and making up is even more fun. Classic and neat — nothing extra, but full of character.",
+    "63": "Commanding and fair: his word is law, and his arms are the safest place. Long and strong, like everything he decides.",
+    "64": "A golden chance in your hands: stability, wealth, comfort — it all begins with him. Sturdy and dense like a gold coin 🪙",
+    "65": "A juggler who manages everything: work, sport and you — all in flow. Long and wavy, as flexible as his schedule.",
+    "66": "A jack of all trades: he'll renovate, build the wardrobe and fix your mood. Not the longest, but sturdy — quality handiwork 🔨",
+    "67": "Thrifty and reliable: he keeps everything valuable safe — and you're the most valuable of all. Small, but dense and sturdy like a piggy bank.",
+    "68": "Modest and loyal: he'll walk through snow and storm with you, holding your hand. Small, but with a huge heart that warms the coldest night ❄️",
+    "69": "Generous without limits: he shares everything — time, warmth and himself. Big, deep and curved like a sincere smile 🎁",
+    "70": "A patient gardener: he invests time in the relationship — and reaps a rich harvest. Small and round like a ripe fruit — and very sweet 🍑",
+    "71": "A hard worker and perfectionist: he does everything carefully, with love for detail. Sturdy, with a gentle wave — and he knows exactly what goes where.",
+    "72": "Luxury and self-sufficiency: he lives beautifully and wants to share it with you. Big, straight and stately — true luxury 💎",
+    "73": "Lineage, wealth and tradition: with him you're behind a stone wall for generations. Big and straight — a true family heirloom 🏰",
+    "74": "A diligent student who wants to know everything about you — in detail. Classic, full of strength, with a gentle curve — and he tries very hard.",
+    "75": "Slow but incredibly reliable: if he promised, he'll do it. Sturdy, with a little belly and a neck, like a pear — and just as sweet 🍐",
+    "76": "A cosy homebody whose place smells of pies, with a blanket waiting on the sofa. Sturdy and round — holding him is pure pleasure.",
+    "77": "Successful and generous: no money drama with him, only pleasant shopping. Big, with a deep curve — generous in everything 👑"
+  },
+  "cardsMature": {
+    "0": "An adventurer with years of practice: he leaps into the new as boldly as at twenty — and with the same generous reserve of strength.",
+    "1": "A magician with decades of practice: his tricks are polished by years, and the main one still works flawlessly 🎩",
+    "2": "Wise and unhurried: he knows women's secrets better than any textbook — and shares them only with the one he trusts.",
+    "3": "A caring host with experience: he'll feed you, warm you and prove that strength only grows with the years.",
+    "4": "An emperor with a long reign: his empire hasn't shrunk by a centimetre — tested by time 😉",
+    "5": "The classic school of courtship: flowers, compliments and an unhurried wave of tenderness — nobody does it like this anymore.",
+    "6": "He has known how to love for a long time, and truly: his smile still makes knees go weak 😊",
+    "7": "An experienced driver: speed isn't the point anymore — the point is knowing when to step on the gas.",
+    "8": "Strength tempered by the years: gentle, patient and still sure of every move.",
+    "9": "A sage with a lantern: he searched for a long time, but now he knows exactly where to shine it 😉",
+    "10": "He's spun the Wheel of Fortune more than once — and still spins it skilfully. A curve with experience is the most interesting kind.",
+    "11": "Fair and neat: the years taught him to give exactly as much as needed — and a little extra on top.",
+    "12": "A philosopher in no hurry: a little pensive, but whisper something in his ear and he'll get younger before your eyes 😉",
+    "13": "He's lived through so many changes that none scare him now: his wave is calm, deep and confident.",
+    "14": "A master of right proportions: the years taught him not to rush — and that's exactly why it's so good with him.",
+    "15": "A seducer with experience: he knows every sin by heart and still isn't tired of repeating them 😈",
+    "16": "A tower that has withstood every storm: tall, strong and still holding the line.",
+    "17": "A romantic who has believed in miracles all his life — and still knows how to make them happen ✨",
+    "18": "A night-time romantic with experience: the moon has seen his exploits and still blushes 🌙",
+    "19": "Warm like the summer sun even in December: energy enough for two, experience enough for three 🌞",
+    "20": "He answers your call the first time: the years have only sharpened his instincts.",
+    "21": "He's travelled half the world and knows for sure: the best place is next to you. His hugs are world-class 🌍",
+    "22": "A fire that never goes out: the years go by, and the wand still holds the flame 🔥",
+    "23": "A strategist with long experience: the plan for the evening is thought through to the last detail — and carried out flawlessly.",
+    "24": "He still looks past the horizon and waits for his ships — and believe me, they still come in.",
+    "25": "The soul of every party: dances till morning and still has energy for you 🎉",
+    "26": "A veteran of competition: the younger ones are still warming up, and he's already won.",
+    "27": "A winner with experience: he's still greeted with applause — and for good reason 🏆",
+    "28": "He's held the line for decades and never once given ground. Sturdy as an old fortress.",
+    "29": "Still swift as an arrow: messages, flowers and surprises fly to you without delay 💍",
+    "30": "Battle-hardened and still on duty: he won't let go of what's his — experience doesn't fade.",
+    "31": "He's carried a whole life on his shoulders — and he'll carry you in his arms without even getting winded 😮",
+    "32": "Forever young at heart: the passion of a twenty-year-old and the skill of a master.",
+    "33": "A rider with experience: he no longer drives the horse hard, but he always brings it to the finish.",
+    "34": "Charisma polished by the years: still the centre of attention — and still looking only at you.",
+    "35": "A king who won't give up his throne: the records of his youth still stand 👑",
+    "36": "A cup of feelings filled over the years: there's only more tenderness in it now 💧",
+    "37": "He knows what a kindred spirit is worth — and will never let her go.",
+    "38": "A master of toasts with experience: the toasts are spot-on, and he has energy for the whole night 🥂",
+    "39": "A pensive sage: he now notices the happiness under his nose right away — and takes it in his hands.",
+    "40": "He knows how to treasure every moment, because he knows what it's worth. A little sentimental, but very grateful.",
+    "41": "An old-school romantic: remembers every date and still brings flowers. Small, but warm as the best memory.",
+    "42": "A dreamer with rich experience: half his dreams have come true — the rest will come true with you.",
+    "43": "He travelled a long road in search of depth — and found it. Now he shares it generously.",
+    "44": "He's fulfilled every wish but one — you. And he still knows how to please 😉",
+    "45": "A family patriarch with a rainbow over the house: warmth and energy enough for the whole family 🌈",
+    "46": "He surprises you like a boy: flowers one day, a fish from a cup the next. A young heart — and not only the heart 🐟",
+    "47": "A prince on a white horse with experience: the serenades are polished, the roses always fresh.",
+    "48": "He feels you without words — the years taught him to read hearts. Soft and deep, like a favourite armchair.",
+    "49": "A captain who has seen every sea: he steers calmly, confidently and always to a quiet harbour ⚓",
+    "50": "His mind is as sharp as ever — and the blade still hasn't gone dull ⚔️",
+    "51": "He took a long time to choose, but now he knows exactly what he wants. And how to get it.",
+    "52": "The broken heart healed long ago — now he loves more wisely and more strongly ❤️",
+    "53": "He knows how to rest — so when the moment comes, he always has the strength.",
+    "54": "An old trickster: he knows every move — and a few that haven't been invented yet 😏",
+    "55": "An experienced guide: he'll carry you through any storm — he's seen worse.",
+    "56": "He learned to steal hearts when he was young — and hasn't lost the knack.",
+    "57": "He's untied plenty of knots in life — and he'll untie yours at the first touch.",
+    "58": "He doesn't sleep at night — not from worry, but from sheer energy 🌙",
+    "59": "He's lived through everything — and greets every new day with you like the first 🌅",
+    "60": "Still curious: he knows the answers to every question — and asks new, more interesting ones.",
+    "61": "As swift as ever: he sees the goal from afar and still hits it ⚡",
+    "62": "Sharp-tongued and experienced at making up — and making up with him is the best part.",
+    "63": "His word has been law for many years, and his arms are still the safest place.",
+    "64": "A golden reserve built up over the years: stability, comfort and strength that never lose value 🪙",
+    "65": "He's been juggling things for half a century — and has never once let you slip from his hands.",
+    "66": "A master with golden hands: so experienced the tools obey him at a half-turn 🔨",
+    "67": "For years he's kept the most valuable things safe — and his most valuable thing is always ready for action.",
+    "68": "He's been through snow and storms — so he holds your hand firmly and warmly ❄️",
+    "69": "Generosity tested by time: he shares warmth and himself — and his reserves never run dry 🎁",
+    "70": "A gardener with experience: he knows when the fruit is sweetest — and right now it's in season 🍑",
+    "71": "A perfectionist with decades of practice: he does everything carefully — and guarantees the result.",
+    "72": "Luxury money can't buy: maturity, taste and a stature that have only improved with the years 💎",
+    "73": "A family heirloom in perfect condition: sturdy, big and more valuable with every year 🏰",
+    "74": "The eternal student who has become a professor: he tries just as hard, but knows far more.",
+    "75": "Slow but tireless: once he starts, he'll see it through — and more than once 🍐",
+    "76": "Cosiness with experience: pies, a blanket and strong hugs that warm better than any radiator.",
+    "77": "Successful and generous in everything: the years have added wealth, taste and confidence 👑"
+  },
+  "cardsLegend": {
+    "0": "He's wandered the world so long that the wind learned from him. A legend who is still generously lucky.",
+    "1": "An old magician: his tricks are in the textbooks now, and the main one is still in working order 🎩",
+    "2": "He knows secrets nobody else remembers — and he'll whisper one of them to you.",
+    "3": "A patriarch of comfort: he's outlived every fashion, and sturdiness is an eternal classic.",
+    "4": "An emperor of an era: he's watched empires fall, but his still stands 😉",
+    "5": "A living keeper of tradition: nobody courts this beautifully anymore — and nobody will learn to.",
+    "6": "He has loved in every era — and still falls in love as if for the first time 😊",
+    "7": "A racing veteran: he drives at a leisurely pace, but his shelf holds the most trophies.",
+    "8": "A strength as old as the hills: he tamed lions long ago, now he tames hearts.",
+    "9": "His lantern is an antique — but it shines exactly where it should 😉",
+    "10": "He's seen so many turns of the Wheel of Fortune that now he steers it himself.",
+    "11": "The wisdom of a whole century: he knows what's fair — and gives generously.",
+    "12": "He's looked at the world from every possible angle — and says the best angle is next to you 😉",
+    "13": "He's lived through every change of the century — and still changes the lives of those around him for the better.",
+    "14": "A master of measure and patience: he's in no hurry — and that's his greatest strength.",
+    "15": "A seducer of legendary rank: there are stories about his sins, and he keeps adding new ones 😈",
+    "16": "A tower that neither storms nor years could conquer: it stands — and will keep standing.",
+    "17": "The stars saw him young — and they still can't stop looking ✨",
+    "18": "The moon remembers him as a young man — and is still jealous 🌙",
+    "19": "His sun never sets: there's warmth for all the grandchildren — and for you too 🌞",
+    "20": "He's heard every call of the century, but he'll answer yours first.",
+    "21": "He's seen the whole world — and still discovers it for you 🌍",
+    "22": "A fire that has burned for a whole century: the flame hasn't grown any smaller 🔥",
+    "23": "He plans far ahead — because time, as everyone knows, is on his side.",
+    "24": "He's waited for all his ships to come in — now he's waiting for you.",
+    "25": "He's partied at the weddings of three generations — and he'll dance at yours 🎉",
+    "26": "He's outplayed every rival — and, to be honest, outlived them too 😏",
+    "27": "A winner who has been celebrated by several generations 🏆",
+    "28": "A fortress that hasn't surrendered once in a whole century.",
+    "29": "An arrow flying through the ages: it still hits right in the heart 💍",
+    "30": "He's seen every battle — and in the most important one, for you, he won't retreat either.",
+    "31": "He's carried a whole era on his shoulders — he'll carry you without noticing 😮",
+    "32": "Young at heart for more than ninety years — and the spark hasn't faded.",
+    "33": "A rider who has outlived his horses — but not his passion.",
+    "34": "Charisma the years couldn't erase: he still draws every eye — and still looks at you.",
+    "35": "A legendary king: his records have stood unbroken for a century 👑",
+    "36": "A cup filled over a whole century: tenderness is spilling over the brim 💧",
+    "37": "He waited for you all his life — and at last you're here.",
+    "38": "He's outlasted every party of the century — and is still the last to go home 🥂",
+    "39": "He's turned down many cups, but he won't turn down yours.",
+    "40": "He knows the value of every moment like no one else: with him each one is worth its weight in gold.",
+    "41": "A walking history of love: he was giving flowers back in the days of yore — and still does.",
+    "42": "He's fulfilled so many dreams that now he fulfils other people's. Yours is next.",
+    "43": "He set out in search of depth back in the last century — and found it with you.",
+    "44": "He has everything in life — and still makes wishes come true 😉",
+    "45": "Patriarch of a big family: the rainbow over his house has shone for several generations 🌈",
+    "46": "He surprises you like a young man — and his fish-from-a-cup trick dates from the last century 🐟",
+    "47": "A knight who sang serenades back in the gramophone days — and hasn't lost his voice.",
+    "48": "He's been reading hearts for a century — he read yours in the first second.",
+    "49": "A captain who has sailed every sea in the world: his ship is still under way ⚓",
+    "50": "A blade forged back in the last century — and still sharp ⚔️",
+    "51": "He chose for a lifetime — and he chose you. The decision is final.",
+    "52": "A heart that has survived everything now knows how to love for real ❤️",
+    "53": "A master of rest with a century of practice — but when he wakes up, hold on tight.",
+    "54": "A trickster who has outplayed even time 😏",
+    "55": "He's carried more than one generation through the storms — he'll get you there too.",
+    "56": "How many hearts he's stolen in a century — impossible to count. Yours goes into the collection.",
+    "57": "He's untangled every knot of the century — he'll untangle yours too.",
+    "58": "Sleepless nights are an old tradition of his — only now they're from inspiration 🌙",
+    "59": "He's lived through everything possible — and opens a new chapter with you 🌅",
+    "60": "He was asking questions back in the last century — and still learns something new about you.",
+    "61": "Swift as lightning — no, lightning can barely keep up with him ⚡",
+    "62": "Sharp-tongued for a whole century — he's never lost a battle of words.",
+    "63": "His verdicts are history, and his hugs are legend.",
+    "64": "The golden reserve of an era: they don't mint coins like this anymore 🪙",
+    "65": "He juggles centuries — and has never dropped a thing.",
+    "66": "A craftsman they'd invite to restore the pyramids: his hands are still golden 🔨",
+    "67": "He's guarded treasures for a hundred years — and the most valuable one is still in working order.",
+    "68": "He's been through every winter of the century — and still warms other people's hands ❄️",
+    "69": "Generosity that hasn't run out in a century: he shares everything he has — and he has a lot 🎁",
+    "70": "A gardener who grew a whole garden of generations — the harvest is still sweet 🍑",
+    "71": "A perfectionist aged for a century: every job he turns into a masterpiece.",
+    "72": "Luxury recognised by time: stately as a column of an ancient temple 💎",
+    "73": "He is a family heirloom himself: they don't make them like this anymore 🏰",
+    "74": "He's been learning all his life — and now knows more about women than any textbook.",
+    "75": "Slow as a century, and just as inevitable 🍐",
+    "76": "Host of eternal comfort: pies, a blanket and wisdom that warms.",
+    "77": "A king of wealth and experience: in a century he's gathered everything — now you too 👑"
+  },
+  "length": {
+    "one_palm": [
+      "Compact and tender — the kind you want to keep safe like your sweetest secret.",
+      "A little wonder: he'll hide in your palms and give more warmth than you'd think.",
+      "Tender as a first kiss — and just as thrilling."
+    ],
+    "two_palms": [
+      "Exactly as he should be — as if made just for you.",
+      "Fits perfectly in your palms: the cards say you're a match.",
+      "No more, no less — the golden size that's easy to fall for."
+    ],
+    "two_palms_plus": [
+      "More generous than you dreamed — the sweetest surprise of the night.",
+      "Your palms aren't enough — and that's exactly what drives you wild.",
+      "More than dreams can hold: a true gift of fate."
+    ],
+    "not_enough_hands": [
+      "The cards are blushing: fate gives a gift this generous once in a lifetime.",
+      "Even two hands aren't enough — you'll have to snuggle closer 😏",
+      "A legend your friends whisper about. Now he's yours."
+    ]
+  },
+  "thickness": {
+    "fingers_close_easily": [
+      "Refined and delicate, like a gentle touch.",
+      "Slender and elegant — everything with him is easy and tender.",
+      "Slim as a line in a love letter — and just as touching."
+    ],
+    "fingers_just_close": [
+      "Harmonious and perfectly yours — like two halves of one whole.",
+      "Just right for your hand to rest confident and warm.",
+      "The proportions of a classic lover: nothing extra, everything in its place."
+    ],
+    "fingers_barely_meet": [
+      "Firm and confident — you'll feel his strength from the first touch 🔥",
+      "Reliable as an embrace you never want to leave.",
+      "Thick and hot — your fingers will have to try hard."
+    ],
+    "fingers_dont_meet": [
+      "Powerful as true passion — hold on tight 🔥",
+      "A strength you can't wrap your hand around — only feel with all your heart.",
+      "So mighty your friends won't believe it. Check for yourself 😉"
+    ]
+  },
+  "variants": {
+    "0": [
+      0,
+      1
+    ],
+    "1": [
+      1,
+      0
+    ],
+    "2": [
+      2,
+      2
+    ],
+    "3": [
+      0,
+      1
+    ],
+    "4": [
+      1,
+      0
+    ],
+    "5": [
+      2,
+      2
+    ],
+    "6": [
+      0,
+      1
+    ],
+    "7": [
+      1,
+      0
+    ],
+    "8": [
+      2,
+      2
+    ],
+    "9": [
+      1,
+      1
+    ],
+    "10": [
+      1,
+      0
+    ],
+    "11": [
+      2,
+      2
+    ],
+    "12": [
+      0,
+      1
+    ],
+    "13": [
+      1,
+      0
+    ],
+    "14": [
+      2,
+      2
+    ],
+    "15": [
+      0,
+      1
+    ],
+    "16": [
+      1,
+      1
+    ],
+    "17": [
+      2,
+      2
+    ],
+    "18": [
+      0,
+      1
+    ],
+    "19": [
+      1,
+      0
+    ],
+    "20": [
+      2,
+      2
+    ],
+    "21": [
+      0,
+      1
+    ],
+    "22": [
+      1,
+      0
+    ],
+    "23": [
+      2,
+      2
+    ],
+    "24": [
+      0,
+      1
+    ],
+    "25": [
+      1,
+      0
+    ],
+    "26": [
+      2,
+      2
+    ],
+    "27": [
+      0,
+      1
+    ],
+    "28": [
+      1,
+      0
+    ],
+    "29": [
+      2,
+      2
+    ],
+    "30": [
+      0,
+      1
+    ],
+    "31": [
+      1,
+      0
+    ],
+    "32": [
+      2,
+      2
+    ],
+    "33": [
+      0,
+      1
+    ],
+    "34": [
+      1,
+      0
+    ],
+    "35": [
+      2,
+      2
+    ],
+    "36": [
+      0,
+      1
+    ],
+    "37": [
+      1,
+      0
+    ],
+    "38": [
+      2,
+      2
+    ],
+    "39": [
+      0,
+      1
+    ],
+    "40": [
+      1,
+      0
+    ],
+    "41": [
+      2,
+      2
+    ],
+    "42": [
+      0,
+      1
+    ],
+    "43": [
+      1,
+      0
+    ],
+    "44": [
+      2,
+      2
+    ],
+    "45": [
+      0,
+      1
+    ],
+    "46": [
+      1,
+      0
+    ],
+    "47": [
+      2,
+      2
+    ],
+    "48": [
+      0,
+      1
+    ],
+    "49": [
+      1,
+      0
+    ],
+    "50": [
+      2,
+      2
+    ],
+    "51": [
+      0,
+      1
+    ],
+    "52": [
+      1,
+      0
+    ],
+    "53": [
+      2,
+      2
+    ],
+    "54": [
+      0,
+      1
+    ],
+    "55": [
+      1,
+      0
+    ],
+    "56": [
+      2,
+      2
+    ],
+    "57": [
+      0,
+      1
+    ],
+    "58": [
+      1,
+      0
+    ],
+    "59": [
+      2,
+      2
+    ],
+    "60": [
+      0,
+      1
+    ],
+    "61": [
+      1,
+      0
+    ],
+    "62": [
+      2,
+      2
+    ],
+    "63": [
+      0,
+      1
+    ],
+    "64": [
+      1,
+      0
+    ],
+    "65": [
+      2,
+      2
+    ],
+    "66": [
+      0,
+      1
+    ],
+    "67": [
+      1,
+      0
+    ],
+    "68": [
+      2,
+      2
+    ],
+    "69": [
+      0,
+      1
+    ],
+    "70": [
+      1,
+      0
+    ],
+    "71": [
+      2,
+      2
+    ],
+    "72": [
+      0,
+      1
+    ],
+    "73": [
+      1,
+      0
+    ],
+    "74": [
+      2,
+      2
+    ],
+    "75": [
+      0,
+      2
+    ],
+    "76": [
+      1,
+      1
+    ],
+    "77": [
+      2,
+      2
+    ]
+  },
+  "card2": {
+    "uncut": "A classic: everything's in place, nothing removed. The surprise comes wrapped — you'll unwrap it yourself 🎁",
+    "cut": "Minimalism and order: no extra wrapping. Neat — like everything he does ✨"
+  },
+  "card2Cards": {
+    "0": "Travels light, but always carries his own “bundle”: everything original, nothing lost along the way 🎒",
+    "1": "A magician with no sleeves: no hidden tricks — everything's on the table, like his cups, swords and wands 🪄",
+    "2": "Keeper of secrets behind the veil: the most interesting part is always under cover — revealed only to the chosen one 🌙",
+    "3": "All natural, like nature itself: he never changed or removed a thing — he blooms just as he grew 🌾",
+    "4": "A conservative and a master of his house: in his domain everything follows the old order of his ancestors. The crown stays on 👑",
+    "5": "Everything by the rules and canons: he keeps nothing extra, order above all — even under the robe 📜",
+    "6": "Like Adam in the Garden of Eden: he hides nothing from the one he loves. Open and sincere 🍎",
+    "7": "Rides in armour under a canopy: protected from every side, and the main thing in a reliable case 🛡️",
+    "8": "A lion with its jaws open — and he's the same: strong, open and hiding nothing behind his mane 🦁",
+    "9": "A modest man in a long cloak: he hides his most precious things under his hood and shows them only to the one who finds him with a lantern 🏮",
+    "10": "The wheel turned — and fate decided for him: it removed the extra and left the main thing for you 🎡",
+    "11": "The sword in his hand isn't for show: he cut exactly as much as needed — all perfectly fair ⚖️",
+    "12": "He sees the world upside down, but keeps everything of his in place — nothing fell off, it's all there 🙃",
+    "13": "The card of change: the old falls away, the new begins. He parted with the past decisively — and with no wrapping 🥀",
+    "14": "Everything in moderation: he carries nothing extra, pouring feelings from cup to cup without spilling a drop 🏺",
+    "15": "A seducer with nothing to hide: it's all on display — and that's exactly what drives you wild 😈",
+    "16": "Lightning knocked the crown off the tower — and it's the same with him: the roof's blown off, everything is open 🌩️",
+    "17": "Hides nothing, like a star in the night sky: open, honest and shining with no wrapping ✨",
+    "18": "Mysterious as the moon behind clouds: he keeps the most interesting part in the shadows and shows it only when night falls 🌘",
+    "19": "Open as the sun at its peak: hides nothing in the shadows, warms sincerely without a single cloud ☀️",
+    "20": "He hears the trumpet's call — and opens up completely: with him everything is honest, no veils and no secrets 📯",
+    "21": "Dancing at the very heart of the world, barely covered by a scarf: all the best is plain to see 🌍",
+    "22": "A wand growing straight out of a cloud: straight, strong and with no extra bark — all visible at first glance 🔥",
+    "23": "A strategist holding the world in his hands and his plans under lock and key: he'll reveal them when he's ready 🌐",
+    "24": "He stands with his back to you, gazing at the sea: the intrigue stays — what's in front, you'll find out later ⛵",
+    "25": "A celebration under garlands: everything's unwrapped like wedding gifts — not a single box left closed 🎉",
+    "26": "Loves competition and fair play: no hidden trump cards — everything's out in the open, may the best man win 🤺",
+    "27": "A winner on a white horse: he has nothing to hide — everyone sees him anyway in his laurel wreath 🏆",
+    "28": "A defender holding the line: he won't give up what's his to anyone — not a bit, all intact 🛡️",
+    "29": "Fast as eight wands in flight: no time for wrapping — straight down to business ⚡",
+    "30": "A seasoned sentry: he's been through a lot but kept what's his — everything in its original condition 🪵",
+    "31": "He carries everything himself and lost nothing on the way: fully equipped, straight from the factory 📦",
+    "32": "An enthusiast with burning eyes: he's first to open everything interesting — himself included 🦎",
+    "33": "The fiery rider races so fast that the wind tore away everything extra long ago 🐎",
+    "34": "Open as a sunflower to the sun: charisma on display, no shadows and no secrets 🌻",
+    "35": "A king in a floor-length mantle: the deck's record holder, who keeps his treasures under a royal cover 👑",
+    "36": "A cup overflowing: feelings won't fit into any wrapping — everything is open and spilling over 💧",
+    "37": "A kindred spirit: no veils between you — open to each other from the first toast 🥂",
+    "38": "The life of any party: honest and wide open — here's to openness! 🍷",
+    "39": "Sitting under a tree with his arms crossed: he keeps everything closed until you offer something truly worthwhile 🌳",
+    "40": "Wrapped in a dark cloak: he hides his feelings deep, but under the cloak everything is safe and sound 🖤",
+    "41": "An old-school romantic: just like the good old days — natural, homely, in the original packaging 💐",
+    "42": "A dreamer with a thousand fantasies, and the main one is under a veil in the central cup: a surprise awaits you 🎭",
+    "43": "He walks into the night in a red cloak in search of depth: he takes his secrets with him — and reveals them to the one who follows 🌙",
+    "44": "Happy with life and himself: he's put all his treasures on display — and is proud of every one 🏅",
+    "45": "A rainbow over the house and not a cloud: with him everything is clear, open and secret-free — go ahead and build happiness 🌈",
+    "46": "The fish has already peeked out of the cup — and he's the same: he hides no surprises, shows everything at once 🐟",
+    "47": "A knight in armour from head to toe: he sings serenades openly, and everything else stays behind a trusty visor 🏇",
+    "48": "He holds a cup with a lid — and himself the same way: his most intimate side is closed and will open only for you 🏆",
+    "49": "Calm as the sea: the depth is hidden beneath the waves, and the treasure awaits the one who truly dives 🌊",
+    "50": "A sharp sword in a hand from the clouds: he cut away everything extra right at the start — clean, precise, no hesitation 🗡️",
+    "51": "Crossed two swords blindfolded — and still cut precisely: a master of his craft ⚔️",
+    "52": "Three swords pierced his heart — and he knows the price of pain: everything extra fell away, only the real remains 💘",
+    "53": "Resting like a knight in a chapel: quiet, calm and covered to his toes — nothing disturbed 🕯️",
+    "54": "A trickster who gathered all the swords: he trimmed his own extra first, while the others were still arguing 😏",
+    "55": "A quiet guide across the water: he carries everything precious wrapped up so not a drop gets in 🛶",
+    "56": "He quietly carried the swords out of the camp — and just as quietly got rid of the extra. Nobody batted an eye 🥷",
+    "57": "Wrapped from head to toe like a gift: the untying is up to you, and there will definitely be a surprise 🎁",
+    "58": "Hiding under the blanket from night-time thoughts: everything interesting is under the covers until the fears fall asleep 🌃",
+    "59": "He's been through it all and started with a clean slate: he cast off the old and greets the new openly, like the dawn ⛅",
+    "60": "Curious and quick-witted: he wants to see everything in the open — and hides nothing himself 🌬️",
+    "61": "Charging into battle with his sword raised: decisive and sharp — he cut off the extra in one stroke 🗡️",
+    "62": "Honest to the end: he tells the truth to your face and can't stand extra wrapping — in words or in life 🔪",
+    "63": "Commanding and fair: his sword settled everything once and for all — clean, even and with nothing extra ⚖️",
+    "64": "A gold coin in a hand from the clouds: a treasure fully equipped, with its original gilding too 🪙",
+    "65": "A juggler who manages everything: he spun and spun — and the extra got lost somewhere. Now he rides the wave lightly 🤹",
+    "66": "A master who builds for the ages: handmade and authentic, no alterations — just as nature intended 🛠️",
+    "67": "Thrifty: he holds on to what's his and gives nothing away — not a coin, not a bit. It's all still there 💰",
+    "68": "He'll walk through snow and storm with you, bundled up to the ears: he'll keep the warmth — and what's his too ❄️",
+    "69": "Generous without limits: he gave away all the extra, and kept the very best — pure and simple — for you 🤲",
+    "70": "A patient gardener: he never trims anything before its time — everything grows naturally, as intended 🌿",
+    "71": "A perfectionist with a chisel in his hand, who never trimmed anything off himself: mastery in the details, nature untouched 🔨",
+    "72": "Luxury in every detail, even the falcon wears a hood — and it's the same with him: an expensive case, fine craftsmanship 🦅",
+    "73": "Lineage, wealth and tradition: everything passed down from his ancestors in pristine condition — a family heirloom 🏰",
+    "74": "A diligent student studying the coin from every side: he keeps his treasures whole and untouched 📜",
+    "75": "Slow and reliable in full armour: in no hurry to take anything off — everything stays on, as it should 🐴",
+    "76": "A cosy homebody: everything at home is wrapped in blankets, and he's like a warm bundle you want to unwrap 🧶",
+    "77": "Successful and generous: he keeps everything of his in luxurious packaging, like an expensive holiday gift 🍇"
+  }
+}

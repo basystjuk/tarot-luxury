@@ -1,11 +1,12 @@
 /**
  * Тексти Banana Tarot: інтерфейс, описи 78 карт, романтичні рядки про довжину й товщину, друга карта.
  *
- * Джерело — `./texts/<мова>.json`. Зараз є лише uk: ru/en перекладаємо ПІСЛЯ релізу й тестів
- * (рішення власника 2026-12-01), до того ru/en показують uk. Щоб додати мову — покласти `ru.json` / `en.json`
- * тієї ж структури й зареєструвати в `BY_LANG`.
+ * Джерело — `./texts/<мова>.json` (uk — оригінал; ru/en — переклад після релізу, рішення власника 2026-12-01).
+ * Усі три файли мають однакову структуру; `npm test` перевіряє, що ключі й кількість текстів збігаються.
  */
 
+import en from "./texts/en.json";
+import ru from "./texts/ru.json";
 import uk from "./texts/uk.json";
 import type { AgeTier, BananaBase, BananaCard, Card2Status } from "./types";
 import { handsKeys } from "./index";
@@ -91,6 +92,9 @@ export interface BananaTexts {
   lang: string;
   about: string;
   ui: BananaUi;
+  /** Назви архетипів і видів мовою файлу (ключ — key архетипу / code виду з base.json). */
+  archetypes: Record<string, string>;
+  types: Record<string, string>;
   /** Опис хлопця за картою: ключ — індекс карти 0–77. */
   cards: Record<string, string>;
   /** Короткі описи для обранців 65–89 і 90+ — з нахилом на досвід і спроможність. */
@@ -107,7 +111,11 @@ export interface BananaTexts {
   card2Cards: Record<string, string>;
 }
 
-const BY_LANG: Partial<Record<Lang, BananaTexts>> = { uk: uk as unknown as BananaTexts };
+const BY_LANG: Record<Lang, BananaTexts> = {
+  uk: uk as unknown as BananaTexts,
+  ru: ru as unknown as BananaTexts,
+  en: en as unknown as BananaTexts,
+};
 
 export function getBananaTexts(lang: Lang): BananaTexts {
   return BY_LANG[lang] ?? (uk as unknown as BananaTexts);

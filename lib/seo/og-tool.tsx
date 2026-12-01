@@ -34,8 +34,7 @@ const SUBTITLE: Record<ToolId, { uk: string; ru: string; en: string }> = {
   horoscope:      { uk: "Гороскоп дня",                ru: "Гороскоп дня",                en: "Daily Horoscope" },
   "year-forecast":{ uk: "Прогноз року · Соляр",        ru: "Прогноз года · Соляр",        en: "Year Forecast · Solar Return" },
   dreams:         { uk: "Сонник · Аналіз снів",        ru: "Сонник · Анализ снов",        en: "Dream Interpreter" },
-  // ru/en — після релізу (рішення власника 2026-12-01).
-  "banana-tarot": { uk: "Жартівливе таро · 18+",       ru: "Жартівливе таро · 18+",       en: "Жартівливе таро · 18+" },
+  "banana-tarot": { uk: "Жартівливе таро · 18+",       ru: "Шуточное таро · 18+",         en: "Playful Tarot · 18+" },
 };
 
 export async function renderToolOg(id: ToolId, langRaw: string) {

@@ -70,11 +70,11 @@ const DESCRIPTIONS: Record<ToolId, { uk: string; ru: string; en: string }> = {
     ru: "Сонник: AI-анализ сновидений. Находит символы сна, даёт глубокое психологическое и духовное толкование, послание подсознания, архетипы, аффирмацию и вопросы для саморефлексии. Учитывает фазу Луны.",
     en: "Dream interpreter: AI dream analysis. Detects the dream's symbols, gives a deep psychological and spiritual reading, a message from the subconscious, archetypes, an affirmation and self-reflection questions. Factors in the Moon phase.",
   },
-  // Не рендериться, доки тул noindex (layout без ToolSchema); ru/en — після релізу.
+  // Не рендериться, доки тул noindex (layout без ToolSchema).
   "banana-tarot": {
     uk: "Banana Tarot — жартівливе таро 18+: карти показують майбутнього обранця, його розмір у сантиметрах і навіть те, про що соромишся спитати.",
-    ru: "Banana Tarot — жартівливе таро 18+: карти показують майбутнього обранця, його розмір у сантиметрах і навіть те, про що соромишся спитати.",
-    en: "Banana Tarot — жартівливе таро 18+: карти показують майбутнього обранця, його розмір у сантиметрах і навіть те, про що соромишся спитати.",
+    ru: "Banana Tarot — шуточное таро 18+: карты показывают будущего избранника, его размер в сантиметрах и даже то, о чём стесняешься спросить.",
+    en: "Banana Tarot — a playful 18+ tarot: the cards reveal your future chosen one, his size in centimetres and even the things you're too shy to ask.",
   },
 };
 
