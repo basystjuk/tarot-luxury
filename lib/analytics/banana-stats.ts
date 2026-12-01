@@ -83,8 +83,28 @@ export function parsePeriod(raw: string | null): StatsPeriod {
 
 const FIRST = "toInt(properties.attempt) = 1";
 
-export function statsQueries(days: StatsPeriod) {
-  const since = `timestamp >= now() - INTERVAL ${days} DAY`;
+/** Лише живий сайт: локальні прев'ю й Vercel Preview розробника в статистику не потрапляють. */
+export const PROD_HOSTS = ["ellen-soul.com", "www.ellen-soul.com"];
+/**
+ * Тестові пристрої (анонімні distinct_id PostHog), чиї перевірки на живому сайті не рахуємо:
+ * браузер, яким Claude перевіряв тул на проді 2026-12-01. Додаткові — через env BANANA_STATS_EXCLUDE_DEVICES (через кому).
+ */
+export const TEST_DEVICES = ["01a21703-720d-73a3-adc0-bc2694c7d312"];
+
+export function excludedDevices(extra = process.env.BANANA_STATS_EXCLUDE_DEVICES ?? ""): string[] {
+  const ids = [...TEST_DEVICES, ...extra.split(",").map((x) => x.trim())];
+  return [...new Set(ids.filter((x) => /^[A-Za-z0-9-]{8,64}$/.test(x)))];
+}
+
+/** Умова «реальні відвідувачі»: хост живого сайту й не тестовий пристрій. */
+export function realVisitors(devices: string[] = excludedDevices()): string {
+  const hosts = PROD_HOSTS.map((h) => `'${h}'`).join(", ");
+  const skip = devices.length ? ` AND distinct_id NOT IN (${devices.map((d) => `'${d}'`).join(", ")})` : "";
+  return `properties.$host IN (${hosts})${skip}`;
+}
+
+export function statsQueries(days: StatsPeriod, devices: string[] = excludedDevices()) {
+  const since = `timestamp >= now() - INTERVAL ${days} DAY AND ${realVisitors(devices)}`;
   const list = BANANA_EVENTS.map((e) => `'${e}'`).join(", ");
   return {
     events: `SELECT event, count() AS n, uniq(distinct_id) AS devices FROM events WHERE ${since} AND (event IN (${list}) OR (event = 'tool_viewed' AND properties.tool = 'banana-tarot')) GROUP BY event`,

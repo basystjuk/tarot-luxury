@@ -282,7 +282,7 @@ export default function BananaStatsPage() {
           </Card>
 
           <p className="text-xs text-[var(--muted)]">
-            Оновлено {new Date(s.generatedAt).toLocaleString("uk-UA")} · дані з PostHog кешуються на 5 хвилин. Частина відвідувачів з блокувальниками
+            Оновлено {new Date(s.generatedAt).toLocaleString("uk-UA")} · дані з PostHog кешуються на 5 хвилин. Лише живий сайт ellen-soul.com, без тестових переглядів розробки. Частина відвідувачів з блокувальниками
             реклами може не потрапляти в статистику.
           </p>
         </div>

@@ -25,7 +25,7 @@ import type { Card2Status, RegionKey, Rng, SizeArchetypeKey, Tilt } from "./type
 import { card2Copy, cardCopy, fill, formatCm, getBananaTexts, splitEmoji } from "./texts";
 import { BANANA_PHOTOS, frameWidthCm, photoMeta, photoSizeCm } from "./photos";
 import { detectRegion, regionFromCountry, regionFromTimeZone } from "./geo";
-import { parsePeriod, shapeStats, statsQueries } from "../analytics/banana-stats";
+import { TEST_DEVICES, excludedDevices, parsePeriod, shapeStats, statsQueries } from "../analytics/banana-stats";
 import {
   BACKUP_CHARSET,
   BACKUP_MAX_CHARS,
@@ -471,7 +471,10 @@ console.log("");
 // 10в. Статистика для адмінки (PostHog) — розбір відповідей і безпечні запити
 {
   ok("статистика: період лише 7/30/90, інакше 30", parsePeriod("7") === 7 && parsePeriod("90") === 90 && parsePeriod("1; DROP") === 30 && parsePeriod(null) === 30);
-  const q = statsQueries(30);
+  const q = statsQueries(30, excludedDevices("abc-12345678, bad'id"));
+  const all = q.events + q.perDevice + q.daily + q.breakdown;
+  ok("статистика: кожен запит — лише живий сайт ellen-soul.com", (all.match(/properties\.\$host IN \('ellen-soul\.com', 'www\.ellen-soul\.com'\)/g) ?? []).length >= 10);
+  ok("статистика: тестові пристрої виключено, сміття з env відкинуто", all.includes("'abc-12345678'") && all.includes(`'${TEST_DEVICES[0]}'`) && !all.includes("bad'id"));
   ok("статистика: у запитах немає ідентифікаторів пристроїв назовні", !/SELECT\s+distinct_id/i.test(q.events + q.daily + q.breakdown) && /GROUP BY guys/.test(q.perDevice));
   const st = shapeStats(30, {
     events: [["tool_viewed", 40, 30], ["banana_drawn", 25, 9], ["banana_save", 4, 3]],
