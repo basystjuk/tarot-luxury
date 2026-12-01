@@ -25,6 +25,7 @@ import type { Card2Status, RegionKey, Rng, SizeArchetypeKey, Tilt } from "./type
 import { card2Copy, cardCopy, fill, formatCm, getBananaTexts, splitEmoji } from "./texts";
 import { BANANA_PHOTOS, frameWidthCm, photoMeta, photoSizeCm } from "./photos";
 import { detectRegion, regionFromCountry, regionFromTimeZone } from "./geo";
+import { parsePeriod, shapeStats, statsQueries } from "../analytics/banana-stats";
 import {
   BACKUP_CHARSET,
   BACKUP_MAX_CHARS,
@@ -431,7 +432,7 @@ console.log("");
   console.log(`     середня довжина: без відбитка ${meanLen(null).toFixed(2)} см; з часткою країни UA ${meanLen(uaTilt).toFixed(2)} см`);
 }
 
-// 10б. «Спробувати удачу ще раз» — повтор частіше (доля), рішення власника 2026-12-01
+// 10б. «Спробувати удачу ще раз» — точний шанс «долі»: 25% на 2-й, 45% за три (рішення власника 2026-12-01)
 {
   const andriy = { name: normalizeName("Андрій"), age: 27, country: "UA" };
   const simulate = (b: typeof base, n: number, seed: number) => {
@@ -452,17 +453,36 @@ console.log("");
     }
     return { fate2: fate2 / n, same2: same2 / n, fateAny: fateAny / n, heart: heart / n };
   };
-  const off = { ...base, draw: { ...base.draw, retry: { sameCard: 0, sameArchetype: 0 } } };
-  const N = 30_000;
-  const was = simulate(off, N, 31);
+  const N = 40_000;
   const now = simulate(base, N, 31);
-  const pct = (x: number) => `${(100 * x).toFixed(0)}%`;
-  ok("повтор: на 2-й спробі «доля» частіше, ніж при звичайному тасуванні", now.fate2 > was.fate2 + 0.15, `${pct(was.fate2)} → ${pct(now.fate2)}`);
-  ok("повтор: та сама карта на 2-й спробі ≈ sameCard (±3 п.п.)", Math.abs(now.same2 - base.draw.retry.sameCard) < 0.03 + was.same2, pct(now.same2));
-  ok("повтор: вибір серцем лишається можливим, але рідшим", now.heart > 0.1 && now.heart < was.heart, `${pct(was.heart)} → ${pct(now.heart)}`);
+  const pct = (x: number) => `${(100 * x).toFixed(1)}%`;
+  const [f2, f3] = base.draw.retry.fate;
+  const wantAny = f2 + (1 - f2) * f3;
+  ok(`повтор: «доля» на 2-й спробі ≈ ${pct(f2)} (±1,2 п.п.)`, Math.abs(now.fate2 - f2) < 0.012, pct(now.fate2));
+  ok(`повтор: «доля» за три спроби ≈ ${pct(wantAny)} (±1,2 п.п.)`, Math.abs(now.fateAny - wantAny) < 0.012, pct(now.fateAny));
+  ok(`повтор: три різні карти (вибір серцем) ≈ ${pct(1 - wantAny)} (±1,2 п.п.)`, Math.abs(now.heart - (1 - wantAny)) < 0.012, pct(now.heart));
+  ok("повтор: та сама карта на 2-й спробі ≈ fate × sameCardShare (±1 п.п.)", Math.abs(now.same2 - f2 * base.draw.retry.sameCardShare) < 0.01, pct(now.same2));
   ok("повтор: без попередніх карт — звичайне тасування", drawRetryCard([], seeded(5), base) !== null);
-  console.log(`     «доля» на 2-й спробі: було ${pct(was.fate2)} → тепер ${pct(now.fate2)} (та сама карта ${pct(was.same2)} → ${pct(now.same2)})`);
+  const was = { fate2: 0.17, fateAny: 0.44, heart: 0.56 };
+  console.log(`     «доля» на 2-й спробі: ${pct(now.fate2)} (та сама карта ${pct(now.same2)}); звичайне тасування давало ~${pct(was.fate2)}`);
   console.log(`     «доля» за 3 спроби: було ${pct(was.fateAny)} → тепер ${pct(now.fateAny)}; вибір серцем: було ${pct(was.heart)} → тепер ${pct(now.heart)}`);
+}
+
+// 10в. Статистика для адмінки (PostHog) — розбір відповідей і безпечні запити
+{
+  ok("статистика: період лише 7/30/90, інакше 30", parsePeriod("7") === 7 && parsePeriod("90") === 90 && parsePeriod("1; DROP") === 30 && parsePeriod(null) === 30);
+  const q = statsQueries(30);
+  ok("статистика: у запитах немає ідентифікаторів пристроїв назовні", !/SELECT\s+distinct_id/i.test(q.events + q.daily + q.breakdown) && /GROUP BY guys/.test(q.perDevice));
+  const st = shapeStats(30, {
+    events: [["tool_viewed", 40, 30], ["banana_drawn", 25, 9], ["banana_save", 4, 3]],
+    perDevice: [[1, 5, 8], [2, 2, 6], [4, 1, 6], [12, 1, 20]],
+    daily: [["2026-12-01", 13, 25, 9, 4]],
+    breakdown: [["lang", "uk", 10], ["lang", "ru", 3], ["region", "UA", 12], ["card2", "cut", 1], ["nope", "x", 5]],
+  }, new Date("2026-12-01T12:00:00Z"));
+  ok("статистика: відкрили / зробили розклад", st.views.devices === 30 && st.devices.total === 9 && st.events.banana_drawn.n === 25);
+  ok("статистика: обранці з пристрою — сума, середнє, максимум", st.devices.guys === 5 + 4 + 4 + 12 && st.devices.maxGuys === 12 && st.devices.avgGuys === 2.8 && st.devices.draws === 40);
+  ok("статистика: кошики 1 / 2 / 3–4 / 11+", st.devices.buckets.find((b) => b.label === "1")!.devices === 5 && st.devices.buckets.find((b) => b.label === "3–4")!.devices === 1 && st.devices.buckets.find((b) => b.label === "11+")!.devices === 1);
+  ok("статистика: розбивки й невідомі види відкинуто", st.breakdown.lang.uk === 10 && st.breakdown.region.UA === 12 && !("nope" in st.breakdown));
 }
 
 // 11. Вік обранця

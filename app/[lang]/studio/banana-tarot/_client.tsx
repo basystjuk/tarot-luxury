@@ -757,7 +757,16 @@ export default function BananaTarot({ geoCountry }: { geoCountry: string | null 
 
           {/* ── Тасування ── */}
           {step === "shuffle" && (
-            <ShuffleDeck lines={ui.shuffle} durationMs={reduced ? SHUFFLE_MS_REDUCED : SHUFFLE_MS} reduced={reduced} />
+            // Назва тула над колодою й висота на весь екран: під час тасування не видно порожнечі й футера.
+            <div className="flex min-h-[calc(100svh-9rem)] w-full flex-col items-center justify-center gap-6 pb-6">
+              <div className="text-center">
+                <span className="tag mb-3 inline-block">{ui.tag}</span>
+                <p className="text-[clamp(2.25rem,7vw,3.25rem)] leading-tight text-[#1C1512] [font-family:var(--font-cormorant)]">
+                  {ui.title}
+                </p>
+              </div>
+              <ShuffleDeck lines={ui.shuffle} durationMs={reduced ? SHUFFLE_MS_REDUCED : SHUFFLE_MS} reduced={reduced} />
+            </div>
           )}
 
           {/* ── Результат ── */}

@@ -87,8 +87,8 @@ export function TarotFlipCard({
   return (
     <div className={`${CARD_SIZE[size]} shrink-0 [perspective:1200px]`}>
       <div
-        className={`relative h-full w-full [transform-style:preserve-3d] ${
-          reduced ? "" : "transition-transform duration-[800ms] ease-[cubic-bezier(0.4,0,0.2,1)]"
+        className={`relative h-full w-full will-change-transform [transform-style:preserve-3d] ${
+          reduced ? "" : "transition-transform duration-[850ms] ease-[cubic-bezier(0.33,1,0.68,1)]"
         } ${flipped ? "[transform:rotateY(180deg)]" : ""}`}
       >
         <div className="absolute inset-0 [-webkit-backface-visibility:hidden] [backface-visibility:hidden]">
@@ -113,6 +113,31 @@ const SPARKS = [
   { x: 16, y: 120, d: 2.7, s: "text-xs" },
 ];
 
+/**
+ * Траєкторія «тасування» без зупинок: одна безперервна хвиля (1,5 розмаху) під плавною обгорткою
+ * sin(πt) — старт і фініш мʼякі, а посередині карти не завмирають (раніше кожен відрізок мав свій
+ * easeInOut, і на телефоні рух виглядав ривками). Рахуємо один раз на рівні модуля.
+ */
+const RIFFLE_STEPS = 32;
+const RIFFLE_TIMES = Array.from({ length: RIFFLE_STEPS + 1 }, (_, k) => k / RIFFLE_STEPS);
+function riffle(count: number, compact: boolean) {
+  return Array.from({ length: count }, (_, i) => {
+    const side = i % 2 === 0 ? -1 : 1;
+    const dx = (compact ? 30 : 44) + i * 4;
+    const x: number[] = [];
+    const y: number[] = [];
+    const rotate: number[] = [];
+    for (const t of RIFFLE_TIMES) {
+      const px = side * dx * Math.sin(Math.PI * t) * Math.sin(3 * Math.PI * t);
+      x.push(Math.round(px * 10) / 10);
+      y.push(Math.round((-i * 1.5 - Math.abs(px) * 0.28) * 10) / 10);
+      rotate.push(Math.round((px / dx) * 13 * 10) / 10);
+    }
+    return { x, y, rotate };
+  });
+}
+const RIFFLE = { lg: riffle(7, false), sm: riffle(4, true) };
+
 /** Тасування колоди: карти розлітаються й сходяться, під ними — рядки, що змінюються. */
 export function ShuffleDeck({
   lines,
@@ -134,32 +159,22 @@ export function ShuffleDeck({
       <div className={`relative ${box}`}>
         <motion.div
           aria-hidden
-          className="absolute -inset-14 rounded-full bg-[radial-gradient(circle,rgba(212,168,83,0.32),transparent_65%)]"
+          className="absolute -inset-14 rounded-full bg-[radial-gradient(circle,rgba(212,168,83,0.32),transparent_65%)] will-change-[transform,opacity]"
           animate={reduced ? { opacity: 0.6 } : { opacity: [0.35, 0.85, 0.35], scale: [0.94, 1.06, 0.94] }}
           transition={{ duration: 1.7, repeat: Infinity, ease: "easeInOut" }}
         />
-        {Array.from({ length: count }, (_, i) => {
-          const side = i % 2 === 0 ? -1 : 1;
-          const dx = (compact ? 30 : 44) + i * 4;
+        {(compact ? RIFFLE.sm : RIFFLE.lg).slice(0, count).map((path, i) => {
           return (
             <motion.div
               key={i}
-              className="absolute inset-0"
+              className="absolute inset-0 will-change-transform"
               initial={{ x: 0, y: -i * 1.5, rotate: 0 }}
-              animate={
-                reduced
-                  ? { opacity: [1, 0.85, 1] }
-                  : {
-                      x: [0, side * dx, 0, -side * dx * 0.8, 0, side * dx * 0.5, 0],
-                      y: [-i * 1.5, -14, -i, -10, -i, -6, -i * 1.5],
-                      rotate: [0, side * 14, 0, -side * 10, 0, side * 6, 0],
-                    }
-              }
+              animate={reduced ? { opacity: [1, 0.85, 1] } : path}
               transition={{
                 duration: dur,
-                ease: "easeInOut",
-                times: reduced ? undefined : [0, 0.17, 0.34, 0.5, 0.67, 0.84, 1],
-                delay: reduced ? 0 : i * 0.025,
+                ease: "linear",
+                times: reduced ? undefined : RIFFLE_TIMES,
+                delay: reduced ? 0 : i * 0.03,
               }}
             >
               <CardBack flat />
@@ -307,7 +322,7 @@ export function CelebrationOverlay({
           role="dialog"
           aria-modal="true"
           aria-labelledby="bt-celebration-title"
-          className="fixed inset-0 z-[70] flex items-center justify-center overflow-hidden bg-[rgba(28,21,18,0.8)] px-6 backdrop-blur-sm"
+          className="fixed inset-0 z-[70] flex items-center justify-center overflow-hidden bg-[rgba(28,21,18,0.88)] px-6 sm:bg-[rgba(28,21,18,0.8)] sm:backdrop-blur-sm"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -319,7 +334,7 @@ export function CelebrationOverlay({
               <motion.span
                 key={i}
                 aria-hidden
-                className="pointer-events-none absolute bottom-0 text-2xl text-[#E8C98A]"
+                className="pointer-events-none absolute bottom-0 text-2xl text-[#E8C98A] will-change-[transform,opacity]"
                 style={{ left: `${c.x}%` }}
                 initial={{ y: 40, opacity: 0, rotate: 0 }}
                 animate={{ y: "-105vh", opacity: [0, 1, 1, 0], rotate: i % 2 ? 160 : -160 }}
