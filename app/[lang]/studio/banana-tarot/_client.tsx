@@ -31,6 +31,7 @@ import {
   BANANA_BASE,
   ageTier,
   drawCard2,
+  drawRetryCard,
   drawSizeCard,
   fateKind,
   needsHeartChoice,
@@ -445,7 +446,8 @@ export default function BananaTarot({ geoCountry }: { geoCountry: string | null 
 
   function retryLuck() {
     if (!view || view.draws.length >= MAX_ATTEMPTS) return;
-    const card = drawSizeCard(new Set(), secureRandom, BANANA_BASE, personalTilt(view.imprint));
+    // Повтор частіше, ніж при звичайному тасуванні — щоб «доля» траплялась (base.draw.retry).
+    const card = drawRetryCard(view.draws, secureRandom, BANANA_BASE, personalTilt(view.imprint));
     if (!card) return;
     track("banana_retry", { attempt: view.draws.length + 1 });
     const { girl, guy, imprint, girlName: gName, guyName: yName, guyAge: age, card2 } = view;
@@ -717,14 +719,31 @@ export default function BananaTarot({ geoCountry }: { geoCountry: string | null 
               >
                 {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
               </button>
+              {/* Звʼязка молодих бананів (фото від власника, 2026-12-01) + 🤫 значком у куті. */}
               <motion.div
-                aria-hidden
-                className="mx-auto mb-6 flex h-28 w-28 items-center justify-center rounded-full border border-[rgba(196,169,122,0.4)] bg-[rgba(212,168,83,0.1)] text-6xl"
-                initial={{ scale: 0.6, opacity: 0 }}
-                animate={reduced ? { scale: 1, opacity: 1 } : { scale: 1, opacity: 1, rotate: [0, -12, 12, -8, 8, 0] }}
-                transition={{ duration: 1.3, ease: "easeInOut" }}
+                className="relative mx-auto mb-8 mt-10 w-full max-w-[300px] sm:mt-4"
+                initial={{ scale: 0.92, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ duration: 0.6, ease: "easeOut" }}
               >
-                🤫
+                <Image
+                  src="/banana-tarot/baby-bananas.webp"
+                  alt={ui.underageImageAlt}
+                  width={720}
+                  height={605}
+                  unoptimized
+                  loading="eager"
+                  className="h-auto w-full rounded-2xl border border-[rgba(196,169,122,0.35)] shadow-[0_12px_30px_rgba(28,21,18,0.12)]"
+                />
+                <motion.span
+                  aria-hidden
+                  className="absolute -bottom-5 -right-3 flex h-16 w-16 items-center justify-center rounded-full border border-[rgba(196,169,122,0.45)] bg-[#FDFBF7] text-4xl shadow-[0_6px_18px_rgba(28,21,18,0.15)]"
+                  initial={{ scale: 0.6, opacity: 0 }}
+                  animate={reduced ? { scale: 1, opacity: 1 } : { scale: 1, opacity: 1, rotate: [0, -12, 12, -8, 8, 0] }}
+                  transition={{ duration: 1.3, delay: 0.3, ease: "easeInOut" }}
+                >
+                  🤫
+                </motion.span>
               </motion.div>
               <h2 className="mb-3 text-[2rem] text-[#1C1512]">{ui.underageTitle}</h2>
               <p className="mb-7 leading-relaxed text-[#7A6A58]">
@@ -801,6 +820,23 @@ export default function BananaTarot({ geoCountry }: { geoCountry: string | null 
                             <span className="relative block aspect-[200/352] w-full max-w-[96px] overflow-hidden rounded-lg border-2 border-[#C4A97A] bg-[#F5F0E8] shadow-[0_8px_20px_rgba(28,21,18,0.18)] transition-transform group-hover:-translate-y-1">
                               <Image src={t.image} alt={getCardName(t, lang)} fill unoptimized className="object-contain" />
                             </span>
+                            {/* Мініатюра банана цієї карти — усі три в одному масштабі (частка кадру колоди). */}
+                            {(() => {
+                              const size = photoSizeCm(c);
+                              return size ? (
+                                <span className="flex h-12 w-full max-w-[110px] items-center justify-center">
+                                  <Image
+                                    src={photoSrc(c.photo)}
+                                    alt=""
+                                    width={Math.round(size.wCm * 40)}
+                                    height={Math.round(size.hCm * 40)}
+                                    unoptimized
+                                    className="h-auto max-h-12 object-contain drop-shadow-[0_3px_4px_rgba(28,21,18,0.18)]"
+                                    style={{ width: `${Math.min(100, (size.wCm / FRAME_CM) * 100)}%` }}
+                                  />
+                                </span>
+                              ) : null;
+                            })()}
                             <span className="text-[11px] font-medium uppercase leading-tight tracking-[0.1em] text-[#1C1512]">
                               {getCardName(t, lang)}
                             </span>
@@ -822,6 +858,9 @@ export default function BananaTarot({ geoCountry }: { geoCountry: string | null 
                   </div>
                 )}
 
+                {/* Поки дівчина обирає серцем — великий банан, опис і заміри ховаємо: вибір лише між картами. */}
+                {!choosing && (
+                <>
                 <BananaSpecimen
                   card={card}
                   frameCm={FRAME_CM}
@@ -855,6 +894,8 @@ export default function BananaTarot({ geoCountry }: { geoCountry: string | null 
                     </div>
                   ))}
                 </div>
+                </>
+                )}
               </motion.div>
 
               {/* Друга карта — за бажанням */}

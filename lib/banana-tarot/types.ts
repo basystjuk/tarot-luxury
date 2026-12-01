@@ -88,6 +88,9 @@ export interface BananaBase {
     /** З чого складається відбиток: частки імені, віку, країни й системи (сума = 1). */
     imprintWeights: Record<ImprintPart, number>;
     imprintWeightsHelp: string;
+    /** Повторна спроба: шанс тієї самої карти й шанс того самого архетипу (решта — звичайне тасування). */
+    retry: { sameCard: number; sameArchetype: number };
+    retryHelp: string;
   };
   hands: {
     length: HandsStep<LengthHandsKey>[];

@@ -12,6 +12,7 @@ import {
   archetypeProbabilities,
   card2Probabilities,
   drawCard2,
+  drawRetryCard,
   drawSizeCard,
   fateKind,
   handsKeys,
@@ -428,6 +429,40 @@ console.log("");
     return m;
   };
   console.log(`     середня довжина: без відбитка ${meanLen(null).toFixed(2)} см; з часткою країни UA ${meanLen(uaTilt).toFixed(2)} см`);
+}
+
+// 10б. «Спробувати удачу ще раз» — повтор частіше (доля), рішення власника 2026-12-01
+{
+  const andriy = { name: normalizeName("Андрій"), age: 27, country: "UA" };
+  const simulate = (b: typeof base, n: number, seed: number) => {
+    const rng = seeded(seed);
+    let fate2 = 0;
+    let same2 = 0;
+    let fateAny = 0;
+    let heart = 0;
+    for (let i = 0; i < n; i++) {
+      const draws = [drawSizeCard(new Set(), rng, b, personalTilt(andriy, rng, b))!.index];
+      for (let a = 2; a <= 3; a++) {
+        draws.push(drawRetryCard(draws, rng, b, personalTilt(andriy, rng, b))!.index);
+        if (a === 2 && fateKind(draws)) fate2++;
+        if (a === 2 && draws[0] === draws[1]) same2++;
+      }
+      if (fateKind(draws.slice(0, 2)) || fateKind(draws)) fateAny++;
+      if (needsHeartChoice(draws)) heart++;
+    }
+    return { fate2: fate2 / n, same2: same2 / n, fateAny: fateAny / n, heart: heart / n };
+  };
+  const off = { ...base, draw: { ...base.draw, retry: { sameCard: 0, sameArchetype: 0 } } };
+  const N = 30_000;
+  const was = simulate(off, N, 31);
+  const now = simulate(base, N, 31);
+  const pct = (x: number) => `${(100 * x).toFixed(0)}%`;
+  ok("повтор: на 2-й спробі «доля» частіше, ніж при звичайному тасуванні", now.fate2 > was.fate2 + 0.15, `${pct(was.fate2)} → ${pct(now.fate2)}`);
+  ok("повтор: та сама карта на 2-й спробі ≈ sameCard (±3 п.п.)", Math.abs(now.same2 - base.draw.retry.sameCard) < 0.03 + was.same2, pct(now.same2));
+  ok("повтор: вибір серцем лишається можливим, але рідшим", now.heart > 0.1 && now.heart < was.heart, `${pct(was.heart)} → ${pct(now.heart)}`);
+  ok("повтор: без попередніх карт — звичайне тасування", drawRetryCard([], seeded(5), base) !== null);
+  console.log(`     «доля» на 2-й спробі: було ${pct(was.fate2)} → тепер ${pct(now.fate2)} (та сама карта ${pct(was.same2)} → ${pct(now.same2)})`);
+  console.log(`     «доля» за 3 спроби: було ${pct(was.fateAny)} → тепер ${pct(now.fateAny)}; вибір серцем: було ${pct(was.heart)} → тепер ${pct(now.heart)}`);
 }
 
 // 11. Вік обранця
