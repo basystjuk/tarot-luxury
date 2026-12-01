@@ -142,7 +142,6 @@ function backupSoon(store: BananaStore): void {
       body: encodeBackup(store),
       headers: { "Content-Type": "text/plain" },
       credentials: "same-origin",
-      keepalive: true,
     }).catch(() => {});
   }, 400);
 }
@@ -569,6 +568,7 @@ export default function BananaTarot({ geoCountry }: { geoCountry: string | null 
   const tier: AgeTier = view ? ageTier(view.guyAge) : "adult";
   const copy = card ? cardCopy(card, texts, undefined, tier) : null;
   const card2Tarot = view?.card2 ? TAROT_CARDS[view.card2.card] : null;
+  const [retryBefore, retryAfter = ""] = ui.retryLuck.split("{guy}");
   const fate: FateKind | null = view ? fateKind(view.draws) : null;
   const choosing = Boolean(view && view.chosen === null && view.draws.length >= MAX_ATTEMPTS && needsHeartChoice(view.draws));
   const fateText = fate === "triple" ? ui.fateTriple : fate === "same" ? ui.fateSame : fate === "similar" ? ui.fateSimilar : "";
@@ -927,10 +927,17 @@ export default function BananaTarot({ geoCountry }: { geoCountry: string | null 
                       <button
                         type="button"
                         onClick={retryLuck}
-                        className="btn-primary w-full whitespace-normal! px-6! py-4! text-base! sm:w-auto"
+                        className="btn-primary w-full whitespace-normal! px-5! py-4! text-base! sm:w-auto"
                       >
-                        <RotateCcw size={18} />
-                        {fill(ui.retryLuck, { guy: view.guyName })}
+                        {/* Іконка — частина першого рядка, імʼя не розривається: перенос (якщо є) охайний. */}
+                        <span className="text-center leading-snug">
+                          <RotateCcw size={18} aria-hidden className="mr-2 inline-block align-[-3px]" />
+                          {retryBefore}
+                          <span className="whitespace-nowrap">
+                            {view.guyName}
+                            {retryAfter}
+                          </span>
+                        </span>
                       </button>
                       <p className="text-xs tracking-wide text-[#7A6A58]">{fill(ui.attemptsLeft, { n: attemptsLeft })}</p>
                     </div>

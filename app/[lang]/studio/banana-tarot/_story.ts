@@ -214,24 +214,44 @@ function wrapRich(ctx: CanvasRenderingContext2D, text: string, maxWidth: number,
   return lines;
 }
 
-/** Абзац по центру, до `maxLines` рядків; довший — дрібнішим кеглем. Повертає висоту. */
+/**
+ * Абзац по центру, до `maxLines` рядків; довший — дрібнішим кеглем. `maxBaseline` — нижче цієї лінії
+ * не заходить жоден рядок (щоб текст не наліз на те, що під ним). Повертає висоту.
+ */
 function paragraph(
   ctx: CanvasRenderingContext2D,
   text: string,
   y: number,
-  opts: { family: string; italic: boolean; size: number; minSize: number; maxLines: number; width: number; color: string },
+  opts: {
+    family: string;
+    italic: boolean;
+    size: number;
+    minSize: number;
+    maxLines: number;
+    width: number;
+    color: string;
+    maxBaseline?: number;
+  },
 ): number {
+  const limit = opts.maxBaseline ?? Infinity;
+  const fontAt = (size: number): RichFont => ({
+    text: `${opts.italic ? "italic " : ""}400 ${size}px ${opts.family}`,
+    emoji: `400 ${size}px ${opts.family}`,
+  });
   let size = opts.size;
-  let lines: string[] = [];
-  let f: RichFont = { text: "", emoji: "" };
+  let f = fontAt(size);
+  let lines = wrapRich(ctx, text, opts.width, f);
   for (; size >= opts.minSize; size -= 2) {
-    f = { text: `${opts.italic ? "italic " : ""}400 ${size}px ${opts.family}`, emoji: `400 ${size}px ${opts.family}` };
+    f = fontAt(size);
     lines = wrapRich(ctx, text, opts.width, f);
-    if (lines.length <= opts.maxLines) break;
+    const lh = Math.round(size * 1.28);
+    if (lines.length <= opts.maxLines && y + (lines.length - 1) * lh <= limit) break;
   }
-  if (lines.length > opts.maxLines + 1) lines = [...lines.slice(0, opts.maxLines), `${lines[opts.maxLines]}…`];
-  ctx.fillStyle = opts.color;
+  size = Math.max(size, opts.minSize);
   const lh = Math.round(size * 1.28);
+  const fits = Math.max(1, Math.min(opts.maxLines, Math.floor((limit - y) / lh) + 1));
+  if (lines.length > fits) lines = [...lines.slice(0, fits - 1), `${lines[fits - 1].replace(/[\s,.;:—-]+$/u, "")}…`];
+  ctx.fillStyle = opts.color;
   lines.forEach((l, i) => fillRichCentered(ctx, l, W / 2, y + i * lh, f));
   return lines.length * lh;
 }
@@ -294,7 +314,12 @@ export async function renderStory(input: StoryInput): Promise<Blob> {
 
   // Банан у реальному масштабі (той самий масштаб, що й у шкали).
   const zoneTop = y + 34;
-  const zoneH = 300;
+  // Підвал знизу вгору: Instagram → рядок другої карти (якщо є) → межа опису.
+  // З другою картою банан трохи нижчий, щоб опис не ліз на рядок і підвал.
+  const footerY = H - 150;
+  const card2Y = footerY - 84;
+  const hasCard2 = Boolean(input.card2Line);
+  const zoneH = hasCard2 ? 250 : 300;
   const pxPerCm = Math.min(860 / input.frameCm, zoneH / input.photoCm.hCm);
   const pw = input.photoCm.wCm * pxPerCm;
   const ph = input.photoCm.hCm * pxPerCm;
@@ -341,8 +366,8 @@ export async function renderStory(input: StoryInput): Promise<Blob> {
   ctx.stroke();
 
   // Опис (курсив; емодзі прямі).
-  y += 170;
-  y += paragraph(ctx, input.description, y, {
+  y += hasCard2 ? 150 : 170;
+  paragraph(ctx, input.description, y, {
     family: serif,
     italic: true,
     size: 40,
@@ -350,15 +375,16 @@ export async function renderStory(input: StoryInput): Promise<Blob> {
     maxLines: 4,
     width: 880,
     color: C.warm600,
+    maxBaseline: hasCard2 ? card2Y - 72 : footerY - 80,
   });
 
   if (input.card2Line) {
     ctx.fillStyle = C.gold600;
     ctx.font = `500 30px ${sans}`;
-    ctx.fillText(input.card2Line, W / 2, y + 30);
+    ctx.fillText(input.card2Line, W / 2, card2Y);
   }
 
-  instagramFooter(ctx, input.instagram, H - 150, sans);
+  instagramFooter(ctx, input.instagram, footerY, sans);
   return toPng(canvas);
 }
 
@@ -441,6 +467,7 @@ export async function renderCollection(input: CollectionInput): Promise<Blob> {
     maxLines: 3,
     width: 860,
     color: C.warm600,
+    maxBaseline: H - 110 - 72,
   });
 
   instagramFooter(ctx, input.instagram, H - 110, sans);

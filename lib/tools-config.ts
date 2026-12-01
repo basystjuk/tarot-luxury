@@ -60,9 +60,9 @@ export const DEFAULT_TOOLS_ENABLED: Record<ToolId, boolean> = {
   // Phase D1 — Сонник: deterministic symbol detection (free) + AI dream
   // analysis (auth-gated) + SEO dream dictionary.
   dreams: true,
-  // Banana Tarot — жартівливе таро 18+ (без AI). OFF до релізу: власник дивиться
-  // через «Режим перегляду» в адмінці; на релізі — true (рішення власника).
-  "banana-tarot": false,
+  // Banana Tarot — жартівливе таро 18+ (без AI). Реліз 2026-12-01 (рішення власника:
+  // «відразу заливай і роби доступним»). Лишається noindex і поза sitemap.
+  "banana-tarot": true,
 };
 
 /** Human-readable labels for the admin toggles (uk/ru/en). */
