@@ -3,7 +3,7 @@
 
 ## Секрети (НІКОЛИ в git/клієнтський код/чат)
 - Прод-значення — **у Vercel env**; локально — `.env.local` (у .gitignore). `.env.example` — шаблон без значень (він і є документація).
-- Server-only: `TELEGRAM_BOT_TOKEN` · `SUPABASE_SERVICE_ROLE_KEY` · `GROQ_API_KEY` · `CRON_SECRET` · `TELEGRAM_WEBHOOK_SECRET` · `BLOB_READ_WRITE_TOKEN` · `ADMIN_PASSWORD` · `PREVIEW_SECRET`.
+- Server-only: `TELEGRAM_BOT_TOKEN` · `SUPABASE_SERVICE_ROLE_KEY` · `GROQ_API_KEY` · `CRON_SECRET` · `TELEGRAM_WEBHOOK_SECRET` · `BLOB_READ_WRITE_TOKEN` · `ADMIN_PASSWORD` · `PREVIEW_SECRET` · `POSTHOG_PERSONAL_API_KEY` (читання статистики для адмінки, право лише `query:read`).
 - **Жодних запасних значень секретів у коді** (`?? "пароль"`): немає секрету = функція закрита.
 - Публічні за дизайном: `NEXT_PUBLIC_SUPABASE_URL/ANON_KEY` (RLS-гейт), `NEXT_PUBLIC_POSTHOG_*`.
 - **Рев'ю-чек:** секретне імʼя не зустрічається в `'use client'`-файлах і не має префікса NEXT_PUBLIC.

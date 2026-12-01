@@ -114,9 +114,10 @@ export function drawSizeCard(
 }
 
 /**
- * «Спробувати удачу ще раз»: частіше повтор, щоб «доля» траплялася (рішення власника 2026-12-01).
- * З імовірністю `draw.retry.sameCard` — одна з уже показаних карт; інакше з імовірністю `sameArchetype` —
- * інша карта архетипу однієї з попередніх (за звичайними вагами з відбитком); інакше — звичайне тасування.
+ * «Спробувати удачу ще раз» — шанс «долі» задано точно (рішення власника 2026-12-01: 25% на 2-й спробі,
+ * 45% за три спроби, решта — три різні карти й вибір серцем). На спробі k «доля» випадає з імовірністю
+ * `draw.retry.fate[k-2]`: тоді `sameCardShare` — та сама карта, решта — інша карта архетипу однієї з попередніх.
+ * Інакше — карта архетипу, якого ще не було (за звичайними вагами з відбитком), тож «доля» не стається.
  */
 export function drawRetryCard(
   previous: readonly number[],
@@ -128,16 +129,17 @@ export function drawRetryCard(
     .map((i) => base.cards.find((c) => c.index === i))
     .filter((c): c is BananaCard => Boolean(c));
   if (prev.length === 0) return drawSizeCard(new Set(), rng, base, tilt);
-  const { sameCard, sameArchetype } = base.draw.retry;
-  const u = rng();
-  if (u < sameCard) return prev[Math.min(prev.length - 1, Math.floor(rng() * prev.length))];
-  if (u < sameCard + sameArchetype) {
-    const arch = prev[Math.min(prev.length - 1, Math.floor(rng() * prev.length))].archetype;
-    const pool = base.cards.filter((c) => c.archetype === arch && !previous.includes(c.index));
-    const picked = pickWeighted(pool, pool.map((c) => cardWeight(c, base, tilt)), rng);
-    if (picked) return picked;
+  const { fate, sameCardShare } = base.draw.retry;
+  const p = fate[Math.min(prev.length - 1, fate.length - 1)] ?? 0;
+  const pickPrev = () => prev[Math.min(prev.length - 1, Math.floor(rng() * prev.length))];
+  const weighted = (pool: BananaCard[]) => pickWeighted(pool, pool.map((c) => cardWeight(c, base, tilt)), rng);
+  if (rng() < p) {
+    if (rng() < sameCardShare) return pickPrev();
+    const arch = pickPrev().archetype;
+    return weighted(base.cards.filter((c) => c.archetype === arch && !previous.includes(c.index))) ?? pickPrev();
   }
-  return drawSizeCard(new Set(), rng, base, tilt);
+  const seen = new Set(prev.map((c) => c.archetype));
+  return weighted(base.cards.filter((c) => !seen.has(c.archetype))) ?? drawSizeCard(new Set(), rng, base, tilt);
 }
 
 /** Шанси станів для другої карти в регіоні (сума = 1); невідомий регіон — регіон за замовчуванням. */
@@ -310,8 +312,8 @@ export function validateBase(base: BananaBase = BANANA_BASE): string[] {
   if (!iw || IMPRINT_PARTS.some((k) => !(iw[k] >= 0))) errors.push("imprintWeights: потрібні name, age, country, system ≥ 0");
   else if (Math.abs(IMPRINT_PARTS.reduce((acc, k) => acc + iw[k], 0) - 1) > 1e-6) errors.push("imprintWeights: сума має бути 1");
   const rt = draw.retry;
-  if (!rt || !(rt.sameCard >= 0 && rt.sameArchetype >= 0 && rt.sameCard + rt.sameArchetype <= 1)) {
-    errors.push("retry: sameCard і sameArchetype ≥ 0, сума ≤ 1");
+  if (!rt || !Array.isArray(rt.fate) || rt.fate.length === 0 || rt.fate.some((x) => !(x >= 0 && x <= 1)) || !(rt.sameCardShare >= 0 && rt.sameCardShare <= 1)) {
+    errors.push("retry: fate — шанси 0–1 для 2-ї й 3-ї спроби, sameCardShare 0–1");
   }
   if (!card2.regions[card2.defaultRegion]) errors.push(`немає регіону за замовчуванням ${card2.defaultRegion}`);
   for (const [k, r] of Object.entries(card2.regions)) {

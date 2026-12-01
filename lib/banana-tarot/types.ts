@@ -88,8 +88,8 @@ export interface BananaBase {
     /** З чого складається відбиток: частки імені, віку, країни й системи (сума = 1). */
     imprintWeights: Record<ImprintPart, number>;
     imprintWeightsHelp: string;
-    /** Повторна спроба: шанс тієї самої карти й шанс того самого архетипу (решта — звичайне тасування). */
-    retry: { sameCard: number; sameArchetype: number };
+    /** Повторна спроба: точний шанс «долі» на 2-й і 3-й спробі; частка «та сама карта» серед них. */
+    retry: { fate: number[]; sameCardShare: number };
     retryHelp: string;
   };
   hands: {

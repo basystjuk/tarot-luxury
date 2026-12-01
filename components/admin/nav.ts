@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   Bell,
   Brain,
   CircleHelp,
@@ -53,6 +54,7 @@ export const NAV: NavGroup[] = [
     label: "Інструменти",
     items: [
       { href: "/admin/tools", label: "Доступ до інструментів", icon: ToggleRight },
+      { href: "/admin/banana-stats", label: "Статистика Banana Tarot", icon: BarChart3 },
       { href: "/admin/prompts", label: "AI-промти", icon: Brain, section: "prompts" },
       { href: "/admin/videos", label: "Відео", icon: Clapperboard },
     ],
