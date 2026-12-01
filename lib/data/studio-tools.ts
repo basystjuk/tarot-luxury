@@ -90,6 +90,15 @@ export const STUDIO_TOOL_CARDS: StudioToolCard[] = [
     desc_ru: "Опишите свой сон — AI найдёт символы, даст глубокое психологическое и духовное толкование, послание подсознания и аффирмацию.",
     desc_en: "Describe your dream — AI detects the symbols, gives a deep psychological and spiritual reading, a message from the subconscious and an affirmation.",
   },
+  // ru/en — після релізу й тестів (рішення власника 2026-12-01); поки показуємо uk.
+  {
+    id: "banana-tarot", glyph: "🍌", accent: "from-[#E8C98A] to-[#B8883A]",
+    subtitle_uk: "18+ · Жарт", subtitle_ru: "18+ · Жарт", subtitle_en: "18+ · Жарт",
+    title_uk: "Banana Tarot", title_ru: "Banana Tarot", title_en: "Banana Tarot",
+    desc_uk: "Карти знають, який він. Навіть те, про що соромишся спитати 🍌 Жартівливе таро для дорослих дівчат.",
+    desc_ru: "Карти знають, який він. Навіть те, про що соромишся спитати 🍌 Жартівливе таро для дорослих дівчат.",
+    desc_en: "Карти знають, який він. Навіть те, про що соромишся спитати 🍌 Жартівливе таро для дорослих дівчат.",
+  },
 ];
 
 const TEXT_KEYS = ["title_uk", "title_ru", "title_en", "desc_uk", "desc_ru", "desc_en"] as const;

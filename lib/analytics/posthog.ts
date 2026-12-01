@@ -28,6 +28,21 @@
  *   moon_ai_message_open     { sign }
  *   moon_recs_requested      { sign }
  *   cta_book_session         { from }                    // surface name
+ *   banana_*  (Banana Tarot 18+; never names or ages):
+ *     banana_underage        {}                          // guy's age < 18
+ *     banana_drawn           { card, archetype, type, attempt, guys, age_tier, region, region_source }
+ *     banana_retry           { attempt }                 // "Спробувати удачу ще раз" (max 3 per guy)
+ *     banana_fate            { kind, attempt }           // same | similar | triple
+ *     banana_heart_choice    { card }                    // 3 different archetypes → girl picks by heart
+ *     banana_repeat_guy      { attempt }                 // same girl re-entered the same guy
+ *     banana_card2           { status, region }
+ *     banana_card2_declined  {}
+ *     banana_goddess         { guys }                    // 3rd different guy
+ *     banana_insatiable      { guys }                    // 7th guy — "insatiable" + offer to save the collection
+ *     banana_save            { kind, result }            // result|collection · shared|downloaded|cancelled
+ *     banana_next_guy        {}
+ *     banana_friend          {}
+ *     banana_social_click    { network }                 // instagram | tiktok | youtube | telegram
  */
 
 import posthog from "posthog-js";

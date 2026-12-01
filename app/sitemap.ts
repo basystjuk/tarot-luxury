@@ -32,8 +32,11 @@ const PAGES: Array<{ slug: string; priority: number; cf: "daily" | "weekly" | "m
   { slug: "/contacts", priority: 0.85, cf: "monthly" },
 ];
 
+// Tools kept out of search (noindex) — never list them in the sitemap.
+const NOINDEX_TOOLS = new Set<string>(["banana-tarot"]);
+
 // Each studio tool, registered in tools-config.ts.
-const TOOLS = ALL_TOOL_IDS.map((id) => ({
+const TOOLS = ALL_TOOL_IDS.filter((id) => !NOINDEX_TOOLS.has(id)).map((id) => ({
   slug: `/studio/${id}`,
   // daily-card refreshes daily; the rest are stable computations.
   priority: id === "daily-card" || id === "horoscope" ? 0.8 : 0.75,

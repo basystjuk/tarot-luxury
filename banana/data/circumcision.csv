@@ -1,0 +1,160 @@
+continent,country,mc_percent,population_2023
+Europe,Russia,11.8,143826130
+Europe,Germany,6.7,83287273
+Europe,United Kingdom,20.7,68526000
+Europe,France,14,68372286
+Europe,Italy,2.6,58984216
+Europe,Spain,6.6,48352528
+Europe,Ukraine,2.3,37732836
+Europe,Poland,0.11,36687353
+Europe,Romania,0.34,19061062
+Europe,Netherlands,5.7,17877117
+Europe,Belgium,22.6,11779946
+Europe,Czech Republic,0.14,10864042
+Europe,Sweden,5.1,10536632
+Europe,Greece,4.74,10407351
+Europe,Portugal,0.61,10578174
+Europe,Hungary,0.78,9592186
+Europe,Belarus,0.32,9178298
+Europe,Austria,5.8,9131761
+Europe,Switzerland,5.9,8888822
+Europe,Serbia,3.71,6623183
+Europe,Bulgaria,13.4,6446596
+Europe,Denmark,5.3,5946952
+Europe,Finland,0.82,5583911
+Europe,Slovakia,0.15,5426740
+Europe,Norway,3.0,5519601
+Europe,Ireland,0.93,5311538
+Europe,Croatia,1.34,3859686
+Europe,Bosnia and Herzegovina,41.6,3185073
+Europe,Moldova,0.5,2457783
+Europe,Albania,47.7,2411658
+Europe,Lithuania,0.2,2871585
+Europe,North Macedonia,33.9,1827816
+Europe,Slovenia,8.5,2120461
+Europe,Latvia,0.38,1883710
+Europe,Kosovo,91.7,1682668
+Europe,Estonia,0.25,1370286
+Europe,Montenegro,18.5,623529
+Europe,Luxembourg,2.42,666430
+Europe,Malta,0.3,552747
+Europe,Iceland,0.1,385663
+Asia,China,14.0,1410710000
+Asia,India,13.5,1438069596
+Asia,Indonesia,92.5,281190067
+Asia,Pakistan,96.4,247504495
+Asia,Bangladesh,93.2,171466990
+Asia,Japan,9,124516650
+Asia,Philippines,91.7,114891199
+Asia,Vietnam,0.2,100352192
+Asia,Iran,99.7,90608707
+Asia,Turkey,98.6,85325965
+Asia,Thailand,11.9,71702435
+Asia,Myanmar,3.5,54133798
+Asia,South Korea,77.0,51712619
+Asia,Iraq,98.9,45074049
+Asia,Afghanistan,99.8,41454761
+Asia,Saudi Arabia,97.1,33702731
+Asia,Uzbekistan,96.5,35652307
+Asia,Yemen,99.0,39390799
+Asia,Malaysia,61.4,35126298
+Asia,Nepal,4.2,29694614
+Asia,North Korea,0.1,26418204
+Asia,Syria,92.8,23594623
+Asia,Sri Lanka,8.5,22037000
+Asia,Kazakhstan,56.4,20330104
+Asia,Cambodia,3.5,17423880
+Asia,Jordan,98.8,11439213
+Asia,United Arab Emirates,76,10483751
+Asia,Tajikistan,99,10389799
+Asia,Azerbaijan,98.5,10153958
+Asia,Israel,91.7,9849000
+Asia,Laos,0.1,7664993
+Asia,Kyrgyzstan,91.9,7099750
+Asia,Turkmenistan,93.4,7364438
+Asia,Singapore,14.9,5917648
+Asia,Lebanon,59.7,5773493
+Asia,Oman,87.7,5049269
+Asia,Kuwait,86.4,4853420
+Asia,Georgia,10.6,3715483
+Asia,Mongolia,4.4,3481145
+Asia,Armenia,0.1,2964300
+Asia,Qatar,77.5,2656032
+Asia,Bahrain,81.2,1577059
+Africa,Nigeria,98.9,227882945
+Africa,Ethiopia,92.2,128691692
+Africa,Egypt,94.7,114535772
+Africa,DR Congo,97.2,105789731
+Africa,Tanzania,72,66617606
+Africa,South Africa,44.7,63212384
+Africa,Kenya,91.2,55339003
+Africa,Uganda,26.7,48656601
+Africa,Sudan,39.4,50042791
+Africa,Algeria,97.9,46164219
+Africa,Morocco,99.9,37712505
+Africa,Angola,57.5,36749906
+Africa,Ghana,91.6,33787914
+Africa,Mozambique,47.4,33635160
+Africa,Madagascar,94.7,31195932
+Africa,Cameroon,94,28372687
+Africa,Cote d'Ivoire,96.7,31165654
+Africa,Niger,95.5,26159867
+Africa,Burkina Faso,88.3,23025776
+Africa,Mali,86,23769127
+Africa,Malawi,21.6,21104482
+Africa,Zambia,21.6,20723965
+Africa,Chad,73.5,19319064
+Africa,Somalia,93.5,18358615
+Africa,Senegal,93.5,18077573
+Africa,Zimbabwe,9.2,16340822
+Africa,Guinea,84.2,14405468
+Africa,Rwanda,13.3,13954471
+Africa,Benin,92.9,14111034
+Africa,Burundi,61.7,13689450
+Africa,Tunisia,99.8,12200431
+Africa,South Sudan,23.6,11483374
+Africa,Togo,95.2,8223850
+Africa,Sierra Leone,96.1,8460512
+Africa,Libya,96.6,7305659
+Africa,Republic of Congo,70,6182885
+Africa,Liberia,97.7,5493031
+Africa,Central African Republic,63.0,5152421
+Africa,Mauritania,99.2,5022441
+Africa,Eritrea,97.2,3470390
+Africa,Namibia,25.5,2963095
+Africa,Gambia,94.5,2697845
+Africa,Botswana,15.1,2480244
+Africa,Gabon,99.2,2484789
+Africa,Lesotho,52,2311472
+Africa,Guinea-Bissau,93.3,2153339
+Africa,Equatorial Guinea,87,1847549
+Africa,Mauritius,16.6,1248647
+Africa,Eswatini,8.2,1230506
+Africa,Djibouti,96.5,1152944
+North America,United States,80.5,336755052
+North America,Mexico,15.4,129739759
+North America,Canada,31.9,40049088
+North America,Guatemala,0.11,18124838
+North America,Haiti,6.2,11637398
+North America,Cuba,0.11,11019931
+North America,Dominican Republic,13.7,11331265
+North America,Honduras,0.1,10644851
+North America,Nicaragua,0.1,6823613
+North America,El Salvador,0.11,6309624
+North America,Costa Rica,0.15,5105525
+North America,Panama,0.95,4458759
+North America,Jamaica,14,2839786
+North America,Puerto Rico,0.14,3203794
+North America,Trinidad and Tobago,5.8,1367510
+South America,Brazil,1.3,211140729
+South America,Colombia,4.2,52321152
+South America,Argentina,2.9,45538401
+South America,Peru,3.7,33845617
+South America,Venezuela,0.33,28300854
+South America,Chile,0.21,19658835
+South America,Ecuador,0.11,17980083
+South America,Bolivia,0.11,12244159
+South America,Paraguay,0.11,6844146
+South America,Uruguay,0.62,3388081
+South America,Guyana,12,826353
+South America,Suriname,15.9,628886

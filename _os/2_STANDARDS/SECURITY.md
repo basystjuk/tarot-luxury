@@ -13,6 +13,7 @@
 - **RLS** — головний захист даних (див. DATA_MODEL; таблиця без політик не їде в прод).
 - Адмінка/адмін-API — guard із `lib/admin-auth.ts` на кожному роуті. Вхід лише через сервер (`/api/admin/login`), сесія = підписаний httpOnly-cookie на 12 год, пароль від 16 символів.
 - Колонки `profiles`, які визначає сервер (`telegram_chat_id`, `email`, статус підписки), клієнт змінювати не може (міграція 0008).
+- `/api/banana-keep` (Banana Tarot) — лише повертає браузеру його ж копію в cookie (httpOnly, SameSite=Strict, Path=/api/banana-keep, 400 днів); нічого не зберігає й не логує, запис лише з того ж origin, розмір ≤ 3800 символів. Rate-limit не потрібен: немає ні БД, ні AI, ні розсилок.
 - Ліміти публічних форм і AI — спільні, через `lib/rate-limit.ts`; push — лише на дозволені адреси (`lib/push/endpoint.ts`).
 - Webhook TG — перевірка `TELEGRAM_WEBHOOK_SECRET`-заголовка (наявний патерн, не послаблювати).
 - Crons — Bearer `CRON_SECRET`.
