@@ -584,7 +584,7 @@ export default function DailyCardPage() {
 
             {/* ── Result ── */}
             {step === "result" && card && (
-              <div ref={resultRef} className="w-full flex flex-col items-center gap-6 scroll-mt-24">
+              <div ref={resultRef} className="w-full flex flex-col items-center gap-6 scroll-mt-[calc(var(--under-header)_+_1rem)]">
                 <ArcanaInfo card={card} language={language} />
 
                 {/* User's question, echoed back as part of the moment */}

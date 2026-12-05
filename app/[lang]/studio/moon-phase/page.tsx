@@ -1227,8 +1227,11 @@ export default function MoonPhasePage() {
                 signNames={signNames}
               />
 
-              {/* Main moon card — scroll target for submit + calendar clicks */}
-              <div ref={resultRef} className="card-luxury text-center mb-6">
+              {/* Main moon card — scroll target for submit + calendar clicks.
+                  It stops under the header and the Sky Live bar stuck there
+                  (3.75rem), plus the 28px this section still slides up after
+                  it first appears (AnimatedSection). */}
+              <div ref={resultRef} className="card-luxury text-center mb-6 scroll-mt-[calc(var(--under-header)_+_5.5rem)]">
                 <div className="text-6xl mb-3">{result.emoji}</div>
                 <h2
                   className="text-3xl text-[#1C1512] mb-2"

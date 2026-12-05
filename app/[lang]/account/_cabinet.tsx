@@ -384,14 +384,16 @@ export function CabinetClient({ initialProfile, email, lang: langProp }: Props) 
             </div>
 
             <p className="text-[11px] text-[#9A8A78] italic leading-snug">🔒 {t.privacy}</p>
+          </form>
 
-            {/* ── Sign out (separate form to avoid nesting POSTs) ── */}
-            <form action="/api/account/sign-out" method="POST" className="pt-3 border-t border-[rgba(196,169,122,0.18)]">
-              <input type="hidden" name="lang" value={langProp} />
-              <button type="submit" className="inline-flex items-center gap-2 text-sm text-[#7A6A58] hover:text-[#B8883A]">
-                <LogOut size={14} /> {t.sign_out}
-              </button>
-            </form>
+          {/* ── Sign out: its own form, after the profile one. A form inside a
+              form is not valid HTML: the page was rebuilt on every visit and the
+              button sent the profile form until the scripts had loaded. ── */}
+          <form action="/api/account/sign-out" method="POST" className="mt-6 pt-3 border-t border-[rgba(196,169,122,0.18)]">
+            <input type="hidden" name="lang" value={langProp} />
+            <button type="submit" className="inline-flex items-center gap-2 min-h-[44px] text-sm text-[#7A6A58] hover:text-[#B8883A]">
+              <LogOut size={14} /> {t.sign_out}
+            </button>
           </form>
         </div>
       </section>

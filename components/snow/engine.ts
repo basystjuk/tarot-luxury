@@ -209,7 +209,15 @@ export function startSnow(layers: SnowLayers, amount: SnowAmount): () => void {
   let header: HTMLElement | null = null;
   /** The slow check of everything, a few times a second. */
   function survey() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const sharpness = Math.min(window.devicePixelRatio || 1, 2);
+    if (sharpness !== dpr) {
+      // The page was zoomed in or out (or moved to another screen). Every drift
+      // gets a canvas of the new resolution: drawn into the old one, the new
+      // picture came out smaller and the old one stayed around it, a staircase
+      // of snow above each card. The snow lying there is kept.
+      dpr = sharpness;
+      for (const d of bar ? [...drifts, bar] : drifts) if (d.shown) shapeDrift(d, d.width, thickness, dpr, d.open);
+    }
     const lists = [...document.querySelectorAll("main [role='listbox']")].map((list) => list.getBoundingClientRect());
     for (const d of drifts) {
       if (!locate(d, true)) hide(d);

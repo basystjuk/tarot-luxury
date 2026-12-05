@@ -777,7 +777,7 @@ function NumerologyResultView({
         // On lg+ we drop those orders so the natural DOM flow forms the grid.
         <div className="lg:grid lg:grid-cols-3 lg:gap-5 lg:items-start space-y-4 lg:space-y-0">
           {/* ── Left column: personal portrait ──────────────────────────── */}
-          <div className="order-1 lg:order-none space-y-4 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-1">
+          <div className="order-1 lg:order-none space-y-4 lg:sticky lg:top-[calc(var(--under-header)_+_1rem)] lg:max-h-[calc(100vh_-_var(--under-header)_-_2rem)] lg:overflow-y-auto lg:pr-1">
             <PortraitPanel
               synthPortrait={synthPortrait}
               loadingSynth={loadingSynth}
@@ -794,7 +794,7 @@ function NumerologyResultView({
 
           {/* ── Right column on desktop (rendered SECOND mobile-wise so it appears between portrait and numbers) ── */}
           {birthDay > 0 && birthMonth > 0 && (
-            <div className="order-2 lg:order-3 space-y-4 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-1">
+            <div className="order-2 lg:order-3 space-y-4 lg:sticky lg:top-[calc(var(--under-header)_+_1rem)] lg:max-h-[calc(100vh_-_var(--under-header)_-_2rem)] lg:overflow-y-auto lg:pr-1">
               <CollapseSection
                 defaultOpen
                 title={t("Найкращі дати цього місяця", "Лучшие даты этого месяца", "Best Dates This Month")}

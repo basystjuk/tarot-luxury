@@ -16,7 +16,7 @@
  */
 
 import { useEffect, useState } from "react";
-import { BellRing, Loader2, Check, AlertCircle, BellOff } from "lucide-react";
+import { BellRing, Loader2, Check, AlertCircle, BellOff, Send } from "lucide-react";
 
 interface Props { language: string }
 
@@ -35,13 +35,13 @@ function urlBase64ToArrayBuffer(base64: string): ArrayBuffer {
 const T = {
   uk: {
     section: "Сповіщення в браузері",
-    hint: "Push прямо в систему — навіть без Telegram. Ранковий гороскоп, повний/новий Місяць, затемнення.",
-    unsupported: "Цей браузер не підтримує web-push. Спробуй у Chrome, Edge або Safari (iOS 16.4+, додати на головний екран).",
+    hint: "Сповіщення прямо на екран — навіть без Telegram: ранковий гороскоп, повний і новий Місяць, затемнення.",
+    unsupported: "Цей браузер не показує сповіщень від сайтів. Спробуй Chrome, Edge або Safari; на iPhone (iOS 16.4 і новіше) спершу додай сайт на початковий екран.",
     denied: "Сповіщення вимкнено в налаштуваннях браузера. Увімкни їх у системних налаштуваннях, щоб отримувати ранковий гороскоп.",
     enable: "Увімкнути сповіщення",
     enabling: "Запитую дозвіл…",
     on_title: "Сповіщення увімкнено",
-    on_hint: "Цей пристрій отримуватиме ранкові ping'и.",
+    on_hint: "Цей пристрій отримуватиме ранкові сповіщення.",
     test: "Надіслати тестове",
     sending: "Надсилаю…",
     disable: "Вимкнути на цьому пристрої",
@@ -51,13 +51,13 @@ const T = {
   },
   ru: {
     section: "Уведомления в браузере",
-    hint: "Push прямо в систему — даже без Telegram. Утренний гороскоп, полная/новая Луна, затмения.",
-    unsupported: "Этот браузер не поддерживает web-push. Попробуй в Chrome, Edge или Safari (iOS 16.4+, добавь на главный экран).",
+    hint: "Уведомления прямо на экран — даже без Telegram: утренний гороскоп, полная и новая Луна, затмения.",
+    unsupported: "Этот браузер не показывает уведомлений от сайтов. Попробуй Chrome, Edge или Safari; на iPhone (iOS 16.4 и новее) сначала добавь сайт на экран «Домой».",
     denied: "Уведомления выключены в настройках браузера. Включи их в системных настройках, чтобы получать утренний гороскоп.",
     enable: "Включить уведомления",
     enabling: "Запрашиваю разрешение…",
     on_title: "Уведомления включены",
-    on_hint: "Это устройство будет получать утренние ping'и.",
+    on_hint: "Это устройство будет получать утренние уведомления.",
     test: "Отправить тест",
     sending: "Отправляю…",
     disable: "Выключить на этом устройстве",
@@ -67,13 +67,13 @@ const T = {
   },
   en: {
     section: "Browser notifications",
-    hint: "Push straight to the OS — even without Telegram. Morning horoscope, full/new Moon, eclipses.",
-    unsupported: "This browser doesn't support web push. Try Chrome, Edge, or Safari (iOS 16.4+ — add to Home Screen first).",
+    hint: "Notifications right on your screen — even without Telegram: morning horoscope, full and new Moon, eclipses.",
+    unsupported: "This browser doesn't show notifications from websites. Try Chrome, Edge or Safari; on iPhone (iOS 16.4 or later) add the site to your Home Screen first.",
     denied: "Notifications are blocked in browser settings. Enable them in your system settings to receive the morning horoscope.",
     enable: "Enable notifications",
     enabling: "Asking permission…",
     on_title: "Notifications on",
-    on_hint: "This device will receive morning pings.",
+    on_hint: "This device will receive the morning notifications.",
     test: "Send test",
     sending: "Sending…",
     disable: "Disable on this device",
@@ -177,76 +177,68 @@ export function PushSection({ language }: Props) {
     }
   }
 
+  // Inside the profile form: every button here is type="button", or it would save the profile too.
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 sm:p-6 space-y-4">
-      <div className="flex items-start gap-3">
-        <BellRing className="h-5 w-5 text-amber-300/90 mt-0.5 shrink-0" />
-        <div>
-          <h3 className="text-base font-medium text-white/90">{t.section}</h3>
-          <p className="mt-1 text-sm text-white/55">{t.hint}</p>
-        </div>
+    <div className="card-luxury space-y-4">
+      <div>
+        <p className="text-[10px] text-[#C4A97A] tracking-widest uppercase flex items-center gap-1.5">
+          <BellRing size={11} /> {t.section}
+        </p>
+        <p className="text-xs text-[#7A6A58] mt-1 leading-snug">{t.hint}</p>
       </div>
 
       {status === "loading" && (
-        <div className="text-sm text-white/50 flex items-center gap-2">
+        <div className="text-sm text-[#9A8A78] flex items-center gap-2">
           <Loader2 className="h-4 w-4 animate-spin" />
         </div>
       )}
 
       {status === "unsupported" && (
-        <p className="text-sm text-white/55 flex items-start gap-2">
-          <AlertCircle className="h-4 w-4 text-amber-300/80 mt-0.5 shrink-0" />
+        <p className="text-sm text-[#5C4530] flex items-start gap-2 leading-snug">
+          <AlertCircle className="h-4 w-4 text-[#B8883A] mt-0.5 shrink-0" />
           <span>{t.unsupported}</span>
         </p>
       )}
 
       {status === "denied" && (
-        <p className="text-sm text-white/55 flex items-start gap-2">
-          <BellOff className="h-4 w-4 text-rose-300/80 mt-0.5 shrink-0" />
+        <p className="text-sm text-[#5C4530] flex items-start gap-2 leading-snug">
+          <BellOff className="h-4 w-4 text-[#9A6E28] mt-0.5 shrink-0" />
           <span>{t.denied}</span>
         </p>
       )}
 
       {status === "off" && (
-        <button
-          onClick={enable}
-          disabled={busy}
-          className="inline-flex items-center gap-2 rounded-full bg-amber-200/90 px-5 py-2 text-sm font-medium text-stone-900 hover:bg-amber-200 disabled:opacity-60 transition"
-        >
+        <button type="button" onClick={enable} disabled={busy} className="btn-primary text-sm disabled:opacity-60">
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <BellRing className="h-4 w-4" />}
           {busy ? t.enabling : t.enable}
         </button>
       )}
 
       {status === "on" && (
-        <div className="space-y-3">
-          <p className="text-sm text-emerald-300/90 flex items-center gap-2">
-            <Check className="h-4 w-4" />
-            {t.on_title}
-          </p>
-          <p className="text-xs text-white/45">{t.on_hint}</p>
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={sendTest}
-              disabled={busy}
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs text-white/80 hover:bg-white/10 disabled:opacity-60 transition"
-            >
-              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-              {busy ? t.sending : t.test}
-            </button>
-            <button
-              onClick={disable}
-              disabled={busy}
-              className="inline-flex items-center gap-2 rounded-full border border-white/10 px-4 py-1.5 text-xs text-white/55 hover:text-white/80 hover:bg-white/5 disabled:opacity-60 transition"
-            >
-              <BellOff className="h-3.5 w-3.5" />
-              {t.disable}
-            </button>
+        <div className="p-4 rounded-xl bg-[rgba(122,170,108,0.10)] border border-[rgba(122,170,108,0.3)]">
+          <div className="flex items-start gap-3">
+            <Check size={18} className="text-[#3F6A35] flex-shrink-0 mt-0.5" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm text-[#3F6A35] font-medium">{t.on_title}</p>
+              <p className="text-xs text-[#5C4530] mt-1">{t.on_hint}</p>
+              <div className="mt-2 flex flex-wrap gap-x-5">
+                <button type="button" onClick={sendTest} disabled={busy}
+                        className="inline-flex items-center gap-2 min-h-[44px] text-xs text-[#B8883A] hover:text-[#7A6A58] disabled:opacity-60">
+                  {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+                  {busy ? t.sending : t.test}
+                </button>
+                <button type="button" onClick={disable} disabled={busy}
+                        className="inline-flex items-center gap-2 min-h-[44px] text-xs text-[#7A6A58] hover:text-[#B8883A] disabled:opacity-60">
+                  <BellOff className="h-3.5 w-3.5" />
+                  {t.disable}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
 
-      {msg && <p className="text-xs text-white/55">{msg}</p>}
+      {msg && <p className="text-xs text-[#7A6A58]">{msg}</p>}
     </div>
   );
 }
