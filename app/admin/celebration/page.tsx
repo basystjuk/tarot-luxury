@@ -41,12 +41,20 @@ function SnowCard() {
       actions={<Status schedule={snow} today={studioDayISO()} preview={`/uk?snow=${snow.amount}`} />}
     >
       <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-x-10">
-        <SwitchRow
-          label="Сніг увімкнено"
-          description="Відвідувач може сховати сніг для себе: сніжинка в шапці сайту, на телефоні в меню."
-          checked={snow.enabled}
-          onChange={(enabled) => update({ enabled })}
-        />
+        <div className="divide-y divide-[var(--sand-100)]">
+          <SwitchRow
+            label="Сніг увімкнено"
+            description="Відвідувач може сховати сніг для себе: сніжинка в шапці сайту, на телефоні в меню."
+            checked={snow.enabled}
+            onChange={(enabled) => update({ enabled })}
+          />
+          <SwitchRow
+            label="Новорічні прикраси"
+            description="Гірлянда під шапкою, сани з подарунками й сніговик над футером. У ті самі дні, що й сніг; відвідувач ховає їх разом зі снігом."
+            checked={snow.decor}
+            onChange={(decor) => update({ decor })}
+          />
+        </div>
         <div className="space-y-4">
           <SelectField
             label="Сила снігу"

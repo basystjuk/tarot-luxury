@@ -3,6 +3,8 @@
 import { usePathname } from 'next/navigation';
 import { useLanguage } from '@/hooks/useLanguage';
 import FooterScene from '@/components/celebration/FooterScene';
+import { WinterScene } from '@/components/snow/WinterDecor';
+import type { SnowAmount } from '@/lib/snow';
 
 function InstagramIcon() {
   return (
@@ -30,7 +32,7 @@ function TelegramIcon() {
   );
 }
 
-export default function Footer() {
+export default function Footer({ snow, decor }: { snow: SnowAmount | null; decor: boolean }) {
   const { t, language } = useLanguage();
   const pathname = usePathname();
   const isRu = language === 'ru';
@@ -40,6 +42,8 @@ export default function Footer() {
   if (pathname?.startsWith('/admin')) return null;
 
   return (
+    <>
+    <WinterScene scheduled={snow} decor={decor} />
     <footer className="relative overflow-hidden bg-[#1C1512] text-white/90">
       <FooterScene />
       <div className="relative z-10 h-px bg-gradient-to-r from-transparent via-[#C4A97A] to-transparent" />
@@ -110,5 +114,6 @@ export default function Footer() {
         </div>
       </div>
     </footer>
+    </>
   );
 }

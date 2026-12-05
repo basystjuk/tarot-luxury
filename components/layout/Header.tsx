@@ -9,9 +9,10 @@ import { cn } from "@/lib/utils";
 import { useLanguage } from '@/hooks/useLanguage';
 import { useModal } from '@/contexts/ModalContext';
 import SnowSwitch from '@/components/snow/SnowSwitch';
+import { Garland } from '@/components/snow/WinterDecor';
 import type { SnowAmount } from '@/lib/snow';
 
-export default function Header({ snow }: { snow: SnowAmount | null }) {
+export default function Header({ snow, decor }: { snow: SnowAmount | null; decor: boolean }) {
   const { t, language, setLanguage } = useLanguage();
   const { openBooking } = useModal();
   const pathname = usePathname();
@@ -191,6 +192,7 @@ export default function Header({ snow }: { snow: SnowAmount | null }) {
           </div>
         </div>
       </header>
+      <Garland scheduled={snow} decor={decor} />
 
       {/* Mobile Overlay */}
       <AnimatePresence>

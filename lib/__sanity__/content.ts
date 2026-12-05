@@ -155,11 +155,13 @@ function snow() {
   eq("snow: first and last day included", days.map((day) => snowNow(winter, day)), [null, "heavy", "heavy", null]);
   eq("snow: switched off", snowNow({ ...winter, enabled: false }, "2026-12-25"), null);
   eq("snow: nothing saved yet → built-in days", [snowNow(undefined, "2026-12-01"), snowNow(undefined, "2027-01-15")], ["normal", null]);
-  eq("snow: broken fields fall back one by one", normalizeSnow({ ...winter, startDate: "", amount: "storm" }), {
+  eq("snow: broken fields fall back one by one", normalizeSnow({ ...winter, startDate: "", amount: "storm", decor: "yes" }), {
     ...winter,
     startDate: DEFAULT_SNOW.startDate,
     amount: DEFAULT_SNOW.amount,
+    decor: DEFAULT_SNOW.decor,
   });
+  eq("snow: decorations are on until switched off", [normalizeSnow(winter).decor, normalizeSnow({ ...winter, decor: false }).decor], [true, false]);
   const errors = (doc: Record<string, unknown>) => validateContent(doc).filter((i) => i.severity === "error").map((i) => i.message);
   eq("days in the wrong order block saving", errors({ snow: { ...winter, endDate: "2026-12-01" } }), ["Сніг: дата початку пізніше за дату кінця"]);
   eq("an empty day blocks saving", errors({ celebration: { startDate: "", endDate: "2026-07-21" } }), ["Святкова анімація: вкажіть обидві дати"]);

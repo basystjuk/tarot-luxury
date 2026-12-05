@@ -23,7 +23,12 @@
      danger = a warm terracotta that sits with the palette. */
   --success:   #3F6A35;
   --danger:    #A8432F;
+  /* Where a bar that sticks under the fixed header stops, and how far a
+     scroll target stays from the top: the header is h-20. */
+  --under-header: 5rem;
 }
+/* In the snow days the garland hangs 2.25rem under the header (components/snow/WinterDecor.tsx). */
+:root:has([data-garland]) { --under-header: 7.25rem; }
 
 /* ─── Base Reset ────────────────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; }
@@ -167,23 +172,32 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* ─── Inputs ────────────────────────────────────────────────────────── */
-.input-luxury {
-  width: 100%;
-  padding: 0.875rem 1.25rem;
-  border-radius: var(--radius);
-  background: rgba(253,251,247,0.9);
-  border: 1.5px solid rgba(196,169,122,0.3);
-  color: var(--warm-900);
-  font-family: var(--font-jost, 'Jost'), sans-serif;
-  font-size: 0.9375rem;
-  transition: border-color 0.25s, box-shadow 0.25s;
-  outline: none;
-  appearance: none;
-}
-.input-luxury::placeholder { color: var(--muted); opacity: 0.7; }
-.input-luxury:focus {
-  border-color: var(--gold-400);
-  box-shadow: 0 0 0 3px rgba(212,168,83,0.12);
+/* In the components layer, so that a utility on the field itself wins: room
+   for an icon (`pl-10`), a bigger text. Outside of any layer this look beat
+   every utility, and the icon lay on the text of the email and city fields. */
+@layer components {
+  .input-luxury {
+    width: 100%;
+    padding: 0.875rem 1.25rem;
+    border-radius: var(--radius);
+    background: rgba(253,251,247,0.9);
+    border: 1.5px solid rgba(196,169,122,0.3);
+    color: var(--warm-900);
+    font-family: var(--font-jost, 'Jost'), sans-serif;
+    font-size: 0.9375rem;
+    transition: border-color 0.25s, box-shadow 0.25s;
+    outline: none;
+    appearance: none;
+  }
+  /* A phone zooms into a field with smaller text, and the page stays zoomed. */
+  @media (max-width: 639px) {
+    .input-luxury { font-size: 1rem; }
+  }
+  .input-luxury::placeholder { color: var(--muted); opacity: 0.7; }
+  .input-luxury:focus {
+    border-color: var(--gold-400);
+    box-shadow: 0 0 0 3px rgba(212,168,83,0.12);
+  }
 }
 
 /* ─── Section Padding ───────────────────────────────────────────────── */
@@ -215,6 +229,12 @@ h1, h2, h3, h4, h5, h6 {
   -webkit-text-fill-color: transparent;
   background-clip: text;
   animation: shimmer 3s linear infinite;
+}
+
+/* Garland under the header in the snow days (components/snow/WinterDecor.tsx): two sets of bulbs glow in turn. */
+@keyframes garland-glow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
 }
 
 @keyframes shimmer {

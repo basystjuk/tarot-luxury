@@ -13,6 +13,8 @@ export interface SnowConfig {
   startDate: string;
   endDate: string;
   amount: SnowAmount;
+  /** Новорічні прикраси в ті самі дні: гірлянда під шапкою, сани й сніговик над футером. */
+  decor: boolean;
 }
 
 /** У тому порядку, в якому їх показує адмінка. */
@@ -28,6 +30,7 @@ export const DEFAULT_SNOW: SnowConfig = {
   startDate: "2026-12-01",
   endDate: "2027-01-14",
   amount: "normal",
+  decor: true,
 };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -41,6 +44,7 @@ export function normalizeSnow(raw: unknown): SnowConfig {
     startDate: day(c.startDate, DEFAULT_SNOW.startDate),
     endDate: day(c.endDate, DEFAULT_SNOW.endDate),
     amount: SNOW_AMOUNTS.some((a) => a.id === c.amount) ? (c.amount as SnowAmount) : DEFAULT_SNOW.amount,
+    decor: typeof c.decor === "boolean" ? c.decor : DEFAULT_SNOW.decor,
   };
 }
 
