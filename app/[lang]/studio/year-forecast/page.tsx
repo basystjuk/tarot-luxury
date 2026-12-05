@@ -155,7 +155,6 @@ export default function YearForecastPage() {
   );
   const [mounted, setMounted] = useState(false);
 
-  useEffect(() => { track("tool_viewed", { tool: "year-forecast" }); }, []);
   useEffect(() => { const id = setTimeout(() => setMounted(true), 60); return () => clearTimeout(id); }, []);
 
   const data = useMemo(() => {

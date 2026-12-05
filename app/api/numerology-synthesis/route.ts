@@ -4,13 +4,13 @@ import { requireAiAuth, checkPerUserDailyRate } from "@/lib/auth/gate";
 import { readJsonBody } from "@/lib/request-limits";
 import { renderTemplate, resolvePrompt, getLanguageName, type PromptOverrides } from "@/lib/ai-prompts";
 import { loadPromptOverrides } from "@/lib/server-content";
+import { askAi } from "@/lib/ai/complete";
+import { plainText } from "@/lib/ai/format";
 
 export const maxDuration = 30;
 
 // Rate limit: 1 synthesis per IP per Kyiv calendar day
 // Per-user daily limit (Phase В policy: AI = signed-in only).
-
-const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 
 // ── Request shape ──────────────────────────────────────────────────────────
 // Backward-compatible: old fields stay required. New fields are optional so
@@ -144,7 +144,7 @@ function buildPromptVars(d: SynthesisRequest): { numbersBlock: string; extrasBlo
 }
 
 // ── Split AI response into intro + portrait sections ───────────────────────
-function splitSections(raw: string): { intro: string; portrait: string } {
+function splitIntro(raw: string): { intro: string; portrait: string } {
   // Remove labels like "intro:" / "portrait:" the model sometimes echoes
   const cleaned = raw
     .replace(/^\s*(intro|introduction)\s*[:：]\s*/im, "")
@@ -200,26 +200,21 @@ export async function POST(req: NextRequest) {
       extrasBlock,
     };
 
-    const res = await fetch(GROQ_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
+    const answer = await askAi({
+      task: "numerology-synthesis",
+      system: renderTemplate(tpl.system, vars),
+      user: renderTemplate(tpl.user, vars),
+      language: data.language,
+      names: [data.name],
+      maxTokens: 1200,
+      temperature: 0.8,
+      parse: (text) => {
+        const parts = splitIntro(plainText(text));
+        return parts.portrait ? parts : null;
       },
-      body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
-        messages: [
-          { role: "system", content: renderTemplate(tpl.system, vars) },
-          { role: "user",   content: renderTemplate(tpl.user, vars) },
-        ],
-        max_tokens: 1200,
-        temperature: 0.8,
-      }),
     });
-
-    const json = await res.json();
-    const text = (json.choices?.[0]?.message?.content ?? "").trim();
-    const { intro, portrait } = splitSections(text);
+    if (!answer.ok) return NextResponse.json({ error: answer.error }, { status: 503 });
+    const { intro, portrait } = answer.value;
 
     // Backward-compat: include `synthesis` = intro+portrait so older UI keeps working.
     const synthesis = intro ? `${intro}\n\n${portrait}` : portrait;

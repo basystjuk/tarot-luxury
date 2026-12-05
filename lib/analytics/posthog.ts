@@ -14,15 +14,25 @@
  *   - Reverse-proxied through /ingest (see next.config.ts) so adblockers
  *     don't drop events on the network path.
  *
- * Event taxonomy (kept tight on purpose — analytics rot when too rich):
- *   tool_viewed              { tool }
+ * Event taxonomy (kept tight on purpose — analytics rot when too rich).
+ * What the admin counts from it: lib/analytics/tool-stats-specs.ts.
+ *   tool_viewed              { tool }                    // sent by ToolGate, for every tool
  *   daily_card_drawn         { reversed, has_question, arcana }
+ *   daily_card_reading       { source, lang }            // where the text came from: ai | limit | down | network
  *   daily_card_clarify_used  { reversed, arcana }
  *   daily_card_pdf_shared    { from }                    // "current" | "history"
  *   daily_card_weekly_drawn  { reversed, arcana }
- *   numerology_calculated    { life_path, has_master_number, has_karmic_debt }
+ *   numerology_calculated    { life_path, has_master_number, has_karmic_debt, age_bucket }
  *   numerology_expanded      {}
- *   moon_event_calculated    { sign }
+ *   compatibility_calculated { type }                    // romantic | business | friendship
+ *   compatibility_reading    {}                          // AI analysis of the couple received
+ *   natal_chart_computed     {}
+ *   natal_chart_portrait     {}                          // AI portrait received; same for the next two
+ *   horoscope_portrait       {}
+ *   year_forecast_portrait   {}
+ *   dream_analyzed           { symbols }
+ *   dream_saved              {}
+ *   moon_event_calculated    { mode, has_natal }         // today | event | natal
  *   moon_natal_saved         {}                          // no birth details, just the action
  *   moon_natal_cleared       {}
  *   moon_ai_message_open     { sign }

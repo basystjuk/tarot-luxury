@@ -153,7 +153,6 @@ export default function DreamsPage() {
   const [journal, setJournal] = useState<DreamEntry[]>([]);
   const [savedId, setSavedId] = useState<string | null>(null);
 
-  useEffect(() => { track("tool_viewed", { tool: "dreams" }); }, []);
   useEffect(() => { setJournal(loadJournal()); }, []);
 
   // Symbol of the day — deterministic by day-of-year.

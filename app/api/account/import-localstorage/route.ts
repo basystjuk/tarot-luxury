@@ -17,6 +17,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
+import { validReading } from "@/app/[lang]/studio/daily-card/_history";
 
 interface ImportPayload {
   tarot_history?: Array<{
@@ -75,7 +76,8 @@ export async function POST(req: NextRequest) {
         card_index: e.cardIndex,
         reversed: Boolean(e.reversed),
         question: typeof e.question === "string" ? e.question.slice(0, 600) : null,
-        reading: e.reading ?? null,
+        // Days saved while the AI was down hold an error instead of a text.
+        reading: validReading(e.reading),
         drawn_at: typeof e.drawnAt === "string" ? e.drawnAt : new Date().toISOString(),
       }));
     if (rows.length > 0) {

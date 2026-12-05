@@ -84,10 +84,11 @@ export function validateContent(doc: Record<string, unknown>): ContentIssue[] {
     }
   }
 
-  // Celebration window
-  const cel = (doc.celebration ?? {}) as { startDate?: string; endDate?: string };
-  if (cel.startDate && cel.endDate && cel.startDate > cel.endDate) {
-    add("error", "celebration", "Свято: дата початку пізніше за дату кінця");
+  // Days of the snow and of the celebration
+  for (const [key, name] of [["snow", "Сніг"], ["celebration", "Святкова анімація"]] as const) {
+    const { startDate, endDate } = (doc[key] ?? {}) as { startDate?: string; endDate?: string };
+    if (startDate === "" || endDate === "") add("error", "celebration", `${name}: вкажіть обидві дати`);
+    else if (startDate && endDate && startDate > endDate) add("error", "celebration", `${name}: дата початку пізніше за дату кінця`);
   }
 
   // AI prompts — required variables

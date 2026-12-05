@@ -42,9 +42,9 @@ export async function consumeRateLimit(
   return consumeMemoryLimit(memory, key, limit, windowSeconds * 1000);
 }
 
-/** One use per subject per Kyiv calendar day, per tool. */
-export function consumeDailyQuota(tool: string, subject: string): Promise<boolean> {
-  return consumeRateLimit(`${tool}:${studioDayISO()}`, subject, 1, 2 * 24 * 60 * 60);
+/** `limit` uses (one by default) per subject per Kyiv calendar day, per tool. */
+export function consumeDailyQuota(tool: string, subject: string, limit = 1): Promise<boolean> {
+  return consumeRateLimit(`${tool}:${studioDayISO()}`, subject, limit, 2 * 24 * 60 * 60);
 }
 
 /** The visitor's address as reported by the platform's proxy. */

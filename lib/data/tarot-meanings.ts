@@ -17,7 +17,12 @@
  * This is the canonical layer. AI adds contextual nuance (question,
  * Moon phase, day-of-week) on top of these meanings — it does NOT
  * invent the meaning itself.
+ *
+ * Visitors never see this English text on uk/ru pages: the same meanings in
+ * Ukrainian and Russian live in lib/data/tarot-canon/. Change one — change all.
  */
+
+import { cardKey } from "./tarot-canon/key";
 
 export interface CardMeaning {
   core: string;
@@ -1141,12 +1146,10 @@ export const TAROT_MEANINGS: Record<string, TarotCardCanon> = {
   },
 };
 
-/** Convert a card name like "The Fool" or "Ace of Wands" to the meanings key. */
-export function cardKey(nameEn: string): string {
-  return nameEn.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z-]/g, "");
-}
+export { cardKey };
 
 /** Get the canonical meaning for a card. Returns null if not found (shouldn't happen). */
 export function getMeaning(nameEn: string): TarotCardCanon | null {
-  return TAROT_MEANINGS[cardKey(nameEn)] ?? null;
+  const key = cardKey(nameEn);
+  return Object.hasOwn(TAROT_MEANINGS, key) ? TAROT_MEANINGS[key] : null;
 }

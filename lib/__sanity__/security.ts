@@ -82,6 +82,11 @@ eq("limit: 2nd allowed", consumeMemoryLimit(store, "k", 2, 1000, 10), true);
 eq("limit: 3rd blocked", consumeMemoryLimit(store, "k", 2, 1000, 20), false);
 eq("limit: other key independent", consumeMemoryLimit(store, "other", 2, 1000, 20), true);
 eq("limit: resets after window", consumeMemoryLimit(store, "k", 2, 1000, 1000), true);
+// Card of the day: 20 personal readings a day from one address (owner, 2026-12-05).
+const day = new Map<string, { count: number; resetAt: number }>();
+const twentyOne = Array.from({ length: 21 }, (_, i) => consumeMemoryLimit(day, "tarot-reading:addr", 20, 172_800_000, i));
+eq("limit 20: twenty readings pass", twentyOne.slice(0, 20).every(Boolean), true);
+eq("limit 20: the 21st is refused", twentyOne[20], false);
 const crowded = new Map<string, { count: number; resetAt: number }>();
 for (let i = 0; i < 6000; i++) consumeMemoryLimit(crowded, `k${i}`, 1, 60_000, 0);
 eq("limit: memory stays bounded", crowded.size <= 5000, true);

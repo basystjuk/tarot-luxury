@@ -1,5 +1,5 @@
-import { SIGNS_EN } from "@/lib/astro/calculations";
-import { sunSignForDate } from "@/lib/astro/sun-sign";
+import { SIGNS_EN } from "../astro/calculations";
+import { sunSignForDate } from "../astro/sun-sign";
 
 export interface TarotCard {
   index: number;   // 0–77

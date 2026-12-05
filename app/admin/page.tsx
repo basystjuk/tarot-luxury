@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, CircleHelp, History, Images, Tag, ToggleRight } from "lucide-react";
+import { ArrowRight, BarChart3, CircleHelp, History, Images, Tag, ToggleRight } from "lucide-react";
 import { adminFetch } from "@/components/admin/admin-fetch";
+import { AiDownNotice, aiIsDown, useAiStatus } from "@/components/admin/ai-status";
 import { useAdminContent } from "@/components/admin/content-context";
 import { formatAgo, plural } from "@/components/admin/format";
 import { SECTION_HREF } from "@/components/admin/nav";
@@ -20,6 +21,7 @@ const QUICK = [
   { href: "/admin/faq", label: "Додати питання у FAQ", icon: CircleHelp },
   { href: "/admin/media", label: "Оновити галерею", icon: Images },
   { href: "/admin/tools", label: "Увімкнути або вимкнути інструмент", icon: ToggleRight },
+  { href: "/admin/stats", label: "Переглянути статистику", icon: BarChart3 },
   { href: "/admin/history", label: "Повернути попередню версію", icon: History },
 ];
 
@@ -29,6 +31,7 @@ export default function DashboardPage() {
   const { doc, issues, savedAt, dirty, status } = useAdminContent();
   const [sys, setSys] = useState<Status | null>(null);
   const [sysError, setSysError] = useState<string | null>(null);
+  const { status: ai } = useAiStatus();
 
   useEffect(() => {
     adminFetch("/api/admin/status")
@@ -142,12 +145,25 @@ export default function DashboardPage() {
                 Ваші дані не втрачені. Передайте це розробнику.
               </Notice>
             )}
-            <dl className="grid gap-3 sm:grid-cols-3">
+            <AiDownNotice status={ai} className="mb-4" />
+            <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <div className="rounded-xl bg-[var(--cream-100)] p-3">
-                <dt className="text-xs text-[var(--muted)]">Інтеграції</dt>
+                <dt className="text-xs text-[var(--muted)]">AI-тлумачення</dt>
+                <dd className="mt-1 text-sm">
+                  {ai.kind === "loading" ? (
+                    <span className="text-[var(--muted)]">Перевіряємо…</span>
+                  ) : ai.kind === "error" ? (
+                    <Badge tone="gold">перевірка не вдалася</Badge>
+                  ) : (
+                    <Badge tone={aiIsDown(ai) ? "danger" : "success"}>{aiIsDown(ai) ? "не відповідає" : "працює"}</Badge>
+                  )}
+                </dd>
+              </div>
+              <div className="rounded-xl bg-[var(--cream-100)] p-3">
+                <dt className="text-xs text-[var(--muted)]">Налаштовано інтеграцій</dt>
                 <dd className="mt-1 text-sm">
                   <Badge tone={integrationsOk === integrations.length ? "success" : "gold"}>
-                    {integrationsOk} з {integrations.length} налаштовано
+                    {integrationsOk} з {integrations.length}
                   </Badge>
                 </dd>
               </div>
@@ -168,8 +184,8 @@ export default function DashboardPage() {
 
         <Card title="Аудиторія">
           <p className="text-sm text-[var(--muted)]">
-            Користувачі, підписники Telegram і використання інструментів з’являться тут після налаштування доступу до
-            аналітики та персональних акаунтів адмінів.
+            Користувачі й підписники Telegram з’являться тут після налаштування персональних акаунтів адмінів.
+            Використання інструментів — у «Статистиці інструментів».
           </p>
           <Link href="/admin/users" className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm text-[var(--gold-600)] hover:underline">
             Перейти до користувачів <ArrowRight size={14} aria-hidden />

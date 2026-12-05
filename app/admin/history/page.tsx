@@ -27,6 +27,8 @@ const KEY_LABELS: Record<string, string> = {
   contacts: "Контакти",
   studio_tools: "Тексти Студії",
   tools_enabled: "Доступ до інструментів",
+  tools_order: "Порядок інструментів",
+  snow: "Сніг",
   celebration: "Святкова анімація",
   ai_prompts: "AI-промти",
   testimonials: "Відгуки",

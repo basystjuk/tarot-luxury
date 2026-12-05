@@ -113,7 +113,7 @@ export function PageHeader({
         {description && <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--muted)]">{description}</p>}
       </div>
       {(actions || siteHref) && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
           {siteHref && (
             <a
               href={siteHref}
@@ -388,7 +388,8 @@ export function SelectField({
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={cn(inputBase, "border-[var(--sand-200)] focus:border-[var(--sand-400)]")}
+        // Safari ignores the padding of a native list, so the height is set here.
+        className={cn(inputBase, "h-11 border-[var(--sand-200)] py-0 focus:border-[var(--sand-400)]")}
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -530,6 +531,36 @@ export function MoveDeleteControls({
         </IconButton>
       )}
     </div>
+  );
+}
+
+/** The number of a list row; picking another one moves the row there. */
+export function PositionSelect({
+  label,
+  position,
+  count,
+  onMove,
+}: {
+  label: string;
+  /** 1 = first. */
+  position: number;
+  count: number;
+  onMove: (position: number) => void;
+}) {
+  return (
+    <select
+      aria-label={label}
+      title={label}
+      value={position}
+      onChange={(e) => onMove(Number(e.target.value))}
+      className={cn(inputBase, "h-11 w-16 shrink-0 cursor-pointer border-[var(--sand-200)] px-2 py-0 text-center font-medium tabular-nums focus:border-[var(--sand-400)]")}
+    >
+      {Array.from({ length: count }, (_, i) => (
+        <option key={i} value={i + 1}>
+          {i + 1}
+        </option>
+      ))}
+    </select>
   );
 }
 

@@ -9,6 +9,7 @@ import { Heart, Sparkles } from "lucide-react";
 import AnimatedSection from "@/components/ui/AnimatedSection";
 import GoldDivider from "@/components/ui/GoldDivider";
 import { useLanguage } from "@/hooks/useLanguage";
+import { track } from "@/lib/analytics/posthog";
 import { SIGNS_UA, SIGNS_EN, SIGN_GLYPHS, dateToJD, calcPlanetDeg } from "@/lib/astro/calculations";
 import { computeSynastry, type SynastryResult, type PlanetName, type AspectKind } from "@/lib/astro/synastry";
 import { sunSignForDate, sunSignAtJd } from "@/lib/astro/sun-sign";
@@ -607,6 +608,7 @@ export default function CompatibilityPage() {
       compositeSunSignIdx, compositeMoonSignIdx,
       soulMateAspects, karmicMatchText, loShuPair,
     });
+    track("compatibility_calculated", { type: relType });
     setAnalysis(null);
     setAiError(false);
   };
@@ -679,8 +681,10 @@ export default function CompatibilityPage() {
         return;
       }
       const d = await res.json();
-      if (d.analysis) setAnalysis(d.analysis);
-      else setAiError(true);
+      if (d.analysis) {
+        setAnalysis(d.analysis);
+        track("compatibility_reading");
+      } else setAiError(true);
     } catch {
       setAiError(true);
     } finally {

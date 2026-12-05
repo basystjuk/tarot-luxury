@@ -14,6 +14,9 @@ import QuickContactModal from '@/components/ui/QuickContactModal';
 import CelebrationOverlay from '@/components/celebration/CelebrationOverlay';
 import BirthdayAtmosphere from '@/components/celebration/BirthdayAtmosphere';
 import BrowserSignals from '@/components/celebration/BrowserSignals';
+import Snow from '@/components/snow/Snow';
+import { getCachedPublicContent } from '@/lib/public-content';
+import { snowNow } from '@/lib/snow';
 // Vercel Analytics disabled — PostHog (Phase Б) is our product analytics
 // and Hobby plan's Vercel Analytics has a 1500-event/month cap that's
 // useless for any real traffic. Re-enable only if upgrading to Pro AND
@@ -95,7 +98,8 @@ export default async function RootLayout({
   // Locale comes from middleware (x-locale request header) so /ru and /en
   // render <html lang="ru|en"> instead of always "uk". Defaults to uk for
   // routes without a locale prefix (e.g. /admin).
-  const hdrs = await headers();
+  const [hdrs, content] = await Promise.all([headers(), getCachedPublicContent()]);
+  const snow = snowNow(content.snow);
   const xLocale = hdrs.get("x-locale");
   const lang = xLocale === "ru" || xLocale === "en" ? xLocale : "uk";
   return (
@@ -116,7 +120,7 @@ export default async function RootLayout({
         <PostHogProvider>
           <LanguageProvider>
             <ModalProvider>
-              <Header />
+              <Header snow={snow} />
               <main className="flex-1">{children}</main>
               <Footer />
               <BookingModal />
@@ -124,6 +128,7 @@ export default async function RootLayout({
               <BirthdayAtmosphere />
               <CelebrationOverlay />
               <BrowserSignals />
+              <Snow scheduled={snow} />
             </ModalProvider>
           </LanguageProvider>
         </PostHogProvider>

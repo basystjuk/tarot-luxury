@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CircleCheck, Download, TriangleAlert, Upload } from "lucide-react";
 import { adminFetch, downloadJson, responseError } from "@/components/admin/admin-fetch";
+import { AiStatusCard } from "@/components/admin/ai-status";
 import { useAdminContent } from "@/components/admin/content-context";
 import { formatAgo, formatDateTime } from "@/components/admin/format";
 import { Button, Card, Notice, PageHeader, Skeleton, useConfirm, useToast } from "@/components/admin/ui";
@@ -19,13 +20,13 @@ const INTEGRATIONS: Record<string, { name: string; affects: string }> = {
   telegram_webhook_secret: { name: "Захист вебхука Telegram", affects: "Без нього бот не прийматиме повідомлення" },
   telegram_leads_chat: { name: "Чат для заявок", affects: "Куди приходять заявки з форми запису" },
   cron_secret: { name: "Ключ щоденних задач", affects: "Ранкові сповіщення, синхронізація відео" },
-  groq_ai: { name: "AI (Groq)", affects: "Усі AI-тлумачення в інструментах" },
+  ai: { name: "Ключ AI", affects: "Усі AI-тлумачення в інструментах. Чи відповідають моделі, видно в картці «AI-тлумачення»" },
   youtube: { name: "YouTube", affects: "Список відео в «Щоденнику таролога»" },
   web_push: { name: "Web Push", affects: "Сповіщення в браузері" },
   posthog: { name: "Аналітика (PostHog)", affects: "Статистика відвідувань і використання інструментів" },
 };
 
-const KNOWN_KEYS = ["services", "org", "faq_uk", "faq_ru", "faq_en", "about", "contacts", "studio_tools", "tools_enabled", "celebration", "ai_prompts", "testimonials", "home", "blog"];
+const KNOWN_KEYS = ["services", "org", "faq_uk", "faq_ru", "faq_en", "about", "contacts", "studio_tools", "tools_enabled", "tools_order", "snow", "celebration", "ai_prompts", "testimonials", "home", "blog"];
 
 export default function SettingsPage() {
   const { doc, status: contentStatus, replaceAll } = useAdminContent();
@@ -119,6 +120,8 @@ export default function SettingsPage() {
         </Card>
 
         <div className="space-y-4 lg:space-y-6">
+          <AiStatusCard />
+
           <Card title="Контент">
             {!sys ? (
               <Skeleton className="h-20" />

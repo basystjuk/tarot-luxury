@@ -55,8 +55,8 @@ export function SkyLivePreview({
   return (
     <div
       // The class `sticky top-20` keeps the bar below the header (h-20).
-      // `z-10` keeps it under any modal but above the card backgrounds.
-      className="sticky top-20 z-10 mb-4 bg-[rgba(28,21,18,0.92)] backdrop-blur-md text-white rounded-full px-4 py-2.5 shadow-[0_4px_20px_rgba(0,0,0,0.18)] border border-[rgba(196,169,122,0.25)]"
+      // `z-30` keeps it under any modal but above the cards and their snow (z-20).
+      className="sticky top-20 z-30 mb-4 bg-[rgba(28,21,18,0.92)] backdrop-blur-md text-white rounded-full px-4 py-2.5 shadow-[0_4px_20px_rgba(0,0,0,0.18)] border border-[rgba(196,169,122,0.25)]"
       role="status"
       aria-live="polite"
     >

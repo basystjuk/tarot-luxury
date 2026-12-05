@@ -4,6 +4,7 @@ import { useState } from "react";
 import { RotateCcw } from "lucide-react";
 import {
   STUDIO_TOOL_CARDS,
+  studioOverride,
   studioOverridesFrom,
   studioToolTexts,
   type StudioToolOverride,
@@ -25,7 +26,7 @@ export default function StudioTextsPage() {
   // Saving keeps only the tools whose texts differ from the defaults.
   const texts: Record<string, StudioToolTexts> = {};
   for (const card of STUDIO_TOOL_CARDS) {
-    const ov = overrides.find((o) => o.id === card.id);
+    const ov = studioOverride(card.id, overrides);
     const own = {} as StudioToolTexts;
     for (const k of TEXT_KEYS) own[k] = ov ? (ov[k] ?? card[k]) : card[k];
     texts[card.id] = own;
@@ -41,7 +42,7 @@ export default function StudioTextsPage() {
     <>
       <PageHeader
         title="Тексти Студії"
-        description="Назви та описи карток усіх 8 інструментів на сторінці Soul Studio. Змінені тексти позначено; «Повернути стандартний» скидає до тексту з коду."
+        description="Назви та описи карток інструментів у Soul Studio і на головній. Змінені тексти позначено; «Повернути стандартний» скидає до тексту з коду."
         siteHref={`/${lang}/studio`}
       />
       <div className="mb-5">

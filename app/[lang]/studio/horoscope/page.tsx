@@ -216,8 +216,6 @@ export default function HoroscopePage() {
   // labels are rendered in whatever the visitor picked.
   const [zodiac] = useZodiacMode();
 
-  useEffect(() => { track("tool_viewed", { tool: "horoscope" }); }, []);
-
   // ── Engine compute ──────────────────────────────────────────────────────
   const reading = useMemo<DayReading>(() => {
     const now = new Date();

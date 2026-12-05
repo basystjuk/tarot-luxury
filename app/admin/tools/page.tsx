@@ -1,14 +1,32 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { ALL_TOOL_IDS, DEFAULT_TOOLS_ENABLED, TOOL_LABELS, type ToolId } from "@/lib/tools-config";
+import { ALL_TOOL_IDS, DEFAULT_TOOLS_ENABLED, TOOL_LABELS, toolsOrder, withToolAt, type ToolId } from "@/lib/tools-config";
 import { adminFetch, responseError } from "@/components/admin/admin-fetch";
 import { useAdminContent, useContentKey } from "@/components/admin/content-context";
-import { Card, PageHeader, SwitchRow, useToast } from "@/components/admin/ui";
+import { Card, PageHeader, PositionSelect, SwitchRow, useToast } from "@/components/admin/ui";
+import { cn } from "@/lib/utils";
 
 export default function ToolsPage() {
   const [enabled, setEnabled] = useContentKey<Record<ToolId, boolean>>("tools_enabled", DEFAULT_TOOLS_ENABLED);
+  const [storedOrder, setOrder] = useContentKey<ToolId[]>("tools_order", ALL_TOOL_IDS);
+  const order = toolsOrder(storedOrder);
+  // Вимкнений у коді (DEFAULT false) — сайт однаково тримає його вимкненим
+  // (lib/public-content.ts), тож перемикач лише збивав би з пантелику.
+  const isLocked = (id: ToolId) => DEFAULT_TOOLS_ENABLED[id] === false;
+  const isOn = (id: ToolId) => !isLocked(id) && (enabled[id] ?? DEFAULT_TOOLS_ENABLED[id]);
+  const onSite = order.filter(isOn);
+
+  // Коротко підсвічуємо рядок, який щойно переїхав на інше місце.
+  const [moved, setMoved] = useState<ToolId | null>(null);
+  useEffect(() => {
+    if (!moved) return;
+    const id = setTimeout(() => setMoved(null), 900);
+    return () => clearTimeout(id);
+  }, [moved]);
+
   const { preview: previewLoaded } = useAdminContent();
   const [preview, setPreview] = useState<boolean | null>(null);
   const [previewBusy, setPreviewBusy] = useState(false);
@@ -36,41 +54,64 @@ export default function ToolsPage() {
   return (
     <>
       <PageHeader
-        title="Доступ до інструментів"
-        description="Вимкнений інструмент зникає зі Студії та головної, а за прямим посиланням показує «Скоро». Зміни потрапляють на сайт після збереження."
+        title="Інструменти і порядок"
+        description="Номер задає місце інструмента і в Soul Studio, і на головній. Вимкнений інструмент зникає з обох сторінок, а за прямим посиланням показує «Скоро». Зміни потрапляють на сайт після збереження."
         siteHref="/uk/studio"
       />
       <div className="grid gap-4 lg:grid-cols-[1fr_340px] lg:gap-6">
-        <Card title="Інструменти Soul Studio">
-          <div className="divide-y divide-[var(--sand-100)]">
-            {ALL_TOOL_IDS.map((id) => {
-              // Вимкнений у коді (DEFAULT false) — сайт однаково тримає його вимкненим
-              // (lib/public-content.ts), тож перемикач лише збивав би з пантелику.
-              const locked = DEFAULT_TOOLS_ENABLED[id] === false;
-              return (
-                <SwitchRow
-                  key={id}
-                  label={TOOL_LABELS[id].uk}
-                  description={
-                    <>
-                      <a href={`/uk/studio/${id}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:underline">
-                        /studio/{id} <ArrowUpRight size={12} aria-hidden />
-                      </a>
-                      {locked && <span className="block">До релізу вимкнено в коді — дивіться через «Режим перегляду».</span>}
-                    </>
-                  }
-                  checked={locked ? false : (enabled[id] ?? DEFAULT_TOOLS_ENABLED[id])}
-                  disabled={locked}
-                  onChange={(next) => setEnabled({ ...enabled, [id]: next })}
+        <Card
+          title="Інструменти Soul Studio"
+          description={
+            onSite.length > 0
+              ? `На сайті зараз: ${onSite.map((id) => TOOL_LABELS[id].uk).join(" → ")}`
+              : "Усі інструменти вимкнено: Soul Studio і цей блок на головній порожні."
+          }
+        >
+          <ul className="divide-y divide-[var(--sand-100)]">
+            {order.map((id, i) => (
+              <li
+                key={id}
+                className={cn("-mx-2 flex items-center gap-3 rounded-lg px-2 transition-colors duration-500", moved === id && "bg-[var(--gold-300)]/20")}
+              >
+                <PositionSelect
+                  label={`Порядковий номер: ${TOOL_LABELS[id].uk}`}
+                  position={i + 1}
+                  count={order.length}
+                  onMove={(position) => {
+                    setOrder(withToolAt(order, id, position));
+                    setMoved(id);
+                  }}
                 />
-              );
-            })}
-          </div>
+                <div className="min-w-0 flex-1">
+                  <SwitchRow
+                    label={TOOL_LABELS[id].uk}
+                    description={
+                      <>
+                        <span className="flex flex-wrap gap-x-4">
+                          <a href={`/uk/studio/${id}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:underline">
+                            /studio/{id} <ArrowUpRight size={12} aria-hidden />
+                          </a>
+                          <Link href={`/admin/stats?tool=${id}`} className="hover:underline">
+                            Статистика
+                          </Link>
+                        </span>
+                        {isLocked(id) && <span className="block">До релізу вимкнено в коді — дивіться через «Режим перегляду».</span>}
+                      </>
+                    }
+                    checked={isOn(id)}
+                    disabled={isLocked(id)}
+                    onChange={(next) => setEnabled({ ...enabled, [id]: next })}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
         </Card>
         <Card title="Режим перегляду">
           <p className="text-sm leading-relaxed text-[var(--muted)]">
-            Лише в цьому браузері: видно вимкнені інструменти, а денні ліміти AI знято — щоб перевірити інструмент до
-            відкриття. Відвідувачі цього не бачать. Діє 90 днів, застосовується одразу.
+            Лише в цьому браузері: вимкнені інструменти відкриваються за посиланням зі списку, а денні ліміти AI знято.
+            Так можна перевірити інструмент до відкриття. У Soul Studio і на головній вимкнених не видно нікому, навіть
+            вам. Діє 90 днів, застосовується одразу.
           </p>
           <div className="mt-2 border-t border-[var(--sand-100)]">
             <SwitchRow

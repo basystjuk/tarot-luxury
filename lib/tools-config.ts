@@ -19,6 +19,7 @@ export type ToolId =
   | "dreams"
   | "banana-tarot";
 
+/** Every tool, in the built-in order (the admin can renumber them). */
 export const ALL_TOOL_IDS: ToolId[] = [
   "daily-card",
   "numerology",
@@ -85,4 +86,23 @@ export function isToolEnabled(
   if (!toolsEnabled) return DEFAULT_TOOLS_ENABLED[id];
   const v = toolsEnabled[id];
   return typeof v === "boolean" ? v : DEFAULT_TOOLS_ENABLED[id];
+}
+
+/**
+ * Order of the tools in Soul Studio and on the home page, as numbered in the
+ * admin (`tools_order` in the content document). Ids the code does not know are
+ * dropped; a tool added after the last save goes to the end.
+ */
+export function toolsOrder(stored: unknown): ToolId[] {
+  const known = Array.isArray(stored)
+    ? stored.filter((id): id is ToolId => (ALL_TOOL_IDS as unknown[]).includes(id))
+    : [];
+  return [...new Set([...known, ...ALL_TOOL_IDS])];
+}
+
+/** Gives a tool a new number (1 = first); the others move over. */
+export function withToolAt(order: readonly ToolId[], id: ToolId, position: number): ToolId[] {
+  const rest = order.filter((t) => t !== id);
+  const at = Math.min(Math.max(position, 1), order.length) - 1;
+  return [...rest.slice(0, at), id, ...rest.slice(at)];
 }

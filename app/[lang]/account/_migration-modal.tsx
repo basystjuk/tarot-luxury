@@ -190,7 +190,7 @@ export function MigrationModal({ language, onImported }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[rgba(28,21,18,0.55)] backdrop-blur-sm"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[rgba(28,21,18,0.55)] backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
     >

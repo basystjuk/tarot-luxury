@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { isPreviewFromRequest } from "@/lib/preview";
 import { renderTemplate, resolvePrompt, getLanguageName, type PromptOverrides } from "@/lib/ai-prompts";
 import { loadPromptOverrides } from "@/lib/server-content";
+import { askAi } from "@/lib/ai/complete";
+import { parseJsonObject } from "@/lib/ai/format";
 import { requireAiAuth, checkPerUserDailyRate } from "@/lib/auth/gate";
 import { readJsonBody } from "@/lib/request-limits";
 
@@ -19,14 +21,6 @@ interface RecPayload {
   crystals: Recommendation[];
   oils: Recommendation[];
   teas: Recommendation[];
-}
-
-/** Strip optional ```json fences if the model wrapped the JSON. */
-function stripFences(s: string): string {
-  return s.trim()
-    .replace(/^```(?:json)?\s*/i, "")
-    .replace(/\s*```$/, "")
-    .trim();
 }
 
 /** Light validator — keeps the response shape predictable for the UI. */
@@ -61,11 +55,6 @@ export async function POST(req: NextRequest) {
   if (parsed.deny) return parsed.deny;
   const { language, moonSign, moonSignEn, element } = parsed.data;
 
-  const apiKey = process.env.GROQ_API_KEY;
-  if (!apiKey) {
-    return NextResponse.json({ error: "not_configured" }, { status: 500 });
-  }
-
   // Localise the element name into the response language. We accept either
   // the English key ("fire" | ...) from the client or an already-localised
   // string. Falls back gracefully.
@@ -90,51 +79,19 @@ export async function POST(req: NextRequest) {
   const SYSTEM_PROMPT = renderTemplate(tpl.system, vars);
   const prompt = renderTemplate(tpl.user, vars);
 
-  try {
-    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          { role: "user", content: prompt },
-        ],
-        max_tokens: 700,
-        temperature: 0.7,
-        // ask for JSON-only — most Groq llama-3.3 deployments honour this
-        response_format: { type: "json_object" },
-      }),
-    });
-
-    if (!res.ok) {
-      const err = await res.text();
-      console.error("Groq error (recommendations):", err);
-      return NextResponse.json({ error: "groq_error" }, { status: 500 });
-    }
-
-    const data = await res.json();
-    const text: string = data.choices?.[0]?.message?.content ?? "";
-
-    let parsed: unknown = null;
-    try {
-      parsed = JSON.parse(stripFences(text));
-    } catch (parseErr) {
-      console.error("Recommendations JSON parse failed:", parseErr, "\nRaw:", text);
-      return NextResponse.json({ error: "parse_error" }, { status: 500 });
-    }
-
-    if (!isValidPayload(parsed)) {
-      console.error("Recommendations payload invalid shape:", parsed);
-      return NextResponse.json({ error: "shape_error" }, { status: 500 });
-    }
-
-    return NextResponse.json(parsed);
-  } catch (e) {
-    console.error("moon-recommendations error:", e);
-    return NextResponse.json({ error: "server_error" }, { status: 500 });
-  }
+  const answer = await askAi<RecPayload>({
+    task: "moon-recommendations",
+    system: SYSTEM_PROMPT,
+    user: prompt,
+    language,
+    maxTokens: 700,
+    temperature: 0.7,
+    json: true,
+    parse: (text) => {
+      const payload = parseJsonObject(text);
+      return isValidPayload(payload) ? payload : null;
+    },
+  });
+  if (!answer.ok) return NextResponse.json({ error: answer.error }, { status: 503 });
+  return NextResponse.json(answer.value);
 }

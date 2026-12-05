@@ -596,7 +596,6 @@ export default function MoonPhasePage() {
   const [natalProfile, setNatalProfile] = useState<NatalProfile | null>(null);
   useEffect(() => {
     setNatalProfile(loadNatal());
-    track("tool_viewed", { tool: "moon-phase" });
   }, []);
 
   // Tropical / sidereal. Owner's decision (2026-08-13): this is a GLOBAL

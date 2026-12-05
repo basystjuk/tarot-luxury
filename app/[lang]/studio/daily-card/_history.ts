@@ -26,7 +26,7 @@ export interface HistoryEntry {
   cardIndex: number;      // 0–77
   reversed: boolean;
   question?: string;      // optional user question
-  reading: HistoryReading | null; // null if rate-limited that day
+  reading: HistoryReading | null; // null = no personal reading; the UI shows the card's classic meaning
   drawnAt: string;        // ISO timestamp (informational)
 }
 
@@ -37,6 +37,21 @@ export function getKyivDay(): string {
   return studioDayISO();
 }
 
+/**
+ * A reading counts only if it has text. While the AI was down (Aug–Dec 2026)
+ * its error answers were saved as readings, and those days stayed blank.
+ */
+export function validReading(r: unknown): HistoryReading | null {
+  if (!r || typeof r !== "object") return null;
+  const { meaning, advice, affirmation } = r as Partial<Record<keyof HistoryReading, unknown>>;
+  if (typeof meaning !== "string" || !meaning.trim()) return null;
+  return {
+    meaning,
+    advice: typeof advice === "string" ? advice : "",
+    affirmation: typeof affirmation === "string" ? affirmation : "",
+  };
+}
+
 function readAll(): HistoryEntry[] {
   if (typeof window === "undefined") return [];
   try {
@@ -44,11 +59,13 @@ function readAll(): HistoryEntry[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw) as HistoryEntry[];
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      e => e && typeof e.day === "string"
-        && typeof e.cardIndex === "number"
-        && e.cardIndex >= 0 && e.cardIndex < 78
-    );
+    return parsed
+      .filter(
+        e => e && typeof e.day === "string"
+          && typeof e.cardIndex === "number"
+          && e.cardIndex >= 0 && e.cardIndex < 78
+      )
+      .map(e => ({ ...e, reading: validReading(e.reading) }));
   } catch {
     return [];
   }

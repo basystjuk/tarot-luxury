@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { ALL_TOOL_IDS, DEFAULT_TOOLS_ENABLED, type ToolId } from "@/lib/tools-config";
 import { useLanguage } from "@/hooks/useLanguage";
+import { track } from "@/lib/analytics/posthog";
 
 type GateState = "loading" | "open" | "blocked";
 
@@ -22,6 +23,8 @@ interface ToolGateProps {
  *     "Coming Soon" stub instead of the real tool.
  *   - In preview mode, a small badge is shown so the owner can tell they're
  *     looking at a disabled tool.
+ *   - Counts the visit (`tool_viewed`) once the tool is really shown, so the
+ *     admin statistics cover every tool without code on its page.
  */
 export default function ToolGate({ id, children }: ToolGateProps) {
   const { language } = useLanguage();
@@ -55,6 +58,10 @@ export default function ToolGate({ id, children }: ToolGateProps) {
       cancelled = true;
     };
   }, [id]);
+
+  useEffect(() => {
+    if (state === "open") track("tool_viewed", { tool: id });
+  }, [state, id]);
 
   if (state === "loading") {
     return (

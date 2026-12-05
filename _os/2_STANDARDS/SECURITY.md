@@ -3,11 +3,11 @@
 
 ## Секрети (НІКОЛИ в git/клієнтський код/чат)
 - Прод-значення — **у Vercel env**; локально — `.env.local` (у .gitignore). `.env.example` — шаблон без значень (він і є документація).
-- Server-only: `TELEGRAM_BOT_TOKEN` · `SUPABASE_SERVICE_ROLE_KEY` · `GROQ_API_KEY` · `CRON_SECRET` · `TELEGRAM_WEBHOOK_SECRET` · `BLOB_READ_WRITE_TOKEN` · `ADMIN_PASSWORD` · `PREVIEW_SECRET` · `POSTHOG_PERSONAL_API_KEY` (читання статистики для адмінки, право лише `query:read`).
+- Server-only: `TELEGRAM_BOT_TOKEN` · `SUPABASE_SERVICE_ROLE_KEY` · `GROQ_API_KEY` · `GEMINI_API_KEY` (лише з платного проєкту Google: ADR-009) · `CRON_SECRET` · `TELEGRAM_WEBHOOK_SECRET` · `BLOB_READ_WRITE_TOKEN` · `ADMIN_PASSWORD` · `PREVIEW_SECRET` · `POSTHOG_PERSONAL_API_KEY` (читання статистики для адмінки, право лише `query:read`).
 - **Жодних запасних значень секретів у коді** (`?? "пароль"`): немає секрету = функція закрита.
 - Публічні за дизайном: `NEXT_PUBLIC_SUPABASE_URL/ANON_KEY` (RLS-гейт), `NEXT_PUBLIC_POSTHOG_*`.
 - **Рев'ю-чек:** секретне імʼя не зустрічається в `'use client'`-файлах і не має префікса NEXT_PUBLIC.
-- Компрометація секрету = **пожежний виняток** (поза чергою): відкликати/перевипустити ОДРАЗУ (BotFather / Supabase / Groq), потім розбір. (Урок GrandKeram E4.)
+- Компрометація секрету = **пожежний виняток** (поза чергою): відкликати/перевипустити ОДРАЗУ (BotFather / Supabase / Groq / Google AI Studio), потім розбір. (Урок GrandKeram E4.)
 
 ## Межі доступу
 - **RLS** — головний захист даних (див. DATA_MODEL; таблиця без політик не їде в прод).

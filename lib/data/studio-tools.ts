@@ -1,13 +1,14 @@
 /**
  * Soul Studio tool cards — built-in texts (uk/ru/en), one entry per tool.
  *
- * The public /studio page renders these; the admin can override the title and
- * description of any tool (stored as `studio_tools` in the site content
- * document — only entries that differ from these defaults are kept, so text
- * improvements made here still reach tools the owner never customised).
+ * Soul Studio and the home page both render visibleStudioTools(); the admin can
+ * override the title and description of any tool (stored as `studio_tools` in
+ * the site content document — only entries that differ from these defaults are
+ * kept, so text improvements made here still reach tools the owner never
+ * customised).
  */
 
-import type { ToolId } from "../tools-config";
+import { isToolEnabled, toolsOrder, type ToolId } from "../tools-config";
 
 export interface StudioToolTexts {
   title_uk: string; title_ru: string; title_en: string;
@@ -24,7 +25,7 @@ export interface StudioToolCard extends StudioToolTexts {
 /** Stored admin override for one tool's card. */
 export type StudioToolOverride = StudioToolTexts & { id: string };
 
-// Order = order on the Studio page.
+// The order on the site comes from the admin (lib/tools-config.ts toolsOrder).
 export const STUDIO_TOOL_CARDS: StudioToolCard[] = [
   {
     id: "daily-card", glyph: "✦", accent: "from-[#B8883A] to-[#9A6E28]",
@@ -102,9 +103,26 @@ export const STUDIO_TOOL_CARDS: StudioToolCard[] = [
 
 const TEXT_KEYS = ["title_uk", "title_ru", "title_en", "desc_uk", "desc_ru", "desc_en"] as const;
 
+/**
+ * Descriptions the admin used to save by itself: until December 2026 these were
+ * the code default, so they sit in the stored document as if the owner had
+ * written them, and hid the current texts. They do not count as an override.
+ */
+const SAVED_BY_OLD_ADMIN = new Set([
+  "Перевірте астрологічну сумісність двох знаків Зодіаку. Сильні сторони, виклики та загальна оцінка пари.",
+  "Щоденна карта Старшого Аркану — ваш орієнтир та медитація на сьогодні. Оновлюється щодня.",
+  "Ваше число Долі та число Життєвого Шляху за ім'ям і датою народження. З детальною інтерпретацією.",
+]);
+
+/** The owner's own texts for a tool, if any. */
+export function studioOverride(id: ToolId, overrides: StudioToolOverride[] | null | undefined): StudioToolOverride | undefined {
+  const ov = overrides?.find((o) => o.id === id);
+  return ov && !SAVED_BY_OLD_ADMIN.has(ov.desc_uk) ? ov : undefined;
+}
+
 /** Texts shown for a tool: the stored override if there is one, else the default. */
 export function studioToolTexts(card: StudioToolCard, overrides: StudioToolOverride[] | null | undefined): StudioToolTexts {
-  const ov = overrides?.find((o) => o.id === card.id);
+  const ov = studioOverride(card.id, overrides);
   const out = {} as StudioToolTexts;
   for (const k of TEXT_KEYS) out[k] = ov?.[k]?.trim() ? ov[k] : card[k];
   return out;
@@ -117,4 +135,47 @@ export function studioOverridesFrom(texts: Record<string, StudioToolTexts>): Stu
     if (!t || TEXT_KEYS.every((k) => (t[k] ?? "").trim() === card[k])) return [];
     return [{ id: card.id, ...t }];
   });
+}
+
+// ── What visitors see ─────────────────────────────────────────────────────
+
+export interface StudioToolItem {
+  id: ToolId;
+  href: string;
+  glyph: string;
+  accent: string;
+  subtitle: string;
+  title: string;
+  desc: string;
+}
+
+/**
+ * Tool cards for visitors, the same list for Soul Studio and the home page:
+ * only tools that are on, in the admin's order, with the admin's texts. The
+ * owner's preview mode does not change it, so the owner sees what visitors see.
+ */
+export function visibleStudioTools(
+  content: {
+    tools_enabled?: Partial<Record<ToolId, boolean>> | null;
+    tools_order?: unknown;
+    studio_tools?: StudioToolOverride[] | null;
+  },
+  lang: "uk" | "ru" | "en",
+): StudioToolItem[] {
+  return toolsOrder(content.tools_order)
+    .filter((id) => isToolEnabled(id, content.tools_enabled))
+    .flatMap((id) => {
+      const card = STUDIO_TOOL_CARDS.find((c) => c.id === id);
+      if (!card) return [];
+      const texts = studioToolTexts(card, content.studio_tools);
+      return [{
+        id,
+        href: `/${lang}/studio/${id}`,
+        glyph: card.glyph,
+        accent: card.accent,
+        subtitle: card[`subtitle_${lang}`],
+        title: texts[`title_${lang}`],
+        desc: texts[`desc_${lang}`],
+      }];
+    });
 }
