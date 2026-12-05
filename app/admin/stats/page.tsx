@@ -10,45 +10,16 @@ import { use, useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { adminFetch, responseError } from "@/components/admin/admin-fetch";
 import { useAdminContent, useContentKey } from "@/components/admin/content-context";
-import { formatDateTime, formatDays } from "@/components/admin/format";
+import { formatDateTime } from "@/components/admin/format";
 import { PeriodPicker } from "@/components/admin/period-picker";
-import { ColumnChart, StatBars, StatTile } from "@/components/admin/stats";
+import { SeriesCard, StatBars, StatTile } from "@/components/admin/stats";
 import { Button, Card, Notice, PageHeader, SelectField, Skeleton } from "@/components/admin/ui";
-import { lastDays, type StatsRange, type StatsUnit } from "@/lib/analytics/stats-period";
+import { lastDays, type StatsRange } from "@/lib/analytics/stats-period";
 import type { ToolStats } from "@/lib/analytics/tool-stats";
 import { ALL_TOOL_IDS, DEFAULT_TOOLS_ENABLED, TOOL_LABELS, isToolEnabled, toolsOrder, type ToolId } from "@/lib/tools-config";
 import { cn } from "@/lib/utils";
 
 type Result = { stats: ToolStats } | { error: string } | { notConfigured: true };
-
-const MONTH = new Intl.DateTimeFormat("uk-UA", { month: "long", year: "numeric", timeZone: "UTC" });
-const WEEKDAY = new Intl.DateTimeFormat("uk-UA", { weekday: "short", timeZone: "UTC" });
-
-/** Підписи відрізка часу: під віссю, у підказці та в рядку таблиці. */
-const SERIES: Record<StatsUnit, { title: string; first: string; labels: (bucket: string) => { tick: string; title: string; row: string } }> = {
-  hour: {
-    title: "По годинах",
-    first: "Година",
-    labels: (h) => ({ tick: `${h}:00`, title: `${h}:00–${h}:59`, row: `${h}:00–${h}:59` }),
-  },
-  day: {
-    title: "По днях",
-    first: "Дата",
-    labels: (d) => {
-      const tick = `${d.slice(8)}.${d.slice(5, 7)}`;
-      const weekday = WEEKDAY.format(new Date(`${d}T00:00:00Z`));
-      return { tick, title: `${weekday}, ${formatDays(d)}`, row: `${weekday}, ${tick}` };
-    },
-  },
-  month: {
-    title: "По місяцях",
-    first: "Місяць",
-    labels: (m) => {
-      const title = MONTH.format(new Date(`${m}-01T00:00:00Z`));
-      return { tick: `${m.slice(5)}.${m.slice(0, 4)}`, title, row: title };
-    },
-  },
-};
 
 export default function StatsPage({ searchParams }: { searchParams: Promise<{ tool?: string }> }) {
   const asked = use(searchParams).tool;
@@ -178,7 +149,11 @@ export default function StatsPage({ searchParams }: { searchParams: Promise<{ to
             {stats.note && <p className="mt-3 text-xs leading-relaxed text-[var(--muted)]">{stats.note}</p>}
           </div>
 
-          <Series stats={stats} />
+          <SeriesCard
+            unit={stats.unit}
+            series={stats.series}
+            description={`На графіку — кількість ${stats.of}. «Скористались» і «Відкрили» — скільки пристроїв.`}
+          />
 
           {/* Колонки, а не сітка: картки дуже різні за висотою. */}
           <div className="-mb-4 gap-6 *:mb-4 *:break-inside-avoid sm:-mb-6 sm:*:mb-6 lg:columns-2">
@@ -209,57 +184,5 @@ export default function StatsPage({ searchParams }: { searchParams: Promise<{ to
         </div>
       )}
     </>
-  );
-}
-
-const ROWS = 7;
-
-/** Графік за період і таблиця з тими самими числами. */
-function Series({ stats }: { stats: ToolStats }) {
-  const [all, setAll] = useState(false);
-  const { title, first, labels } = SERIES[stats.unit];
-  const points = stats.series.rows.map((r) => ({ ...labels(r.bucket), values: r.values }));
-  // Порожні рядки в таблиці лише заважають: на графіку їх і так видно.
-  const filled = points.filter((p) => p.values.some((v) => v > 0));
-  const rows = stats.unit === "hour" ? filled : filled.reverse();
-  const shown = all ? rows : rows.slice(0, ROWS);
-
-  return (
-    <Card title={title} description={`На графіку — кількість ${stats.of}. «Скористались» і «Відкрили» — скільки пристроїв.`}>
-      <ColumnChart columns={stats.series.columns} points={points} />
-      {rows.length > 0 && (
-        <div className="mt-6 overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-[var(--sand-200)] text-left text-xs text-[var(--muted)]">
-                <th className="py-2 pr-4 font-medium">{first}</th>
-                {stats.series.columns.map((c) => (
-                  <th key={c} className="py-2 pl-3 text-right font-medium">
-                    {c}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="tabular-nums">
-              {shown.map((p) => (
-                <tr key={p.title} className="border-b border-[var(--sand-100)] last:border-0">
-                  <td className="whitespace-nowrap py-2 pr-4 text-[var(--warm-600)]">{p.row}</td>
-                  {p.values.map((v, i) => (
-                    <td key={i} className={cn("py-2 pl-3 text-right", i === 0 && "font-medium")}>
-                      {v.toLocaleString("uk-UA")}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {rows.length > ROWS && (
-        <Button variant="ghost" size="sm" className="mt-2" onClick={() => setAll(!all)}>
-          {all ? "Згорнути" : `Показати всі (${rows.length})`}
-        </Button>
-      )}
-    </Card>
   );
 }

@@ -15,7 +15,8 @@
  *     don't drop events on the network path.
  *
  * Event taxonomy (kept tight on purpose — analytics rot when too rich).
- * What the admin counts from it: lib/analytics/tool-stats-specs.ts.
+ * What the admin counts from it: lib/analytics/tool-stats-specs.ts; $pageview (sent per
+ * route by PostHogProvider) feeds «Відвідування сайту», lib/analytics/site-stats.ts.
  *   tool_viewed              { tool }                    // sent by ToolGate, for every tool
  *   daily_card_drawn         { reversed, has_question, arcana }
  *   daily_card_reading       { source, lang }            // where the text came from: ai | limit | down | network
