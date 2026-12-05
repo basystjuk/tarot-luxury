@@ -19,6 +19,7 @@ import AnimatedSection from "@/components/ui/AnimatedSection";
 import GoldDivider from "@/components/ui/GoldDivider";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useProfile } from "@/hooks/useProfile";
+import { firstNameOf, knownBirthTimeOf } from "@/lib/account/profile-fields";
 import { useZodiacMode } from "@/hooks/useZodiacMode";
 import { signOf } from "@/lib/astro/natal-snapshot";
 import { dateToJD, calcPlanetDeg, SIGN_GLYPHS, SIGNS_UA, SIGNS_EN } from "@/lib/astro/calculations";
@@ -161,8 +162,10 @@ export default function YearForecastPage() {
     if (!profile?.birth_date) return null;
     const [y, mo, d] = profile.birth_date.split("-").map(n => parseInt(n, 10));
     if (![y, mo, d].every(Number.isFinite)) return null;
-    const hasTime = Boolean(profile.birth_time);
-    const [h, mi] = hasTime ? profile.birth_time!.split(":").map(n => parseInt(n, 10)) : [12, 0];
+    // «Точний час не знаю» counts as no time: the 12:00 kept then is a stand-in.
+    const knownTime = knownBirthTimeOf(profile);
+    const hasTime = knownTime != null;
+    const [h, mi] = knownTime ? knownTime.split(":").map(n => parseInt(n, 10)) : [12, 0];
     const hasPlace = profile.birth_lat != null && profile.birth_lon != null && Boolean(profile.birth_tz);
     const tzOff = hasPlace ? localBirthOffsetHours(y, mo, d, h, mi, profile.birth_tz!) : 0;
     const natalJd = dateToJD(y, mo, d, h, mi, tzOff);
@@ -195,7 +198,7 @@ export default function YearForecastPage() {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           language: lang,
-          name: profile?.display_name ?? profile?.full_name?.split(/\s+/)[0] ?? "",
+          name: firstNameOf(profile),
           age: f.ageYears,
           srAscSign: f.solarReturn ? signs[f.solarReturn.ascSign] : "",
           srSunHouse: f.solarReturn ? String(f.solarReturn.sunHouse) : "",

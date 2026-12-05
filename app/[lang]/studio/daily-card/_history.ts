@@ -78,14 +78,46 @@ function writeAll(entries: HistoryEntry[]): void {
   } catch { /* quota / private mode — non-fatal */ }
 }
 
-/** Return all history entries newest-first. */
+const newestFirst = (a: HistoryEntry, b: HistoryEntry) => (a.day < b.day ? 1 : -1);
+
+/**
+ * The account's journal, once the page has it (signed in; see
+ * _account-journal.ts). null = this browser's journal only. Kept here, with no
+ * imports, so server code can still use validReading from this file.
+ */
+let accountJournal: HistoryEntry[] | null = null;
+
+/**
+ * Called by _account-journal.ts with the account's full list. The newest 30
+ * days also land in this browser, so today's card drawn on another device
+ * shows here (the home and account pages read the browser's copy).
+ */
+export function setAccountJournal(entries: HistoryEntry[] | null): void {
+  accountJournal = entries ? entries.slice().sort(newestFirst) : null;
+  if (!accountJournal) return;
+  const byDay = new Map(accountJournal.map(e => [e.day, e]));
+  for (const e of readAll()) byDay.set(e.day, e);
+  writeAll([...byDay.values()].sort(newestFirst).slice(0, MAX_ENTRIES));
+}
+
+/** Does the page show the account's journal (every day, every device)? */
+export function isAccountJournal(): boolean {
+  return accountJournal !== null;
+}
+
+/** Return all history entries newest-first: the account's when signed in. */
 export function listHistory(): HistoryEntry[] {
-  return readAll().slice().sort((a, b) => (a.day < b.day ? 1 : -1));
+  if (!accountJournal) return readAll().slice().sort(newestFirst);
+  // This browser may hold a fresher copy of a day (a reading that has just
+  // arrived), so its entries win over the account's.
+  const byDay = new Map(accountJournal.map(e => [e.day, e]));
+  for (const e of readAll()) byDay.set(e.day, e);
+  return [...byDay.values()].sort(newestFirst);
 }
 
 /** Look up the entry for a specific Kyiv day, or null. */
 export function getEntry(day: string): HistoryEntry | null {
-  return readAll().find(e => e.day === day) ?? null;
+  return readAll().find(e => e.day === day) ?? accountJournal?.find(e => e.day === day) ?? null;
 }
 
 /**
@@ -103,15 +135,20 @@ export function saveEntry(entry: HistoryEntry): { pruned: HistoryEntry[] } {
     if (removed) pruned.push(removed);
   }
   writeAll(merged);
-  return { pruned };
+  if (accountJournal) setAccountJournal([entry, ...accountJournal.filter(e => e.day !== entry.day)]);
+  // Signed in, nothing is lost: the account keeps every day.
+  return { pruned: accountJournal ? [] : pruned };
 }
 
-/** Returns how close we are to the cap — used for the "warn before pruning" hint. */
+/**
+ * Returns how close we are to the cap — used for the "warn before pruning"
+ * hint. The account has no cap: cap is Infinity there.
+ */
 export function nearingCap(): { count: number; cap: number; oldest: HistoryEntry | null } {
   const all = listHistory();
   return {
     count: all.length,
-    cap: MAX_ENTRIES,
+    cap: accountJournal ? Infinity : MAX_ENTRIES,
     oldest: all[all.length - 1] ?? null,
   };
 }

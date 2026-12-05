@@ -4,10 +4,12 @@
  *
  * RLS on `public.profiles` keeps users from touching other users' rows; this
  * endpoint is therefore "auto-scoped" by the auth.uid() of the cookie.
+ * A blocked account (migration 0009) can read its row but not change it.
  */
 
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
+import { blockedResponse } from "@/lib/account/blocked";
 
 type ProfilePatch = {
   display_name?: string | null;
@@ -23,6 +25,8 @@ type ProfilePatch = {
   natal_formula_version?: number | null;
   telegram_username?: string | null;
   tz?: string | null;              // IANA zone the user lives in now
+  /** «Точний час не знаю» (migration 0009): birth_time then holds 12:00. */
+  birth_time_unknown?: boolean;
 };
 
 const ALLOWED_FIELDS = new Set<keyof ProfilePatch>([
@@ -30,7 +34,18 @@ const ALLOWED_FIELDS = new Set<keyof ProfilePatch>([
   "birth_date", "birth_time", "birth_place",
   "birth_lat", "birth_lon", "birth_tz",
   "natal_moon_lon", "natal_formula_version", "telegram_username", "tz",
+  "birth_time_unknown",
 ]);
+
+/**
+ * Columns newer than the code that first wrote this route, newest first, with
+ * the migration that adds each. A save that names one before its migration is
+ * applied is retried without it (see POST).
+ */
+const NEWER_COLUMNS: Array<[keyof ProfilePatch, string]> = [
+  ["birth_time_unknown", "0009"],
+  ["natal_formula_version", "0007"],
+];
 
 /** Is this a zone Intl actually knows? Guards against junk reaching the cron. */
 function isValidTimeZone(tz: string): boolean {
@@ -65,6 +80,8 @@ export async function POST(req: NextRequest) {
   if (!supa) return NextResponse.json({ error: "not_configured" }, { status: 503 });
   const { data: { user } } = await supa.auth.getUser();
   if (!user) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
+  const blocked = await blockedResponse(supa, user.id);
+  if (blocked) return blocked;
 
   let body: unknown;
   try { body = await req.json(); } catch { return NextResponse.json({ error: "bad_json" }, { status: 400 }); }
@@ -76,6 +93,9 @@ export async function POST(req: NextRequest) {
     if (ALLOWED_FIELDS.has(k as keyof ProfilePatch)) {
       (patch as Record<string, unknown>)[k] = typeof v === "string" ? v.trim() || null : v;
     }
+  }
+  if (patch.birth_time_unknown !== undefined && typeof patch.birth_time_unknown !== "boolean") {
+    return NextResponse.json({ error: "bad_birth_time_unknown" }, { status: 400 });
   }
 
   // Telegram username — strip leading @ if present, no other validation here.
@@ -89,28 +109,28 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "bad_timezone" }, { status: 400 });
   }
 
-  let { data, error } = await supa
+  const save = (p: ProfilePatch) => supa
     .from("profiles")
-    .update(patch)
+    .update(p)
     .eq("id", user.id)
     .select("*")
     .maybeSingle();
+  let { data, error } = await save(patch);
 
-  // Survive a deploy that lands before migration 0007. Postgres rejects the
-  // whole UPDATE when one column is unknown, which would mean nobody can save
-  // their profile at all until the SQL is run — a far worse failure than
-  // losing a cache stamp. Retry without the new column; the client treats a
-  // missing stamp as stale and recomputes, which is the correct behaviour.
-  if (error && patch.natal_formula_version !== undefined) {
-    console.warn("profile update failed; retrying without natal_formula_version (migration 0007 not applied?)", error);
-    const { natal_formula_version: _drop, ...fallback } = patch;
+  // Survive a deploy that lands before migration 0007 or 0009. Postgres
+  // rejects the whole UPDATE when one column is unknown, which would mean
+  // nobody can save their profile at all until the SQL is run — a far worse
+  // failure than losing a cache stamp or the «time unknown» mark. Retry
+  // without the newer columns, newest first. The client treats a missing
+  // stamp as stale and recomputes; the mark comes back with the migration.
+  let fallback: ProfilePatch = patch;
+  for (const [column, migration] of NEWER_COLUMNS) {
+    if (!error || fallback[column] === undefined) continue;
+    console.warn(`profile update failed; retrying without ${column} (migration ${migration} not applied?)`, error);
+    const { [column]: _drop, ...rest } = fallback;
     void _drop;
-    ({ data, error } = await supa
-      .from("profiles")
-      .update(fallback)
-      .eq("id", user.id)
-      .select("*")
-      .maybeSingle());
+    fallback = rest;
+    ({ data, error } = await save(fallback));
   }
 
   if (error) {

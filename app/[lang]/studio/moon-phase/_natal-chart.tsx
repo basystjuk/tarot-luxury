@@ -23,6 +23,7 @@ import {
   type AspectKey, type NatalSnapshot, type TransitPoint, type NatalPoint, type ZodiacMode,
 } from "@/lib/astro/natal-snapshot";
 import type { Profile } from "@/hooks/useProfile";
+import { birthTimeUnknown, chartBirthTimeOf } from "@/lib/account/profile-fields";
 
 const SIGNS_RU = [
   "Овен", "Телец", "Близнецы", "Рак", "Лев", "Дева",
@@ -58,6 +59,7 @@ const T = {
     in_sign:         "у",
     no_aspects:      "Зараз немає сильних транзитних аспектів до твоїх ядрових точок. Спокійний день.",
     natal_caption:   "Whole-sign будинки. Placidus буде в окремому інструменті Натальної карти.",
+    time_unknown:    "Час народження невідомий: карту пораховано на 12:00, тож Асцендент, МС і доми не показуємо, а Місяць — приблизний.",
     zodiac_label:    "Зодіак",
     tropical:        "Тропічний",
     sidereal:        "Сидеричний (Lahiri)",
@@ -73,6 +75,7 @@ const T = {
     in_sign:         "в",
     no_aspects:      "Сейчас нет сильных транзитных аспектов к твоим ядровым точкам. Спокойный день.",
     natal_caption:   "Whole-sign дома. Placidus будет в отдельном инструменте Натальной карты.",
+    time_unknown:    "Время рождения неизвестно: карта рассчитана на 12:00, поэтому Асцендент, МС и дома не показываем, а Луна — приблизительная.",
     zodiac_label:    "Зодиак",
     tropical:        "Тропический",
     sidereal:        "Сидерический (Lahiri)",
@@ -88,6 +91,7 @@ const T = {
     in_sign:         "in",
     no_aspects:      "No strong transit aspects to your core points right now. A quiet day.",
     natal_caption:   "Whole-sign houses. Placidus comes with the dedicated Natal Chart tool.",
+    time_unknown:    "Birth time unknown: the chart is drawn for 12:00, so the Ascendant, MC and houses are left out, and the Moon is approximate.",
     zodiac_label:    "Zodiac",
     tropical:        "Tropical",
     sidereal:        "Sidereal (Lahiri)",
@@ -134,7 +138,7 @@ export function NatalChartBlock({ language, profile, zodiac, onZodiacChange }: P
     if (!profile) return null;
     return computeNatalSnapshot({
       birth_date: profile.birth_date ?? "",
-      birth_time: profile.birth_time ?? "",
+      birth_time: chartBirthTimeOf(profile) ?? "",
       birth_lat:  profile.birth_lat ?? 0,
       birth_lon:  profile.birth_lon ?? 0,
       birth_tz:   profile.birth_tz ?? "",
@@ -174,10 +178,13 @@ export function NatalChartBlock({ language, profile, zodiac, onZodiacChange }: P
 
   // Placidus — the site's one house system (owner's decision 2026-08-13).
   const cusps = natal.cusps;
+  // «Точний час не знаю»: the chart is drawn for 12:00, so the Ascendant, MC
+  // and houses, which hang on the hour, are left out.
+  const timeKnown = !birthTimeUnknown(profile);
   const natalPoints: Partial<Record<NatalPoint, number>> = {
     Sun: natal.sun, Moon: natal.moon, Mercury: natal.mercury, Venus: natal.venus,
     Mars: natal.mars, Jupiter: natal.jupiter, Saturn: natal.saturn,
-    ASC: natal.asc, MC: natal.mc,
+    ...(timeKnown ? { ASC: natal.asc, MC: natal.mc } : {}),
   };
   const transitPoints: Record<TransitPoint, number> = {
     Sun: transit.Sun, Moon: transit.Moon, Mercury: transit.Mercury,
@@ -211,7 +218,7 @@ export function NatalChartBlock({ language, profile, zodiac, onZodiacChange }: P
     { name: "Mars", lon: natal.mars }, { name: "Jupiter", lon: natal.jupiter },
     { name: "Saturn", lon: natal.saturn }, { name: "Uranus", lon: natal.uranus },
     { name: "Neptune", lon: natal.neptune }, { name: "Pluto", lon: natal.pluto },
-    { name: "ASC", lon: natal.asc }, { name: "MC", lon: natal.mc },
+    ...(timeKnown ? [{ name: "ASC", lon: natal.asc }, { name: "MC", lon: natal.mc }] : []),
   ];
 
   return (
@@ -243,7 +250,7 @@ export function NatalChartBlock({ language, profile, zodiac, onZodiacChange }: P
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
           {natalRows.map(({ name, lon }) => {
             const info = lonInfo(lon, ZODIAC_HELP_JD);
-            const house = name === "ASC" || name === "MC"
+            const house = !timeKnown || name === "ASC" || name === "MC"
               ? null
               : whichPlacidusHouse(lon, cusps);
             return (
@@ -264,7 +271,7 @@ export function NatalChartBlock({ language, profile, zodiac, onZodiacChange }: P
             );
           })}
         </div>
-        <p className="text-[10px] text-[#9A8A78] italic mt-3 text-center">{t.natal_caption}</p>
+        <p className="text-[10px] text-[#9A8A78] italic mt-3 text-center">{timeKnown ? t.natal_caption : t.time_unknown}</p>
       </div>
 
       {/* ── Transit aspects ── */}
@@ -300,7 +307,8 @@ export function NatalChartBlock({ language, profile, zodiac, onZodiacChange }: P
         )}
       </div>
 
-      {/* ── Houses list ── */}
+      {/* ── Houses list (they need the birth time) ── */}
+      {timeKnown && (
       <div className="card-luxury">
         <h3 className="text-xl text-[#1C1512] mb-3" style={{ fontFamily: "var(--font-cormorant)", fontWeight: 500 }}>
           {t.heading_houses}
@@ -329,6 +337,7 @@ export function NatalChartBlock({ language, profile, zodiac, onZodiacChange }: P
           })}
         </div>
       </div>
+      )}
     </div>
   );
 }

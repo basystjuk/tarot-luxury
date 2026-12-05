@@ -12,6 +12,7 @@
 
 import { NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
+import { blockedResponse } from "@/lib/account/blocked";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { isChannelMember, isTelegramConfigured } from "@/lib/telegram/bot";
 
@@ -24,6 +25,8 @@ export async function POST() {
 
   const { data: { user } } = await supa.auth.getUser();
   if (!user) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
+  const blocked = await blockedResponse(supa, user.id);
+  if (blocked) return blocked;
 
   const { data: profile } = await supa
     .from("profiles")

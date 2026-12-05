@@ -3,18 +3,18 @@
 
 ## Стек (факти з репо)
 - **Next.js 16** (App Router, `app/[lang]/…` i18n uk/ru/en через middleware) · React 19 · TypeScript strict · Tailwind v4.
-- **Supabase:** auth + Postgres (RLS) — profiles, tarot_history, telegram (link-tokens, prefs, send log), push, notifications, youtube_videos. Міграції: `supabase/migrations/000N_*.sql`.
+- **Supabase:** auth + Postgres (RLS) — profiles, tarot_history, telegram (link-tokens, prefs, send log), notifications, youtube_videos (таблицю браузерних підписок прибрано в 0009). Міграції: `supabase/migrations/000N_*.sql`.
 - **Vercel:** хостинг + деплой з git + **crons** (`vercel.json`: notifications 04:00, youtube-sync 01:30; auth через `CRON_SECRET`).
 - **AI** — всі інструменти: Gemini (якщо є ключ) → Groq, єдиний вхід `lib/ai/complete.ts` (ADR-009; промпти: `lib/ai-prompts.ts`).
 - **Telegram Bot API** — `lib/telegram/bot.ts`; webhook `api/admin/setup-telegram-webhook` + `TELEGRAM_WEBHOOK_SECRET`; канал `t.me/ellen_soul_taro` (бот має бути адміном каналу; `TELEGRAM_CHANNEL_ID` — його числовий id).
-- **web-push** — браузерні пуші. **PostHog (EU)** — аналітика (proxy `/ingest`). **Vercel Blob** — адмін-оверрайди контенту/промптів/галереї.
+- Браузерних пушів немає з 2026-12-05 (R1): `public/sw.js` лише знімає старі підписки. **PostHog (EU)** — аналітика (proxy `/ingest`). **Vercel Blob** — адмін-оверрайди контенту/промптів/галереї.
 - Адмінка: `app/admin/*` + `api/admin/*` (users, content, gallery, videos, preview).
 
 ## Domain Map (хто від чого залежить)
 ```
-SUPABASE (клієнти: profiles/telegram/push/history)
-   ├─→ кабінет (app/[lang]/account) + інструменти (історія)
-   ├─→ нотифікації (cron 04:00 → TG bot + web-push)
+SUPABASE (клієнти: profiles/telegram/history)
+   ├─→ кабінет (app/[lang]/account) + інструменти й форма запису: поля профілю беруть з одного місця (lib/account/profile-fields.ts); журнал карти дня (api/account/tarot-history)
+   ├─→ нотифікації (cron 04:00 → TG bot, лише налаштування увімкнених інструментів: lib/notifications/prefs.ts)
    └─→ адмінка (users, send-message)
 AI (lib/ai/complete.ts + lib/ai-prompts.ts) ─→ усі AI-тули (dreams/moon/numerology/natal/compat)
 TELEGRAM (bot.ts) ←→ webhook ←→ link-tokens (кабінет ↔ канал)

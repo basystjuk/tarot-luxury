@@ -22,6 +22,7 @@ import {
   loadNatal, saveNatal, clearNatal,
 } from "./_natal";
 import { useProfile, invalidateProfileCache } from "@/hooks/useProfile";
+import { knownBirthTimeOf } from "@/lib/account/profile-fields";
 import { EPHEMERIS_VERSION, isStale } from "@/lib/astro/version";
 
 interface Props {
@@ -258,6 +259,9 @@ export function NatalForm({ language, onSaved }: Props) {
             birth_tz: tz,
             natal_moon_lon: natalMoonLon,
             natal_formula_version: EPHEMERIS_VERSION,
+            // A time other than the 12:00 stand-in is a known time: it clears
+            // the account's «точний час не знаю».
+            ...(birthTime !== "12:00" ? { birth_time_unknown: false } : {}),
           }),
         });
         invalidateProfileCache();
@@ -311,7 +315,9 @@ export function NatalForm({ language, onSaved }: Props) {
                 : "Натальні дані підтягнуті з кабінету"}
             </p>
             <p className="text-xs text-[#5C4530] mt-1.5">
-              {profile?.birth_date} · {profile?.birth_time?.slice(0, 5)} · {profile?.birth_place}
+              {profile?.birth_date} · {knownBirthTimeOf(profile)
+                ?? (language === "ru" ? "время неизвестно (12:00)" : language === "en" ? "time unknown (12:00)" : "час невідомий (12:00)")}
+              {" · "}{profile?.birth_place}
             </p>
             <p className="text-[11px] text-[#9A8A78] italic mt-1.5">
               {language === "ru" ? "Хочешь использовать другие данные?"

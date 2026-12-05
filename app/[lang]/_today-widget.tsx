@@ -21,12 +21,14 @@ import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/useLanguage";
 import { SIGNS_UA, SIGNS_EN, SIGN_GLYPHS } from "@/lib/astro/calculations";
 import { useProfile, type Profile } from "@/hooks/useProfile";
+import { firstNameOf } from "@/lib/account/profile-fields";
 import { lunarState, type PhaseKey } from "@/lib/astro/moon-state";
 import { ianaToOffsetHours } from "@/lib/astro/timezone";
 import { calcPersonalDayFromISO } from "@/lib/numerology/calculators";
 import { studioDayISO, localDayParts } from "@/lib/time/day";
 import { TAROT_CARDS, getCardName } from "@/lib/data/tarot-cards";
 import type { ToolId } from "@/lib/tools-config";
+import { syncAccountJournal } from "./studio/daily-card/_account-journal";
 
 type Lang = "uk" | "ru" | "en";
 
@@ -218,7 +220,12 @@ const GRID_COLS: Record<number, string> = { 2: "sm:grid-cols-2", 3: "sm:grid-col
 const SERIF = { fontFamily: "var(--font-cormorant)", fontWeight: 500 } as const;
 
 // ── Component ─────────────────────────────────────────────────────────────
-export function TodayWidget({ enabled }: { enabled: ToolId[] }) {
+/**
+ * `embedded`: inside the account page (owner, 2026-12-05: «лишай його на
+ * головній і додай в кабінет»), as a card in its column, without the band
+ * around it and without the name, which the page shows above.
+ */
+export function TodayWidget({ enabled, embedded = false }: { enabled: ToolId[]; embedded?: boolean }) {
   const { language } = useLanguage();
   const lang: Lang = language === "ru" ? "ru" : language === "en" ? "en" : "uk";
   const t = T[lang];
@@ -236,10 +243,18 @@ export function TodayWidget({ enabled }: { enabled: ToolId[] }) {
   useEffect(() => {
     const s = lunarState(Date.now() / 86_400_000 + 2440587.5);
     setMoon({ moonLon: s.moonLon, signIdx: s.moonSignIdx, phase: s.phase });
-    setTodayCard(getTodayCardIndex());
+    const local = getTodayCardIndex();
+    setTodayCard(local);
+    // Signed in, today's card may have been drawn on another device.
+    if (!local && showCard) {
+      syncAccountJournal().then((list) => {
+        const today = list?.find((e) => e.day === studioDayISO());
+        if (today) setTodayCard({ idx: today.cardIndex, reversed: !!today.reversed });
+      });
+    }
     setDateLabel(new Date().toLocaleDateString(lang === "ru" ? "ru-RU" : lang === "en" ? "en-US" : "uk-UA",
       { weekday: "long", day: "numeric", month: "long" }));
-  }, [lang]);
+  }, [lang, showCard]);
 
   if (!showMoon && !showDay && !showCard) return null;
   if (!moon) return null;
@@ -252,22 +267,21 @@ export function TodayWidget({ enabled }: { enabled: ToolId[] }) {
     : t.moon_phase_wane;
 
   const personal = profile !== null;
-  const name = (profile?.display_name || profile?.full_name?.split(/\s+/)[0] || "").trim();
+  const name = firstNameOf(profile);
   const aspect = showMoon && profile?.natal_moon_lon != null ? detectAspect(moon.moonLon, profile.natal_moon_lon) : null;
   const personalDay = showDay && profile ? personalDayOf(profile) : null;
   // Signed out, the personal day has nothing to count from, so it waits for sign-in.
   const blocks = [showMoon, showDay && personal, showCard].filter(Boolean).length;
   const hint = showMoon && showDay ? t.sign_in.both : showMoon ? t.sign_in.moon : showDay ? t.sign_in.day : null;
 
-  return (
-    <section className="bg-gradient-to-b from-[#FDFBF7] via-[#F8F2E8] to-[#FDFBF7] py-12 border-y border-[rgba(196,169,122,0.18)]">
-      <div className="max-w-4xl mx-auto px-6">
-        <div className="card-luxury">
+  // In the account page's column: its card style (less padding on phones, no lift).
+  const card = (
+        <div className={embedded ? "card-luxury p-5! sm:p-8! hover:transform-none!" : "card-luxury"}>
           <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <span className="tag">{personal ? t.your_weather : t.chip}</span>
             <span className="text-xs text-[#7A6A58] first-letter:uppercase">{dateLabel}</span>
           </div>
-          {personal && name && (
+          {personal && name && !embedded && (
             <p className="-mt-1 mb-5 text-[1.875rem] leading-tight text-[#1C1512] lining-nums break-words sm:text-[2.125rem]" style={SERIF}>
               {name}
             </p>
@@ -338,13 +352,19 @@ export function TodayWidget({ enabled }: { enabled: ToolId[] }) {
           )}
 
           {personal && (
-            <div className="mt-5 pt-4 border-t border-[rgba(196,169,122,0.18)] text-center">
+            <div data-no-snow className="mt-5 pt-4 border-t border-[rgba(196,169,122,0.18)] text-center">
               <Link href={`/${lang}/services`} className="text-sm text-[#9A6E28] hover:text-[#1C1512] inline-flex items-center gap-1.5">
                 {t.book_cta} <ChevronRight size={14} aria-hidden />
               </Link>
             </div>
           )}
         </div>
+  );
+  if (embedded) return card;
+  return (
+    <section className="bg-gradient-to-b from-[#FDFBF7] via-[#F8F2E8] to-[#FDFBF7] py-12 border-y border-[rgba(196,169,122,0.18)]">
+      <div className="max-w-4xl mx-auto px-6">
+        {card}
       </div>
     </section>
   );

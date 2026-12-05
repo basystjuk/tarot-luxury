@@ -1,5 +1,5 @@
 # Ellen Soul — robots policy
-# Last revised: 2026-05-30
+# Last revised: 2026-12-05
 
 User-agent: *
 Allow: /
@@ -9,7 +9,6 @@ Disallow: /admin
 Disallow: /api/admin
 Disallow: /api/cron
 Disallow: /api/auth
-Disallow: /api/push
 Disallow: /api/account
 Disallow: /uk/account
 Disallow: /ru/account

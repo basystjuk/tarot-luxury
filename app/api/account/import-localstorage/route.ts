@@ -17,6 +17,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
+import { blockedResponse } from "@/lib/account/blocked";
 import { validReading } from "@/app/[lang]/studio/daily-card/_history";
 
 interface ImportPayload {
@@ -49,6 +50,8 @@ export async function POST(req: NextRequest) {
   if (!supa) return NextResponse.json({ error: "not_configured" }, { status: 503 });
   const { data: { user } } = await supa.auth.getUser();
   if (!user) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
+  const blocked = await blockedResponse(supa, user.id);
+  if (blocked) return blocked;
 
   let body: ImportPayload;
   try { body = (await req.json()) as ImportPayload; }

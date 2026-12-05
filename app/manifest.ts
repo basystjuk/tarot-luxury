@@ -1,11 +1,11 @@
 /**
  * PWA manifest (Phase M12).
  *
- * Lets users install Ellen Soul as an app and — more importantly —
- * enables web-push notifications on iOS (16.4+) and all desktop browsers.
+ * Lets users install Ellen Soul as an app. (It also enabled browser
+ * notifications until they were removed on 2026-12-05; Telegram is the only
+ * notification channel now.)
  *
- * Icons currently re-use the favicon; proper 192/512 PNGs can be added
- * later without affecting push behaviour.
+ * Icons currently re-use the favicon; proper 192/512 PNGs can be added later.
  */
 
 import type { MetadataRoute } from "next";

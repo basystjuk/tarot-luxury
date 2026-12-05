@@ -11,7 +11,6 @@ import {
   safeEqual,
   usableAdminPassword,
 } from "../admin-session";
-import { isAllowedPushEndpoint, isValidPushKey } from "../push/endpoint";
 import { consumeMemoryLimit } from "../rate-limit-memory";
 import { escapeHtml } from "../telegram/bot";
 
@@ -49,31 +48,7 @@ eq("forged signature refused", isValidAdminSessionToken(PASSWORD, `${expires}.${
 eq("empty token refused", isValidAdminSessionToken(PASSWORD, undefined, NOW), false);
 eq("garbage token refused", isValidAdminSessionToken(PASSWORD, "admin=true", NOW), false);
 
-// ── Push endpoints ────────────────────────────────────────────────────────
-for (const ok of [
-  "https://fcm.googleapis.com/fcm/send/abc",
-  "https://web.push.apple.com/QAbc",
-  "https://updates.push.services.mozilla.com/wpush/v2/abc",
-  "https://wns2-par02p.notify.windows.com/w/?token=abc",
-]) eq(`push allowed: ${new URL(ok).hostname}`, isAllowedPushEndpoint(ok), true);
-
-for (const bad of [
-  "http://fcm.googleapis.com/fcm/send/abc",
-  "https://fcm.googleapis.com:8443/fcm/send/abc",
-  "https://user:pass@fcm.googleapis.com/fcm/send/abc",
-  "https://fcm.googleapis.com.evil.example/x",
-  "https://evilpush.apple.com/x",
-  "https://push.apple.com.evil.example/x",
-  "https://169.254.169.254/latest/meta-data",
-  "https://localhost/x",
-  "not a url",
-  42,
-]) eq(`push refused: ${String(bad).slice(0, 44)}`, isAllowedPushEndpoint(bad), false);
-
-eq("push endpoint length capped", isAllowedPushEndpoint(`https://fcm.googleapis.com/${"a".repeat(1100)}`), false);
-eq("push key accepted", isValidPushKey("BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQ"), true);
-eq("push key with markup refused", isValidPushKey("<script>"), false);
-eq("oversized push key refused", isValidPushKey("a".repeat(129)), false);
+// Browser push and its endpoint checks were removed on 2026-12-05 (owner).
 
 // ── Fallback rate limiter ─────────────────────────────────────────────────
 const store = new Map<string, { count: number; resetAt: number }>();
