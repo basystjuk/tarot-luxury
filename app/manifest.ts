@@ -4,8 +4,8 @@
  * Lets users install Ellen Soul as an app and — more importantly —
  * enables web-push notifications on iOS (16.4+) and all desktop browsers.
  *
- * Icons currently re-use the favicon; proper 192/512 PNGs can be added
- * later without affecting push behaviour.
+ * Icons: the brand mark (gold Cormorant "E" in a gold ring on cream-50),
+ * same artwork as app/icon.svg and app/favicon.ico.
  */
 
 import type { MetadataRoute } from "next";
@@ -24,8 +24,9 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: "uk",
     categories: ["lifestyle", "education"],
     icons: [
-      { src: "/favicon.ico", sizes: "any",   type: "image/x-icon" },
-      { src: "/images/ellen-soul-hero-280.jpg", sizes: "280x280", type: "image/jpeg", purpose: "any" },
+      { src: "/favicon.ico", sizes: "48x48", type: "image/x-icon" },
+      { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
     ],
   };
 }
