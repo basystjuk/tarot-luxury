@@ -67,7 +67,7 @@ export function excludedDevices(extra = process.env.BANANA_STATS_EXCLUDE_DEVICES
   return [...new Set(ids.filter((x) => /^[A-Za-z0-9-]{8,64}$/.test(x)))];
 }
 
-function realVisitors(devices: string[]): string {
+export function realVisitors(devices: string[]): string {
   const hosts = PROD_HOSTS.map((h) => `'${h}'`).join(", ");
   const skip = devices.length ? ` AND distinct_id NOT IN (${devices.map((d) => `'${d}'`).join(", ")})` : "";
   return `properties.$host IN (${hosts})${skip}`;
@@ -124,7 +124,7 @@ export function statsQueries(tool: ToolId, range: StatsRange, now = new Date(), 
 
 // ── Розбір відповідей (чисті функції — перевіряються в npm test) ──
 
-type Row = unknown[];
+export type Row = unknown[];
 const num = (v: unknown) => {
   const n = Number(v);
   return Number.isFinite(n) ? n : 0;
@@ -230,7 +230,7 @@ export function statsConfig(): { key: string; project: string; host: string } | 
   return { key, project, host };
 }
 
-async function hogql(cfg: NonNullable<ReturnType<typeof statsConfig>>, query: string): Promise<Row[]> {
+export async function hogql(cfg: NonNullable<ReturnType<typeof statsConfig>>, query: string): Promise<Row[]> {
   const res = await fetch(`${cfg.host}/api/projects/${cfg.project}/query/`, {
     method: "POST",
     headers: { Authorization: `Bearer ${cfg.key}`, "Content-Type": "application/json" },

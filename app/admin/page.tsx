@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, BarChart3, CircleHelp, History, Images, Tag, ToggleRight } from "lucide-react";
+import { ArrowRight, BarChart3, ChartLine, CircleHelp, History, Images, Tag, ToggleRight } from "lucide-react";
 import { adminFetch } from "@/components/admin/admin-fetch";
 import { AiDownNotice, aiIsDown, useAiStatus } from "@/components/admin/ai-status";
 import { useAdminContent } from "@/components/admin/content-context";
@@ -21,7 +21,8 @@ const QUICK = [
   { href: "/admin/faq", label: "Додати питання у FAQ", icon: CircleHelp },
   { href: "/admin/media", label: "Оновити галерею", icon: Images },
   { href: "/admin/tools", label: "Увімкнути або вимкнути інструмент", icon: ToggleRight },
-  { href: "/admin/stats", label: "Переглянути статистику", icon: BarChart3 },
+  { href: "/admin/visits", label: "Подивитися відвідування сайту", icon: ChartLine },
+  { href: "/admin/stats", label: "Переглянути статистику інструментів", icon: BarChart3 },
   { href: "/admin/history", label: "Повернути попередню версію", icon: History },
 ];
 

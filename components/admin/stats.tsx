@@ -7,7 +7,10 @@
  */
 
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
+import type { StatsUnit } from "@/lib/analytics/stats-period";
 import { cn } from "@/lib/utils";
+import { formatDays } from "./format";
+import { Button, Card } from "./ui";
 
 const fmt = (n: number) => n.toLocaleString("uk-UA");
 const share = (n: number, total: number) => (total ? `${Math.round((n / total) * 100)}%` : "—");
@@ -31,14 +34,15 @@ export function StatBars({ rows, total }: { rows: { label: string; value: number
   const max = Math.max(...rows.map((r) => r.value), 0);
   if (max === 0) return <Empty />;
   return (
-    <ul className="space-y-3">
+    // Розкладка за шириною картки, а не екрана: у вузькій колонці смуга йде під назвою, а не стискається.
+    <ul className="@container space-y-3">
       {rows.map((r) => (
-        <li key={r.label} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5 text-sm sm:grid-cols-[11rem_1fr_auto]">
+        <li key={r.label} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5 text-sm @md:grid-cols-[11rem_1fr_auto]">
           <span className="leading-snug text-[var(--warm-600)]">{r.label}</span>
-          <span className="min-w-20 text-right tabular-nums sm:order-last">
+          <span className="min-w-20 text-right tabular-nums @md:order-last">
             {fmt(r.value)} <span className="inline-block w-9 text-xs text-[var(--muted)]">{share(r.value, total)}</span>
           </span>
-          <span className="col-span-2 h-2.5 rounded-[4px] bg-[var(--sand-100)] sm:col-span-1" aria-hidden>
+          <span className="col-span-2 h-2.5 rounded-[4px] bg-[var(--sand-100)] @md:col-span-1" aria-hidden>
             {r.value > 0 && (
               <span className="block h-full min-w-1 rounded-[4px] bg-[var(--gold-500)]" style={{ width: `${(r.value / max) * 100}%` }} />
             )}
@@ -168,5 +172,94 @@ export function ColumnChart({ columns, points }: { columns: string[]; points: Co
         )}
       </div>
     </div>
+  );
+}
+
+const MONTH = new Intl.DateTimeFormat("uk-UA", { month: "long", year: "numeric", timeZone: "UTC" });
+const WEEKDAY = new Intl.DateTimeFormat("uk-UA", { weekday: "short", timeZone: "UTC" });
+
+/** Підписи відрізка часу: під віссю, у підказці та в рядку таблиці. */
+const SERIES: Record<StatsUnit, { title: string; first: string; labels: (bucket: string) => { tick: string; title: string; row: string } }> = {
+  hour: {
+    title: "По годинах",
+    first: "Година",
+    labels: (h) => ({ tick: `${h}:00`, title: `${h}:00–${h}:59`, row: `${h}:00–${h}:59` }),
+  },
+  day: {
+    title: "По днях",
+    first: "Дата",
+    labels: (d) => {
+      const tick = `${d.slice(8)}.${d.slice(5, 7)}`;
+      const weekday = WEEKDAY.format(new Date(`${d}T00:00:00Z`));
+      return { tick, title: `${weekday}, ${formatDays(d)}`, row: `${weekday}, ${tick}` };
+    },
+  },
+  month: {
+    title: "По місяцях",
+    first: "Місяць",
+    labels: (m) => {
+      const title = MONTH.format(new Date(`${m}-01T00:00:00Z`));
+      return { tick: `${m.slice(5)}.${m.slice(0, 4)}`, title, row: title };
+    },
+  },
+};
+
+const ROWS = 7;
+
+/** Графік за період і таблиця з тими самими числами (графік — перша колонка). */
+export function SeriesCard({
+  unit,
+  series,
+  description,
+}: {
+  unit: StatsUnit;
+  series: { columns: string[]; rows: { bucket: string; values: number[] }[] };
+  description: string;
+}) {
+  const [all, setAll] = useState(false);
+  const { title, first, labels } = SERIES[unit];
+  const points = series.rows.map((r) => ({ ...labels(r.bucket), values: r.values }));
+  // Порожні рядки в таблиці лише заважають: на графіку їх і так видно.
+  const filled = points.filter((p) => p.values.some((v) => v > 0));
+  const rows = unit === "hour" ? filled : filled.reverse();
+  const shown = all ? rows : rows.slice(0, ROWS);
+
+  return (
+    <Card title={title} description={description}>
+      <ColumnChart columns={series.columns} points={points} />
+      {rows.length > 0 && (
+        <div className="mt-6 overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-[var(--sand-200)] text-left text-xs text-[var(--muted)]">
+                <th className="py-2 pr-4 font-medium">{first}</th>
+                {series.columns.map((c) => (
+                  <th key={c} className="py-2 pl-3 text-right font-medium">
+                    {c}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="tabular-nums">
+              {shown.map((p) => (
+                <tr key={p.title} className="border-b border-[var(--sand-100)] last:border-0">
+                  <td className="whitespace-nowrap py-2 pr-4 text-[var(--warm-600)]">{p.row}</td>
+                  {p.values.map((v, i) => (
+                    <td key={i} className={cn("py-2 pl-3 text-right", i === 0 && "font-medium")}>
+                      {fmt(v)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {rows.length > ROWS && (
+        <Button variant="ghost" size="sm" className="mt-2" onClick={() => setAll(!all)}>
+          {all ? "Згорнути" : `Показати всі (${rows.length})`}
+        </Button>
+      )}
+    </Card>
   );
 }

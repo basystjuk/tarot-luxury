@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  ChartLine,
   Bell,
   Brain,
   CircleHelp,
@@ -38,7 +39,13 @@ export interface NavGroup {
 }
 
 export const NAV: NavGroup[] = [
-  { label: "Огляд", items: [{ href: "/admin", label: "Головний екран", icon: LayoutDashboard }] },
+  {
+    label: "Огляд",
+    items: [
+      { href: "/admin", label: "Головний екран", icon: LayoutDashboard },
+      { href: "/admin/visits", label: "Відвідування сайту", icon: ChartLine },
+    ],
+  },
   {
     label: "Контент сайту",
     items: [
