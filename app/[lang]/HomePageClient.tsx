@@ -204,10 +204,8 @@ export default function HomePageClient({ photoUrl, tools }: { photoUrl: string; 
 
       <GoldDivider />
 
-      {/* ── Today widget (Bonus 1) — single-glance combined daily state ──
-           Auto-switches between anonymous teaser and personalised view
-           depending on whether the visitor is signed in with natal data. */}
-      <TodayWidget />
+      {/* ── Today widget: blocks only for the Studio tools that are on ── */}
+      <TodayWidget enabled={tools.map((tool) => tool.id)} />
 
       {/* ── Soul Studio ──────────────────────────────────────────────── */}
       <section data-nav-section="studio" className="section-padding relative overflow-hidden bg-[#F2EBD9]">

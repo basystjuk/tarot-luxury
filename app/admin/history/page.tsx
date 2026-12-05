@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { History, RotateCcw } from "lucide-react";
 import { adminFetch, responseError } from "@/components/admin/admin-fetch";
-import { useAdminContent } from "@/components/admin/content-context";
+import { siteUpdateNote, useAdminContent } from "@/components/admin/content-context";
 import { formatAgo, formatBytes, formatDateTime } from "@/components/admin/format";
 import { Badge, Button, Card, EmptyState, Notice, PageHeader, Skeleton, useConfirm, useToast } from "@/components/admin/ui";
 import { cn } from "@/lib/utils";
@@ -98,10 +98,11 @@ export default function HistoryPage() {
         body: JSON.stringify({ action: "restore", id: snap.id }),
       });
       if (!res.ok) throw new Error(await responseError(res));
+      const { live } = (await res.json()) as { live?: boolean };
       await reload();
       await load();
       setSelected(null);
-      toast({ title: "Версію відновлено", description: "Сайт оновиться протягом хвилини." });
+      toast({ title: "Версію відновлено", description: siteUpdateNote(live) });
     } catch (e) {
       toast({ tone: "danger", title: "Не вдалося відновити", description: e instanceof Error ? e.message : String(e) });
     } finally {

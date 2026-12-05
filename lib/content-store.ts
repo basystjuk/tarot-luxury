@@ -58,6 +58,8 @@ export interface BackupInfo {
 export interface ContentStore {
   /** Current document, or null if it has never been written. Throws on storage errors. */
   read(): Promise<StoredContent | null>;
+  /** Whether read() already returns this version (Blob: whether its CDN has the new copy yet). */
+  serves(version: string): Promise<boolean>;
   /** Writes the document only if its current version is `ifMatch` (null = it must not exist yet). Returns the new version. */
   write(text: string, ifMatch: string | null): Promise<string>;
   /** Keeps a copy of a previous version and prunes the oldest copies. */
@@ -70,22 +72,32 @@ export interface ContentStore {
 
 const backupName = (at: Date) => `${at.toISOString().replace(/[:.]/g, "-")}.json`;
 const byNewest = (a: BackupInfo, b: BackupInfo) => b.at.localeCompare(a.at);
+// The CDN may send a weak ETag (W/"…"); put({ ifMatch }) only accepts the
+// strong form, so a weak one would turn every save into a 409.
+const strongEtag = (etag: string) => etag.replace(/^W\//, "");
 
 const blobStore: ContentStore = {
   async read() {
     // No `useCache: false`: this store answers its `?cache=0` URL with 400, and
     // that silently put the whole site on code defaults (2026-10-08 → 11-26).
-    // Overwrites purge the CDN copy, so a plain read is fresh after a save.
+    // After an overwrite the CDN can serve the old copy for up to 60 s (Vercel
+    // Blob docs); see serves() and publishContent().
     const res = await get(CONTENT_BLOB, { access: "public" });
     if (!res || res.statusCode !== 200) return null;
     const text = await new Response(res.stream).text();
-    // The CDN may send a weak ETag (W/"…"); put({ ifMatch }) only accepts the
-    // strong form, so a weak one would turn every save into a 409.
-    const etag = res.blob.etag.replace(/^W\//, "");
+    const etag = strongEtag(res.blob.etag);
     // put() only sends ifMatch when it is non-empty — an empty ETag would turn
     // every later write into a blind overwrite, so treat it as a read failure.
     if (!etag) throw new Error("Content blob response carried no ETag");
     return { text, etag };
+  },
+  async serves(version) {
+    // The CDN answers 304, with no body, once its copy is this version.
+    const res = await get(CONTENT_BLOB, { access: "public", ifNoneMatch: version });
+    if (!res) return false;
+    if (res.statusCode === 304) return true;
+    await res.stream.cancel();
+    return strongEtag(res.blob.etag) === strongEtag(version);
   },
   async write(text, ifMatch) {
     try {
@@ -150,6 +162,9 @@ export function fileContentStore(dir: string): ContentStore {
 
   return {
     read,
+    async serves(version) {
+      return (await read())?.etag === version;
+    },
     async write(text, ifMatch) {
       const current = await read();
       if ((current?.etag ?? null) !== ifMatch) throw new ContentConflictError();
@@ -213,6 +228,25 @@ export function withoutPrivateKeys(doc: Record<string, unknown>): Record<string,
   const out = { ...doc };
   for (const key of PRIVATE_KEYS) delete out[key];
   return out;
+}
+
+/**
+ * Waits until the store serves `version`, checking more and more rarely (up to
+ * every 3 s). Gives up and returns false once the next check would come after
+ * `deadline` (epoch ms). A failed check counts as "not yet".
+ */
+export async function waitForVersion(
+  store: ContentStore,
+  version: string,
+  deadline: number,
+  sleep: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  now: () => number = Date.now,
+): Promise<boolean> {
+  for (let pause = 300; ; pause = Math.min(pause * 2, 3_000)) {
+    if (await store.serves(version).catch(() => false)) return true;
+    if (now() + pause > deadline) return false;
+    await sleep(pause);
+  }
 }
 
 /** Takes a copy of the current document right now (e.g. before an import). */

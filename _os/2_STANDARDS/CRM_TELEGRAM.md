@@ -2,7 +2,7 @@
 `v1.0 · 2026-07-06 · owner: Claude(CTO)`
 
 ## Архітектура звʼязки (факт)
-Кабінет ↔ бот: link-token (`t.me/<bot>?start=<token>`) → webhook (`TELEGRAM_WEBHOOK_SECRET` перевіряється) → запис telegram_id у профіль. Канал **@ellen_rouge** — бот адмін (getChatMember = перевірка підписки). Нотифікації: Vercel cron 04:00 → TG/push за prefs користувача. Send log — кожна відправка.
+Кабінет ↔ бот: link-token (`t.me/<bot>?start=<token>`) → webhook (`TELEGRAM_WEBHOOK_SECRET` перевіряється) → запис telegram_id у профіль. Канал **`t.me/ellen_soul_taro`** (рішення власника 2026-12-05; `@ellen_rouge` — особистий профіль Ellen для повідомлень, не канал). Бот має бути адміністратором каналу (getChatMember = перевірка підписки); `TELEGRAM_CHANNEL_ID` — числовий id каналу (−100…). Нотифікації: Vercel cron 04:00 → TG/push за prefs користувача. Send log — кожна відправка.
 
 ## Секрети (урок GrandKeram E4 — токен у клієнтському коді = вкрадений токен)
 - `TELEGRAM_BOT_TOKEN`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `TELEGRAM_WEBHOOK_SECRET` — **тільки server-side** (env). Жодного `NEXT_PUBLIC_` для секретів. Перевірка при рев'ю: `grep -r "TELEGRAM_BOT_TOKEN" app components` не має влучати в client-компоненти.

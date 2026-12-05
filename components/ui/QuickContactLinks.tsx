@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { ArrowUpRight } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage';
 
 function TelegramIcon() {
@@ -31,12 +32,10 @@ function InstagramIcon() {
 
 /**
  * Shared quick-contact links block.
- * Used in: QuickContactModal, contacts page sidebar.
+ * Used in: QuickContactModal (which shows its own heading), contacts page sidebar.
  */
-export default function QuickContactLinks() {
-  const { language } = useLanguage();
-  const isRu = language === 'ru';
-  const isEn = language === 'en';
+export default function QuickContactLinks({ showTitle = true }: { showTitle?: boolean }) {
+  const { t } = useLanguage();
 
   const [contacts, setContacts] = useState({
     telegram_handle: '@ellen_rouge',
@@ -53,42 +52,41 @@ export default function QuickContactLinks() {
       .catch(() => {});
   }, []);
 
-  const linkClass =
-    'flex items-center gap-4 p-4 rounded-xl border border-[rgba(196,169,122,0.3)] hover:border-[#D4A853] transition-all duration-300 group';
-  const iconWrap =
-    'w-10 h-10 rounded-xl bg-[rgba(196,169,122,0.1)] flex items-center justify-center text-[#B8883A]';
+  const links = [
+    { name: 'Telegram', note: contacts.telegram_handle, url: contacts.telegram_url, icon: <TelegramIcon /> },
+    { name: 'WhatsApp', note: '', url: contacts.whatsapp_url, icon: <WhatsAppIcon /> },
+    { name: 'Instagram', note: contacts.instagram_handle, url: contacts.instagram_url, icon: <InstagramIcon /> },
+  ];
 
   return (
     <div className="space-y-3">
-      <h3
-        className="text-2xl text-[#1C1512] mb-5 text-center"
-        style={{ fontFamily: 'var(--font-cormorant)', fontWeight: 500 }}
-      >
-        {isRu ? 'Быстрая связь' : isEn ? 'Quick Contact' : "Швидкий зв'язок"}
-      </h3>
+      {showTitle && (
+        <h3
+          className="text-2xl text-[#1C1512] mb-5 text-center"
+          style={{ fontFamily: 'var(--font-cormorant)', fontWeight: 500 }}
+        >
+          {t('quick.title')}
+        </h3>
+      )}
 
-      <a href={contacts.telegram_url} target="_blank" rel="noopener noreferrer" className={linkClass}>
-        <div className={iconWrap}><TelegramIcon /></div>
-        <div>
-          <p className="font-medium text-[#1C1512] text-sm">Telegram</p>
-          <p className="text-xs text-[#7A6A58]">{contacts.telegram_handle}</p>
-        </div>
-      </a>
-
-      <a href={contacts.whatsapp_url} target="_blank" rel="noopener noreferrer" className={linkClass}>
-        <div className={iconWrap}><WhatsAppIcon /></div>
-        <div>
-          <p className="font-medium text-[#1C1512] text-sm">WhatsApp</p>
-        </div>
-      </a>
-
-      <a href={contacts.instagram_url} target="_blank" rel="noopener noreferrer" className={linkClass}>
-        <div className={iconWrap}><InstagramIcon /></div>
-        <div>
-          <p className="font-medium text-[#1C1512] text-sm">Instagram</p>
-          <p className="text-xs text-[#7A6A58]">{contacts.instagram_handle}</p>
-        </div>
-      </a>
+      {links.map(({ name, note, url, icon }) => (
+        <a
+          key={name}
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group flex min-h-[4.5rem] items-center gap-4 rounded-2xl border border-[rgba(196,169,122,0.3)] bg-white/60 p-3.5 pr-4 transition-all duration-300 hover:-translate-y-px hover:border-[#D4A853] hover:bg-white hover:shadow-[0_6px_20px_rgba(180,140,60,0.12)]"
+        >
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[rgba(196,169,122,0.12)] text-[#B8883A] transition-colors group-hover:bg-[#B8883A] group-hover:text-white">
+            {icon}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[0.95rem] font-medium text-[#1C1512]">{name}</span>
+            {note && <span className="block truncate text-xs text-[#7A6A58]">{note}</span>}
+          </span>
+          <ArrowUpRight aria-hidden size={18} className="shrink-0 text-[#C4A97A] transition-colors group-hover:text-[#B8883A]" />
+        </a>
+      ))}
     </div>
   );
 }

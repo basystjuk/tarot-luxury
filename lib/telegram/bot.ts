@@ -12,7 +12,9 @@
  *
  * Env vars:
  *   TELEGRAM_BOT_TOKEN       — from BotFather, never exposed to client
- *   TELEGRAM_CHANNEL_ID      — "@ellen_rouge" or numeric chat id of channel
+ *   TELEGRAM_CHANNEL_ID      — numeric chat id (-100…) of the channel
+ *                              t.me/ellen_soul_taro ("@ellen_soul_taro" also
+ *                              works here; @ellen_rouge is Ellen's profile)
  *   TELEGRAM_WEBHOOK_SECRET  — random string we set in the webhook URL +
  *                              verify in the X-Telegram-Bot-Api-Secret-Token
  *                              header on inbound updates

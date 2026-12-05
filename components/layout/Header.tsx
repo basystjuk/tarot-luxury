@@ -4,12 +4,13 @@ import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, UserRound } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from '@/hooks/useLanguage';
 import { useModal } from '@/contexts/ModalContext';
 import SnowSwitch from '@/components/snow/SnowSwitch';
 import { Garland } from '@/components/snow/WinterDecor';
+import { AccountButton, AccountMenuLink } from './AccountButton';
 import type { SnowAmount } from '@/lib/snow';
 
 export default function Header({ snow, decor }: { snow: SnowAmount | null; decor: boolean }) {
@@ -106,7 +107,7 @@ export default function Header({ snow, decor }: { snow: SnowAmount | null; decor
             : "bg-transparent"
         )}
       >
-        <div className="max-w-7xl mx-auto px-6 lg:px-10 flex items-center justify-between h-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 flex items-center justify-between h-20">
           {/* Logo */}
           <Link href={`/${language}`} className="flex flex-col items-center leading-none group">
             <span
@@ -143,8 +144,8 @@ export default function Header({ snow, decor }: { snow: SnowAmount | null; decor
             ))}
           </nav>
 
-          {/* Language Switcher + CTA + Hamburger */}
-          <div className="flex items-center gap-4">
+          {/* Language Switcher + CTA + Hamburger (tighter on phones: the booking button and the logo share 320px) */}
+          <div className="flex items-center gap-2 sm:gap-4">
             {/* Language switcher — desktop */}
             <div className="hidden lg:flex items-center gap-0 text-xs tracking-widest font-light select-none">
               {(['uk', 'ru', 'en'] as const).map((lang, i, arr) => (
@@ -165,26 +166,20 @@ export default function Header({ snow, decor }: { snow: SnowAmount | null; decor
               scheduled={snow}
               className="hidden lg:inline-flex -mx-2 p-2 text-[#B8883A] hover:text-[#1C1512] aria-[pressed=false]:text-[#7A6A58]"
             />
-            {/* Account link — visible if Supabase is configured (env var
-                set in production). At build time the var is inlined so the
-                rendering decision happens client-side per the runtime value. */}
-            {process.env.NEXT_PUBLIC_SUPABASE_URL && (
-              <Link
-                href={`/${language}/account`}
-                aria-label={language === "ru" ? "Кабинет" : language === "en" ? "Account" : "Кабінет"}
-                title={language === "ru" ? "Кабинет" : language === "en" ? "Account" : "Кабінет"}
-                className="hidden sm:inline-flex p-2 text-[#5C4530] hover:text-[#B8883A] transition-colors"
-              >
-                <UserRound size={20} />
-              </Link>
-            )}
-            <button
-              onClick={() => openBooking()}
-              className="hidden sm:inline-flex btn-primary text-sm px-6 py-3"
-            >{t('header.cta')}</button>
+            {/* The cabinet: in the bar from `sm` up; on phones it is the first
+                line of the menu, and the bar keeps the booking button (owner,
+                2026-12-05). */}
+            <AccountButton className="hidden sm:inline-flex" />
+            {/* Smaller on phones, smallest below 360px, so it stays clear of the
+                logo. Separate width ranges: two overlapping max-width variants
+                would leave the order of the CSS to decide. The `!` is needed while
+                .btn-primary sits outside the Tailwind layers (BACKLOG D10). */}
+            <button onClick={() => openBooking()} className="btn-primary max-[360px]:px-3! max-[360px]:text-xs! min-[360px]:max-sm:px-4! min-[360px]:max-sm:text-[13px]!">
+              {t('header.cta')}
+            </button>
             <button
               onClick={() => setMenuOpen(true)}
-              className="lg:hidden p-2 text-[#1C1512] hover:text-[#B8883A] transition-colors"
+              className="lg:hidden -mr-2 sm:mr-0 p-2 text-[#1C1512] hover:text-[#B8883A] transition-colors"
               aria-label="Відкрити меню"
             >
               <Menu size={24} />
@@ -206,7 +201,7 @@ export default function Header({ snow, decor }: { snow: SnowAmount | null; decor
           >
             <div className="flex flex-col min-h-full px-8 py-10">
               {/* Close */}
-              <div className="flex justify-between items-center mb-16">
+              <div className="flex justify-between items-center mb-8">
                 <span
                   className="text-2xl text-white/90 tracking-wide"
                   style={{ fontFamily: "var(--font-cormorant, 'Cormorant Garamond')" }}
@@ -220,6 +215,11 @@ export default function Header({ snow, decor }: { snow: SnowAmount | null; decor
                 >
                   <X size={28} />
                 </button>
+              </div>
+
+              {/* The cabinet first: on phones this menu is the way in */}
+              <div className="mb-6">
+                <AccountMenuLink onNavigate={() => setMenuOpen(false)} />
               </div>
 
               {/* Links */}

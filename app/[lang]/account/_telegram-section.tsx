@@ -19,6 +19,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, Send, ExternalLink, Check, AlertCircle, BellRing, Globe } from "lucide-react";
 import { track } from "@/lib/analytics/posthog";
+// The channel, not Ellen's personal profile: that one is for messages (contacts).
+import { SOCIAL_LINKS } from "@/components/ui/SocialIcons";
 
 interface Props {
   language: string;
@@ -39,7 +41,6 @@ interface NotifPrefs {
   daily_horoscope: boolean;
 }
 
-const ELLEN_CHANNEL_URL = "https://t.me/ellen_rouge";
 
 /** What the cron falls back to when a user has never picked a zone. */
 const DEFAULT_ZONE = "Europe/Kyiv";
@@ -490,7 +491,7 @@ export function TelegramSection({ language, initialChatId, initialUsername, init
           {subscribed === true ? t.sub_status_yes : subscribed === false ? t.sub_status_no : t.sub_status_unknown}
         </p>
         <div className="flex flex-wrap items-center gap-3">
-          <a href={ELLEN_CHANNEL_URL} target="_blank" rel="noopener noreferrer"
+          <a href={SOCIAL_LINKS.telegram} target="_blank" rel="noopener noreferrer"
              className="inline-flex items-center gap-1.5 text-sm text-[#B8883A] hover:text-[#7A6A58]">
             <ExternalLink size={13} /> {t.sub_subscribe}
           </a>
