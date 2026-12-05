@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminRequest, isPreviewReadOnly } from "@/lib/admin-auth";
+import { availableModels } from "@/lib/ai/complete";
 import { getContentStore } from "@/lib/content-store";
 
 /**
@@ -47,7 +48,8 @@ export async function GET(req: NextRequest) {
         telegram_webhook_secret: has("TELEGRAM_WEBHOOK_SECRET"),
         telegram_leads_chat: has("TELEGRAM_CHAT_IDS") || has("TELEGRAM_CHAT_ID"),
         cron_secret: has("CRON_SECRET"),
-        groq_ai: has("GROQ_API_KEY"),
+        // Key only; whether the models answer: /api/admin/ai-status.
+        ai: availableModels().length > 0,
         youtube: has("YOUTUBE_API_KEY", "YOUTUBE_CHANNEL_ID"),
         web_push: has("VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"),
         posthog: has("NEXT_PUBLIC_POSTHOG_KEY"),

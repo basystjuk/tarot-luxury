@@ -1370,11 +1370,6 @@ export default function NumerologyPage() {
   const isEn = language === "en";
   const data = isRu ? DATA_RU : isEn ? DATA_EN : DATA_UK;
 
-  // Fire a tool_viewed event once on mount — separate from the auto-pageview
-  // so we can build a per-tool funnel in PostHog without depending on URL
-  // patterns (which can shift when we restructure routes).
-  useEffect(() => { track("tool_viewed", { tool: "numerology" }); }, []);
-
   // ── Phase Н1: Numerology school selector ───────────────────────────────
   // Default is Slavic Pythagorean (Aleksandrov mapping) — matches the
   // pre-Phase-Н1 calculations for CIS users. Persisted to localStorage so

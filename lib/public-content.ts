@@ -4,8 +4,10 @@
  * - loadPublicContent(): what visitors may see — stored document merged over
  *   the built-in defaults, server-only keys removed, code-disabled tools kept
  *   off. Fail-soft: any storage problem yields the defaults.
- * - getCachedPublicContent(): the same, cached for statically rendered
- *   pages (JSON-LD in layouts). Admin saves expire it via CONTENT_CACHE_TAG.
+ * - getCachedPublicContent(): the same for pages rendered on the server, cached
+ *   for five minutes. Admin saves expire it via CONTENT_CACHE_TAG. If the
+ *   storage fails when the copy gets old, the old copy stays in use: the
+ *   defaults have every tool on.
  * - loadStoredContent(): the raw stored document (incl. AI prompts) for
  *   server code that needs private keys.
  */
@@ -13,7 +15,7 @@
 import { unstable_cache } from "next/cache";
 import { contentDefaults } from "./content-defaults";
 import { getContentStore, parseContentDocument, withoutPrivateKeys } from "./content-store";
-import { DEFAULT_TOOLS_ENABLED } from "./tools-config";
+import { DEFAULT_TOOLS_ENABLED, toolsOrder } from "./tools-config";
 
 export const CONTENT_CACHE_TAG = "site-content";
 
@@ -26,16 +28,9 @@ export async function loadStoredContent(): Promise<Record<string, unknown> | nul
   return current ? parseContentDocument(current.text) : null;
 }
 
-export async function loadPublicContent(): Promise<PublicContent> {
-  let stored: Record<string, unknown> | null = null;
-  try {
-    stored = await loadStoredContent();
-  } catch (err) {
-    // Visitors still get the defaults, but this must show up in the logs:
-    // a silent fallback hid a broken read for seven weeks (RETROSPECTIVE).
-    console.error("[content] stored content unreadable, serving code defaults:", err);
-    stored = null;
-  }
+/** Throws when the storage does not answer. */
+async function readPublicContent(): Promise<PublicContent> {
+  const stored = await loadStoredContent();
   if (!stored) return contentDefaults();
   const data = withoutPrivateKeys(stored);
   // Merge tools_enabled so newly added tool IDs always have a default.
@@ -47,10 +42,29 @@ export async function loadPublicContent(): Promise<PublicContent> {
   for (const [id, defaultOn] of Object.entries(DEFAULT_TOOLS_ENABLED)) {
     if (defaultOn === false) toolsEnabled[id as keyof typeof DEFAULT_TOOLS_ENABLED] = false;
   }
-  return { ...contentDefaults(), ...data, tools_enabled: toolsEnabled } as PublicContent;
+  return {
+    ...contentDefaults(),
+    ...data,
+    tools_enabled: toolsEnabled,
+    tools_order: toolsOrder(data.tools_order),
+  } as PublicContent;
 }
 
-export const getCachedPublicContent = unstable_cache(loadPublicContent, ["public-site-content"], {
+/**
+ * Visitors still get the defaults, but this must show up in the logs: a silent
+ * fallback hid a broken read for seven weeks (RETROSPECTIVE).
+ */
+function defaultsAfter(err: unknown): PublicContent {
+  console.error("[content] stored content unreadable, serving code defaults:", err);
+  return contentDefaults();
+}
+
+export const loadPublicContent = (): Promise<PublicContent> => readPublicContent().catch(defaultsAfter);
+
+// The error is caught outside the cache, so the defaults never get into it.
+const cachedPublicContent = unstable_cache(readPublicContent, ["public-site-content"], {
   revalidate: 300,
   tags: [CONTENT_CACHE_TAG],
 });
+
+export const getCachedPublicContent = (): Promise<PublicContent> => cachedPublicContent().catch(defaultsAfter);

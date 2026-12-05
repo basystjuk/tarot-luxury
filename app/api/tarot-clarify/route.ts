@@ -15,6 +15,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { isPreviewFromRequest } from "@/lib/preview";
 import { renderTemplate, resolvePrompt, getLanguageName, type PromptOverrides } from "@/lib/ai-prompts";
 import { loadPromptOverrides } from "@/lib/server-content";
+import { askAi } from "@/lib/ai/complete";
+import { plainText } from "@/lib/ai/format";
 import { getMeaning } from "@/lib/data/tarot-meanings";
 import { requireAiAuth, checkPerUserDailyRate } from "@/lib/auth/gate";
 import { cleanText, readJsonBody } from "@/lib/request-limits";
@@ -44,9 +46,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "no_question" }, { status: 400 });
   }
 
-  const apiKey = process.env.GROQ_API_KEY;
-  if (!apiKey) return NextResponse.json({ error: "not_configured" }, { status: 500 });
-
   const canon = getMeaning(cardName);
   const orientation = reversed ? "reversed" : "upright";
   const canonicalCore = canon?.[orientation].core ?? "";
@@ -63,29 +62,15 @@ export async function POST(req: NextRequest) {
   const SYSTEM_PROMPT = renderTemplate(tpl.system, vars);
   const prompt = renderTemplate(tpl.user, vars);
 
-  try {
-    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          { role: "user", content: prompt },
-        ],
-        max_tokens: 500,
-        temperature: 0.85,
-      }),
-    });
-    if (!res.ok) {
-      console.error("Groq clarify error:", await res.text());
-      return NextResponse.json({ error: "groq_error" }, { status: 500 });
-    }
-    const data = await res.json();
-    const text = data.choices?.[0]?.message?.content ?? "";
-    return NextResponse.json({ clarification: text });
-  } catch (e) {
-    console.error("tarot-clarify error:", e);
-    return NextResponse.json({ error: "server_error" }, { status: 500 });
-  }
+  const answer = await askAi({
+    task: "tarot-clarify",
+    system: SYSTEM_PROMPT,
+    user: prompt,
+    language,
+    maxTokens: 500,
+    temperature: 0.85,
+    parse: (text) => plainText(text) || null,
+  });
+  if (!answer.ok) return NextResponse.json({ error: answer.error }, { status: 503 });
+  return NextResponse.json({ clarification: answer.value });
 }

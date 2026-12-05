@@ -11,10 +11,10 @@ import { TodayWidget } from "./_today-widget";
 import ToolsCarousel from "@/components/home/ToolsCarousel";
 import * as Accordion from "@radix-ui/react-accordion";
 import { useLanguage } from '@/hooks/useLanguage';
-import { isToolEnabled, type ToolId } from "@/lib/tools-config";
+import type { StudioToolItem } from "@/lib/data/studio-tools";
 import { DEFAULT_SERVICES, type ServiceItem } from "@/lib/data/services";
 
-export default function HomePageClient({ photoUrl }: { photoUrl: string }) {
+export default function HomePageClient({ photoUrl, tools }: { photoUrl: string; tools: StudioToolItem[] }) {
   const { language } = useLanguage();
   const isRu = language === 'ru';
   const isEn = language === 'en';
@@ -23,8 +23,6 @@ export default function HomePageClient({ photoUrl }: { photoUrl: string }) {
     story_text_uk: string; story_text_ru: string; story_text_en: string;
     quote_uk: string; quote_ru: string; quote_en: string;
   } | null>(null);
-  const [toolsEnabled, setToolsEnabled] = React.useState<Partial<Record<ToolId, boolean>> | null>(null);
-  const [previewMode, setPreviewMode] = React.useState(false);
   // Prices come from the admin (services list); code defaults until it loads.
   const [apiServices, setApiServices] = React.useState<ServiceItem[]>(DEFAULT_SERVICES);
 
@@ -33,9 +31,7 @@ export default function HomePageClient({ photoUrl }: { photoUrl: string }) {
       .then(r => r.json())
       .then(d => {
         if (d.about) setApiAbout(d.about);
-        if (d.tools_enabled) setToolsEnabled(d.tools_enabled);
         if (Array.isArray(d.services) && d.services.length) setApiServices(d.services);
-        setPreviewMode(Boolean(d.preview));
       })
       .catch(() => {});
   }, []);
@@ -57,203 +53,6 @@ export default function HomePageClient({ photoUrl }: { photoUrl: string }) {
     : isEn
     ? ["5+ years of practice", "Clients from 12 countries"]
     : ["5+ років практики", "Клієнти з 12 країн"];
-
-  const studioTools = isRu ? [
-    {
-      href: `/${language}/studio/daily-card`,
-      glyph: "✦",
-      accent: "from-[#B8883A] to-[#9A6E28]",
-      title: "Карта дня",
-      subtitle: "Таро",
-      desc: "Ежедневная карта Таро — персональное предсказание и медитация на сегодня.",
-    },
-    {
-      href: `/${language}/studio/numerology`,
-      glyph: "∞",
-      accent: "from-[#D4A853] to-[#C4A97A]",
-      title: "Нумерология",
-      subtitle: "Нумерология",
-      desc: "Ваше число Судьбы, Пути, Души и Личности по имени и дате рождения.",
-    },
-    {
-      href: `/${language}/studio/compatibility`,
-      glyph: "♡",
-      accent: "from-[#E8C98A] to-[#C4A97A]",
-      title: "Карта совместимости",
-      subtitle: "Астрология · Нумерология",
-      desc: "Знаки зодиака и числа судьбы двух людей — полный анализ совместимости пары.",
-    },
-    {
-      href: `/${language}/studio/moon-phase`,
-      glyph: "🌙",
-      accent: "from-[#C4A97A] to-[#9A6E28]",
-      title: "Лунный проводник",
-      subtitle: "Луна · Астрология",
-      desc: "Точная фаза, знак и градус Луны на любую дату. Тёмная Луна, Void of Course, узлы, Лилит — личное лунное послание.",
-    },
-    {
-      href: `/${language}/studio/natal-chart`,
-      glyph: "✺",
-      accent: "from-[#9A6E28] to-[#5A3E18]",
-      title: "Натальная карта",
-      subtitle: "Астрология",
-      desc: "Полный астрологический портрет: планеты, дома, аспекты — ваш космический паспорт с колесом карты.",
-    },
-    {
-      href: `/${language}/studio/horoscope`,
-      glyph: "☉",
-      accent: "from-[#E8C98A] to-[#9A6E28]",
-      title: "Гороскоп дня",
-      subtitle: "Астрология + Нумерология",
-      desc: "Персональный гороскоп на сегодня: конвергенция транзитов, окна удачи с точностью до минуты.",
-    },
-    {
-      href: `/${language}/studio/year-forecast`,
-      glyph: "❂",
-      accent: "from-[#D4A853] to-[#9A6E28]",
-      title: "Прогноз года",
-      subtitle: "Соляр · Прогрессии",
-      desc: "Прогноз на год: соляр задаёт тему, прогрессивная Луна — вашу эмоциональную пору. С колесом солнечного возвращения.",
-    },
-    {
-      href: `/${language}/studio/dreams`,
-      glyph: "🌙",
-      accent: "from-[#7E6AC8] to-[#3B2E6E]",
-      title: "Сонник",
-      subtitle: "AI-анализ снов",
-      desc: "Опишите свой сон — AI найдёт символы, даст глубокое толкование, послание подсознания и аффирмацию.",
-    },
-  ] : isEn ? [
-    {
-      href: `/${language}/studio/daily-card`,
-      glyph: "✦",
-      accent: "from-[#B8883A] to-[#9A6E28]",
-      title: "Card of the Day",
-      subtitle: "Tarot",
-      desc: "Daily Tarot card — your personal reading and meditation for today.",
-    },
-    {
-      href: `/${language}/studio/numerology`,
-      glyph: "∞",
-      accent: "from-[#D4A853] to-[#C4A97A]",
-      title: "Numerology",
-      subtitle: "Numerology",
-      desc: "Your Destiny, Life Path, Soul and Personality numbers by name and date of birth.",
-    },
-    {
-      href: `/${language}/studio/compatibility`,
-      glyph: "♡",
-      accent: "from-[#E8C98A] to-[#C4A97A]",
-      title: "Compatibility Map",
-      subtitle: "Astrology · Numerology",
-      desc: "Zodiac signs and destiny numbers of two people — full couple compatibility analysis.",
-    },
-    {
-      href: `/${language}/studio/moon-phase`,
-      glyph: "🌙",
-      accent: "from-[#C4A97A] to-[#9A6E28]",
-      title: "Moon Guide",
-      subtitle: "Moon · Astrology",
-      desc: "The precise Moon phase, sign and degree for any date. Dark Moon, Void of Course, nodes, Lilith — a personal lunar message.",
-    },
-    {
-      href: `/${language}/studio/natal-chart`,
-      glyph: "✺",
-      accent: "from-[#9A6E28] to-[#5A3E18]",
-      title: "Natal Chart",
-      subtitle: "Astrology",
-      desc: "A full astrological portrait: planets, houses, aspects — your cosmic passport with a chart wheel.",
-    },
-    {
-      href: `/${language}/studio/horoscope`,
-      glyph: "☉",
-      accent: "from-[#E8C98A] to-[#9A6E28]",
-      title: "Daily Horoscope",
-      subtitle: "Astrology + Numerology",
-      desc: "Your personal horoscope for today: transit convergence, windows of luck down to the minute.",
-    },
-    {
-      href: `/${language}/studio/year-forecast`,
-      glyph: "❂",
-      accent: "from-[#D4A853] to-[#9A6E28]",
-      title: "Year Forecast",
-      subtitle: "Solar Return · Progressions",
-      desc: "Your year ahead: the Solar Return sets the theme, the progressed Moon your emotional season. With a solar-return wheel.",
-    },
-    {
-      href: `/${language}/studio/dreams`,
-      glyph: "🌙",
-      accent: "from-[#7E6AC8] to-[#3B2E6E]",
-      title: "Dream Interpreter",
-      subtitle: "AI dream analysis",
-      desc: "Describe your dream — AI detects the symbols, gives a deep reading, a message from the subconscious and an affirmation.",
-    },
-  ] : [
-    {
-      href: `/${language}/studio/daily-card`,
-      glyph: "✦",
-      accent: "from-[#B8883A] to-[#9A6E28]",
-      title: "Карта дня",
-      subtitle: "Таро",
-      desc: "Щоденна карта Таро — персональне передбачення та медитація на сьогодні.",
-    },
-    {
-      href: `/${language}/studio/numerology`,
-      glyph: "∞",
-      accent: "from-[#D4A853] to-[#C4A97A]",
-      title: "Нумерологія",
-      subtitle: "Нумерологія",
-      desc: "Ваше число Долі, Шляху, Душі та Особистості за ім'ям і датою народження.",
-    },
-    {
-      href: `/${language}/studio/compatibility`,
-      glyph: "♡",
-      accent: "from-[#E8C98A] to-[#C4A97A]",
-      title: "Карта сумісності",
-      subtitle: "Астрологія · Нумерологія",
-      desc: "Знаки зодіаку та числа долі двох людей — повний аналіз сумісності пари.",
-    },
-    {
-      href: `/${language}/studio/moon-phase`,
-      glyph: "🌙",
-      accent: "from-[#C4A97A] to-[#9A6E28]",
-      title: "Місячний провідник",
-      subtitle: "Місяць · Астрологія",
-      desc: "Точна фаза, знак і градус Місяця на будь-яку дату. Темний Місяць, Void of Course, вузли, Ліліт — особисте місячне послання.",
-    },
-    {
-      href: `/${language}/studio/natal-chart`,
-      glyph: "✺",
-      accent: "from-[#9A6E28] to-[#5A3E18]",
-      title: "Натальна карта",
-      subtitle: "Астрологія",
-      desc: "Повний астрологічний портрет: планети, доми, аспекти — твій космічний паспорт з колесом карти.",
-    },
-    {
-      href: `/${language}/studio/horoscope`,
-      glyph: "☉",
-      accent: "from-[#E8C98A] to-[#9A6E28]",
-      title: "Гороскоп дня",
-      subtitle: "Астрологія + Нумерологія",
-      desc: "Персональний гороскоп на сьогодні: конвергенція транзитів, вікна удачі з точністю до хвилини.",
-    },
-    {
-      href: `/${language}/studio/year-forecast`,
-      glyph: "❂",
-      accent: "from-[#D4A853] to-[#9A6E28]",
-      title: "Прогноз року",
-      subtitle: "Соляр · Прогресії",
-      desc: "Прогноз на рік: соляр задає тему, прогресивний Місяць — твою емоційну пору. З колесом сонячного повернення.",
-    },
-    {
-      href: `/${language}/studio/dreams`,
-      glyph: "🌙",
-      accent: "from-[#7E6AC8] to-[#3B2E6E]",
-      title: "Сонник",
-      subtitle: "AI-аналіз снів",
-      desc: "Опишіть свій сон — AI знайде символи, дасть глибоке трактування, послання підсвідомості та афірмацію.",
-    },
-  ];
 
   const priceOf = (id: string) =>
     apiServices.find((s) => s.id === id)?.price ??
@@ -433,10 +232,7 @@ export default function HomePageClient({ photoUrl }: { photoUrl: string }) {
 
           <ToolsCarousel
             openLabel={isRu ? "Открыть" : isEn ? "Open" : "Відкрити"}
-            tools={studioTools.filter((tool) => {
-              const id = tool.href.split('/').pop() as ToolId;
-              return previewMode || isToolEnabled(id, toolsEnabled);
-            })}
+            tools={tools}
           />
 
           <AnimatedSection delay={0.35} className="text-center mt-10">

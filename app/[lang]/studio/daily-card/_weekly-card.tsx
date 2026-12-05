@@ -8,17 +8,17 @@
  * tarot-reading endpoint but with `usageContext="weekly"` so the prompt
  * can subtly shift voice — implemented in next iteration).
  *
- * Phase A scope: secure shuffle + reversed + canonical meaning. Reading
- * text falls back to the canonical psychology+advice fields so the
- * weekly block is useful without an extra AI quota burn — the user can
- * always tap "Get reading" to spend a separate (future) weekly quota.
+ * Phase A scope: secure shuffle + reversed + canonical meaning in the page
+ * language (lib/data/tarot-canon), so the weekly block is useful without an
+ * extra AI quota burn — the user can always tap "Get reading" to spend a
+ * separate (future) weekly quota.
  */
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { TAROT_CARDS, getCardName, drawCard } from "@/lib/data/tarot-cards";
 import { STUDIO_ZONE } from "@/lib/time/day";
-import { getMeaning } from "@/lib/data/tarot-meanings";
+import { useCanon } from "@/hooks/useCanon";
 import { track } from "@/lib/analytics/posthog";
 
 const STORAGE_KEY = "ellen-soul:weekly-card";
@@ -103,6 +103,7 @@ const T = {
 export function WeeklyCard({ language }: Props) {
   const lang: "uk" | "ru" | "en" = language === "ru" ? "ru" : language === "en" ? "en" : "uk";
   const t = T[lang];
+  const canon = useCanon(language);
   const [draw, setDraw] = useState<WeeklyDraw | null>(null);
   const [mounted, setMounted] = useState(false);
 
@@ -148,8 +149,7 @@ export function WeeklyCard({ language }: Props) {
   }
 
   const card = TAROT_CARDS[draw.cardIndex];
-  const canon = getMeaning(card.nameEn);
-  const facet = canon ? canon[draw.reversed ? "reversed" : "upright"] : null;
+  const facet = canon?.(card.nameEn, draw.reversed) ?? null;
 
   return (
     <div className="card-luxury">

@@ -293,9 +293,6 @@ export default function NatalChartPage() {
     setHydrated(true);
   }, [profile, hydrated]);
 
-  // Track tool view
-  useEffect(() => { track("tool_viewed", { tool: "natal-chart" }); }, []);
-
   // ── City autocomplete ───────────────────────────────────────────────────
   const [suggestions, setSuggestions] = useState<GeoCandidate[]>([]);
   const [searching, setSearching] = useState(false);

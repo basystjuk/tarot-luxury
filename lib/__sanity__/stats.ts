@@ -1,0 +1,154 @@
+/**
+ * Sanity checks for the admin statistics (periods, queries, shaping) — run with `npm test`.
+ */
+
+import { readFileSync, readdirSync } from "fs";
+import { join } from "path";
+import {
+  STATS_SINCE, addDays, bucketsOf, dayStartUnix, daysIn, lastDays, parseRange, shiftRange, unitOf, type StatsRange,
+} from "../analytics/stats-period";
+import { TEST_DEVICES, excludedDevices, shapeStats, statsQueries } from "../analytics/tool-stats";
+import { TOOL_STATS, type Measure } from "../analytics/tool-stats-specs";
+import { ALL_TOOL_IDS } from "../tools-config";
+
+function ok(label: string, cond: boolean, detail = "") {
+  if (!cond) {
+    console.error(`FAIL ${label}${detail ? `\n  ${detail}` : ""}`);
+    process.exitCode = 1;
+  } else {
+    console.log(`OK   ${label}`);
+  }
+}
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+const TODAY = "2026-12-04";
+
+// 1. Periods
+{
+  ok("«День» is today only", same(lastDays(1, TODAY), { from: TODAY, to: TODAY }));
+  ok("7 days include today", same(lastDays(7, TODAY), { from: "2026-11-28", to: TODAY }) && daysIn(lastDays(7, TODAY)) === 7);
+  ok("days cross months, years and leap days", addDays("2026-12-31", 1) === "2027-01-01" && addDays("2028-03-01", -1) === "2028-02-29");
+  ok("any days from the calendar are accepted", same(parseRange("2026-11-30", "2026-12-02", TODAY), { from: "2026-11-30", to: "2026-12-02" }));
+  const bad: [string | null, string | null][] = [
+    [null, null], ["2026-12-02", null], ["2026-12-03", "2026-12-01"], ["2026-12-01", "2026-12-05"], ["2026-02-30", "2026-03-02"],
+    ["2026-1-01", TODAY], [addDays(STATS_SINCE, -1), TODAY], ["2026-12-01' OR 1=1 --", TODAY], ["2026-12-01\n", TODAY],
+  ];
+  ok("wrong, future and malicious dates are refused", bad.every(([a, b]) => parseRange(a, b, TODAY) === null));
+  ok("arrows keep the length", same(shiftRange({ from: "2026-12-01", to: TODAY }, -1, TODAY), { from: "2026-11-27", to: "2026-11-30" }));
+  ok("arrow forward stops at today", same(shiftRange({ from: "2026-11-27", to: "2026-12-02" }, 1, TODAY), lastDays(6, TODAY)));
+  ok("arrow back stops at the first day with data", shiftRange({ from: addDays(STATS_SINCE, 3), to: addDays(STATS_SINCE, 9) }, -1, TODAY).from === STATS_SINCE);
+}
+
+// 2. Parts of a period
+{
+  ok("a day is split into 24 hours", unitOf(lastDays(1, TODAY)) === "hour" && bucketsOf(lastDays(1, TODAY)).length === 24);
+  ok("90 days are shown by day", unitOf(lastDays(90, TODAY)) === "day" && bucketsOf(lastDays(90, TODAY)).length === 90);
+  const long = { from: "2026-07-15", to: TODAY };
+  ok("longer periods are shown by month", same(bucketsOf(long), ["2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"]));
+}
+
+// 3. Days start at midnight in Kyiv, also when the clocks change
+{
+  const start = (iso: string) => new Date(dayStartUnix(iso) * 1000).toISOString();
+  ok("winter day", start("2026-12-04") === "2026-12-03T22:00:00.000Z");
+  ok("summer day", start("2026-07-01") === "2026-06-30T21:00:00.000Z");
+  const hours = (iso: string) => (dayStartUnix(addDays(iso, 1)) - dayStartUnix(iso)) / 3600;
+  ok("23 hours in March, 25 in October", hours("2026-03-29") === 23 && hours("2026-10-25") === 25 && hours("2026-10-26") === 24);
+}
+
+// 4. Queries
+{
+  const now = new Date("2026-12-04T15:00:00Z");
+  const range: StatsRange = { from: "2026-11-28", to: "2026-12-04" };
+  const A = dayStartUnix("2026-11-28");
+  const B = dayStartUnix("2026-12-05");
+  let filters = true;
+  let hidden = true;
+  for (const tool of ALL_TOOL_IDS) {
+    const q = statsQueries(tool, range, now, excludedDevices("abc-12345678, bad'id"));
+    for (const part of [q.totals, q.perDevice, q.series, ...q.breakdown.split(" UNION ALL ")]) {
+      filters &&=
+        part.includes("properties.$host IN ('ellen-soul.com', 'www.ellen-soul.com')") &&
+        part.includes(`distinct_id NOT IN ('${TEST_DEVICES[0]}', 'abc-12345678')`) &&
+        part.includes(`toUnixTimestamp(timestamp) >= ${A} AND toUnixTimestamp(timestamp) < ${B}`) &&
+        part.includes("INTERVAL 8 DAY") &&
+        !part.includes("bad'id");
+    }
+    // distinct_id is only ever counted or used for grouping inside the subquery.
+    hidden &&= ![q.totals, q.series, q.breakdown].some((x) => /(SELECT|,)\s*distinct_id/i.test(x)) && /^SELECT uses, count\(\) AS devices FROM/.test(q.perDevice);
+  }
+  ok("every query: live site, no test devices, exact Kyiv days", filters);
+  ok("no device ids leave PostHog", hidden);
+  const q = statsQueries("daily-card", lastDays(1, TODAY), now, []);
+  ok("a day is grouped by Kyiv hours", q.series.includes("formatDateTime(toTimeZone(timestamp, 'Europe/Kyiv'), '%H') AS bucket"));
+}
+
+// 5. Every counted event is really sent by the site
+{
+  const root = process.cwd();
+  const files = ["app", "components"].flatMap((dir) =>
+    (readdirSync(join(root, dir), { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f)).map((f) => join(root, dir, f)),
+  );
+  const code = files.map((f) => readFileSync(f, "utf8")).join("\n");
+  const sent = new Set([...code.matchAll(/track\(\s*(?:[^"'`(),]+\?\s*)?"([a-z0-9_]+)"/g)].map((m) => m[1]));
+  // Sent as `banana_${celebrate}`.
+  if (code.includes("track(`banana_${celebrate}`")) ["banana_goddess", "banana_insatiable"].forEach((e) => sent.add(e));
+  const counted = (tool: (typeof ALL_TOOL_IDS)[number]): Measure[] => {
+    const s = TOOL_STATS[tool];
+    return [
+      s.main,
+      ...(s.total ? [s.total.of] : []),
+      ...(s.tiles ?? []).flatMap((t) => (typeof t.hint === "object" ? [t.of, t.hint.of] : [t.of])),
+      ...(s.actions ?? []).map((a) => a.of),
+      ...(s.columns ?? []).map((c) => c.of),
+      ...(s.sections ?? []).flatMap((x) => x.groups.map((g) => g.of)),
+    ];
+  };
+  const missing = ALL_TOOL_IDS.flatMap((t) => counted(t).filter((m) => !sent.has(m.event)).map((m) => `${t}: ${m.event}`));
+  ok("every counted event is sent somewhere", missing.length === 0 && sent.has("tool_viewed"), missing.join(", "));
+  ok("visits are counted in one place", (code.match(/track\("tool_viewed"/g) ?? []).length === 1);
+}
+
+// 6. Shaping
+{
+  const now = new Date("2026-12-04T15:00:00Z");
+  const range: StatsRange = { from: "2026-12-02", to: "2026-12-04" };
+  const fill = (tool: (typeof ALL_TOOL_IDS)[number], values: Record<string, [number, number]>) =>
+    // Answers in the order of the query's own columns.
+    [...statsQueries(tool, range, now, []).totals.matchAll(/countIf\((\(.*?\))\) AS n\d+, uniqIf/g)].flatMap((m) => values[m[1]] ?? [0, 0]);
+
+  const banana = shapeStats(
+    "banana-tarot",
+    range,
+    {
+      totals: [
+        fill("banana-tarot", {
+          "(event = 'tool_viewed' AND properties.tool = 'banana-tarot')": [40, 30],
+          "(event = 'banana_drawn' AND toInt(properties.attempt) = 1)": [25, 9],
+          "(event = 'banana_drawn')": [40, 9],
+          "(event = 'banana_save')": [4, 3],
+          "(event = 'banana_card2')": [7, 5],
+          "(event = 'banana_card2_declined')": [2, 2],
+        }),
+      ],
+      perDevice: [[1, 5], [2, 2], [4, 1], [12, 1]],
+      series: [["2026-12-02", 13, 25, 4, 9, 20], ["2026-12-04", 12, 15, 0, 5, 10]],
+      breakdown: [["0.0", "uk", 20], ["0.0", "ru", 5], ["1.0", "UA", 12], ["1.0", "?", 1], ["2.0", "cut", 6], ["9.9", "x", 5]],
+    },
+    now,
+  );
+  const tile = (label: string) => banana.tiles.find((t) => t.label === label);
+  ok("opened and used, with the share", tile("Відкрили")?.value === 30 && tile("Зробили розклад")?.value === 9 && tile("Зробили розклад")!.hint.includes("30%"));
+  ok("new guys and all draws", tile("Обранців")?.value === 25 && tile("Обранців")!.hint === "усіх витягувань з повторами — 40");
+  ok("average and maximum per device", tile("На один пристрій")?.value === 2.8 && tile("На один пристрій")!.hint.endsWith("12"));
+  ok("tile hints", tile("Збережено картинок")?.hint === "з 3 пристроїв" && tile("Друга карта")?.hint === "відмовились — 2");
+  ok("devices by number of uses", same(banana.perDevice.rows.map((r) => r.value), [5, 2, 1, 0, 0, 1]) && banana.perDevice.rows[0].label === "1 обранець" && banana.perDevice.rows[2].label === "3–4 обранці" && banana.perDevice.rows[5].label === "11+ обранців");
+  ok("days without visits are zeros", same(banana.series.rows.map((r) => r.bucket), ["2026-12-02", "2026-12-03", "2026-12-04"]) && banana.series.rows[1].values.every((v) => v === 0) && banana.series.rows[0].values[0] === 13);
+  ok("columns match the values", banana.series.columns.length === 5 && banana.series.rows.every((r) => r.values.length === 5));
+  ok("breakdowns are named and sorted", same(banana.sections[0].groups[0].rows, [{ label: "Українська", value: 20 }, { label: "Російська", value: 5 }]) && same(banana.sections[1].groups[0].rows, [{ label: "Україна", value: 12 }, { label: "Невідомо", value: 1 }]));
+
+  for (const tool of ALL_TOOL_IDS) {
+    const empty = shapeStats(tool, range, { totals: [], perDevice: [], series: [], breakdown: [] }, now);
+    ok(`empty answer is all zeros: ${tool}`, empty.tiles.every((t) => t.value === 0 && !/NaN|undefined/.test(t.hint)) && empty.series.rows.length === 3 && empty.sections.every((s) => s.groups.every((g) => g.rows.length === 0)));
+  }
+}

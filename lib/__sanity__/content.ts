@@ -3,7 +3,8 @@
  * runs as part of `npm test`.
  *
  * Covers: versioned saves + backups (content-store, on a temp file store),
- * gallery upload rules, Studio text overrides, JSON-LD escaping.
+ * gallery upload rules, Studio text overrides, tool order, snow days, JSON-LD
+ * escaping.
  * Sets process.exitCode = 1 on any mismatch.
  */
 
@@ -21,10 +22,12 @@ import {
   withoutPrivateKeys,
 } from "../content-store";
 import { galleryExtension, isGalleryImagePathname } from "../gallery";
-import { STUDIO_TOOL_CARDS, studioOverridesFrom, studioToolTexts, type StudioToolTexts } from "../data/studio-tools";
-import { ALL_TOOL_IDS } from "../tools-config";
+import { STUDIO_TOOL_CARDS, studioOverridesFrom, studioToolTexts, visibleStudioTools, type StudioToolTexts } from "../data/studio-tools";
+import { ALL_TOOL_IDS, toolsOrder, withToolAt } from "../tools-config";
 import { jsonLd } from "../seo/json-ld";
 import { lowestPrice } from "../data/services";
+import { DEFAULT_SNOW, normalizeSnow, snowNow } from "../snow";
+import { validateContent } from "../content-validation";
 
 function eq(label: string, actual: unknown, expected: unknown) {
   const a = JSON.stringify(actual);
@@ -120,6 +123,47 @@ function studio() {
   eq("unchanged texts → nothing stored", studioOverridesFrom(texts), []);
   texts[daily.id] = { ...texts[daily.id], title_uk: "Нова назва" };
   eq("changed tool → one override", studioOverridesFrom(texts).map((o) => o.id), [daily.id]);
+  // Texts the old admin saved by itself must not hide the current ones, while
+  // the owner's edit of any field always counts.
+  const oldDaily = { ...ov, title_uk: "Карта дня", desc_uk: "Щоденна карта Старшого Аркану — ваш орієнтир та медитація на сьогодні. Оновлюється щодня." };
+  eq("old auto-saved text is ignored", studioToolTexts(daily, [oldDaily]).desc_uk, daily.desc_uk);
+  eq(
+    "a new title is kept for every tool",
+    STUDIO_TOOL_CARDS.filter((c) => studioToolTexts(c, studioOverridesFrom({ [c.id]: { ...studioToolTexts(c, null), title_uk: "Нова" } })).title_uk !== "Нова").map((c) => c.id),
+    [],
+  );
+}
+
+function toolOrder() {
+  eq("no stored order → built-in order", toolsOrder(undefined), ALL_TOOL_IDS);
+  const mixed = toolsOrder(["banana-tarot", "gone", "daily-card", "banana-tarot", 7]);
+  eq("unknown and repeated ids dropped", mixed.slice(0, 2), ["banana-tarot", "daily-card"]);
+  eq("tools missing from the stored order go last", [...mixed].sort(), [...ALL_TOOL_IDS].sort());
+  eq("number 1 → first", withToolAt(ALL_TOOL_IDS, "banana-tarot", 1).slice(0, 3), ["banana-tarot", "daily-card", "numerology"]);
+  eq("number 2 → second", withToolAt(ALL_TOOL_IDS, "daily-card", 2).slice(0, 3), ["numerology", "daily-card", "compatibility"]);
+  eq("last number → last", withToolAt(ALL_TOOL_IDS, "daily-card", ALL_TOOL_IDS.length).at(-1), "daily-card");
+  const enabled = Object.fromEntries(ALL_TOOL_IDS.map((id) => [id, id === "daily-card" || id === "banana-tarot"]));
+  const shown = visibleStudioTools({ tools_enabled: enabled, tools_order: ["banana-tarot"], studio_tools: [] }, "ru");
+  eq("visitors see only enabled tools, in the admin's order", shown.map((t) => t.id), ["banana-tarot", "daily-card"]);
+  eq("cards are in the page language", [shown[1].title, shown[1].href], ["Карта дня", "/ru/studio/daily-card"]);
+  eq("everything off → empty list", visibleStudioTools({ tools_enabled: Object.fromEntries(ALL_TOOL_IDS.map((id) => [id, false])) }, "uk"), []);
+}
+
+function snow() {
+  const winter = { enabled: true, startDate: "2026-12-10", endDate: "2027-01-07", amount: "heavy" };
+  const days = ["2026-12-09", "2026-12-10", "2027-01-07", "2027-01-08"];
+  eq("snow: first and last day included", days.map((day) => snowNow(winter, day)), [null, "heavy", "heavy", null]);
+  eq("snow: switched off", snowNow({ ...winter, enabled: false }, "2026-12-25"), null);
+  eq("snow: nothing saved yet → built-in days", [snowNow(undefined, "2026-12-01"), snowNow(undefined, "2027-01-15")], ["normal", null]);
+  eq("snow: broken fields fall back one by one", normalizeSnow({ ...winter, startDate: "", amount: "storm" }), {
+    ...winter,
+    startDate: DEFAULT_SNOW.startDate,
+    amount: DEFAULT_SNOW.amount,
+  });
+  const errors = (doc: Record<string, unknown>) => validateContent(doc).filter((i) => i.severity === "error").map((i) => i.message);
+  eq("days in the wrong order block saving", errors({ snow: { ...winter, endDate: "2026-12-01" } }), ["Сніг: дата початку пізніше за дату кінця"]);
+  eq("an empty day blocks saving", errors({ celebration: { startDate: "", endDate: "2026-07-21" } }), ["Святкова анімація: вкажіть обидві дати"]);
+  eq("correct days pass", errors({ snow: winter }), []);
 }
 
 function seo() {
@@ -140,6 +184,8 @@ function prices() {
   prices();
   gallery();
   studio();
+  toolOrder();
+  snow();
   seo();
   console.log("\ncontent sanity checks done");
 })();

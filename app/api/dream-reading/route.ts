@@ -15,6 +15,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { isPreviewFromRequest } from "@/lib/preview";
 import { renderTemplate, resolvePrompt, getLanguageName, type PromptOverrides } from "@/lib/ai-prompts";
 import { loadPromptOverrides } from "@/lib/server-content";
+import { askAi } from "@/lib/ai/complete";
+import { parseJsonObject, plainText } from "@/lib/ai/format";
 import { requireAiAuth, checkPerUserDailyRate } from "@/lib/auth/gate";
 import { cleanText, readJsonBody } from "@/lib/request-limits";
 import { detectSymbols, analyzeDream } from "@/lib/dreams/analyze";
@@ -81,9 +83,6 @@ export async function POST(req: NextRequest) {
   const dream = cleanText(body.dream, 2500);
   if (dream.length < 8) return NextResponse.json({ error: "too_short" }, { status: 400 });
 
-  const apiKey = process.env.GROQ_API_KEY;
-  if (!apiKey) return NextResponse.json({ error: "not_configured" }, { status: 500 });
-
   const lang = body.language === "ru" ? "ru" : body.language === "en" ? "en" : "uk";
 
   // Deterministic seed.
@@ -104,44 +103,39 @@ export async function POST(req: NextRequest) {
     moonContext: moonContext(lang),
   };
 
-  try {
-    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
-        messages: [
-          { role: "system", content: renderTemplate(tpl.system, vars) },
-          { role: "user", content: renderTemplate(tpl.user, vars) },
-        ],
-        max_tokens: 1100,
-        temperature: 0.8,
-        response_format: { type: "json_object" },
-      }),
-    });
-    if (!res.ok) {
-      console.error("groq error:", await res.text());
-      return NextResponse.json({ error: "groq_error" }, { status: 500 });
-    }
-    const data = await res.json();
-    const raw = data.choices?.[0]?.message?.content ?? "{}";
-    let parsed: Record<string, unknown> = {};
-    try { parsed = JSON.parse(raw); } catch { /* fall through */ }
+  const answer = await askAi({
+    task: "dream-reading",
+    system: renderTemplate(tpl.system, vars),
+    user: renderTemplate(tpl.user, vars),
+    language: lang,
+    names: [body.name],
+    maxTokens: 1100,
+    temperature: 0.8,
+    json: true,
+    parse: (raw) => {
+      const data = parseJsonObject(raw);
+      const str = (v: unknown) => (typeof v === "string" ? plainText(v) : "");
+      const interpretation = str(data?.interpretation);
+      if (!data || !interpretation) return null;
+      return {
+        interpretation,
+        emotionalMessage: str(data.emotionalMessage),
+        subconsciousMessage: str(data.subconsciousMessage),
+        affirmation: str(data.affirmation),
+        reflectionQuestions: Array.isArray(data.reflectionQuestions)
+          ? data.reflectionQuestions.map(str).filter(Boolean).slice(0, 3)
+          : [],
+      };
+    },
+  });
+  if (!answer.ok) return NextResponse.json({ error: answer.error }, { status: 503 });
 
-    return NextResponse.json({
-      symbols: detected.map((s) => ({ slug: s.slug, emoji: s.emoji, name: symbolName(s, lang) })),
-      tone: analysis.tone,
-      positivityPercent: analysis.positivityPercent,
-      archetypes: analysis.archetypes,
-      interpretation: parsed.interpretation ?? "",
-      emotionalMessage: parsed.emotionalMessage ?? "",
-      subconsciousMessage: parsed.subconsciousMessage ?? "",
-      affirmation: parsed.affirmation ?? "",
-      reflectionQuestions: Array.isArray(parsed.reflectionQuestions) ? parsed.reflectionQuestions.slice(0, 3) : [],
-      moon: moonContext(lang),
-    });
-  } catch (e) {
-    console.error("dream-reading error:", e);
-    return NextResponse.json({ error: "server_error" }, { status: 500 });
-  }
+  return NextResponse.json({
+    symbols: detected.map((s) => ({ slug: s.slug, emoji: s.emoji, name: symbolName(s, lang) })),
+    tone: analysis.tone,
+    positivityPercent: analysis.positivityPercent,
+    archetypes: analysis.archetypes,
+    ...answer.value,
+    moon: moonContext(lang),
+  });
 }

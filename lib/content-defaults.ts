@@ -9,8 +9,10 @@
 
 import { DEFAULT_SERVICES, DEFAULT_ORG } from "./data/services";
 import { testimonials as DEFAULT_TESTIMONIALS } from "./data/testimonials";
-import { DEFAULT_TOOLS_ENABLED } from "./tools-config";
+import type { StudioToolOverride } from "./data/studio-tools";
+import { ALL_TOOL_IDS, DEFAULT_TOOLS_ENABLED } from "./tools-config";
 import { DEFAULT_CELEBRATION } from "./celebration";
+import { DEFAULT_SNOW } from "./snow";
 
 export const DEFAULT_CONTACTS = {
   telegram_handle: "@ellen_rouge",
@@ -23,7 +25,9 @@ export const DEFAULT_CONTACTS = {
 export function contentDefaults() {
   return {
     tools_enabled: DEFAULT_TOOLS_ENABLED,
+    tools_order: ALL_TOOL_IDS,
     celebration: DEFAULT_CELEBRATION,
+    snow: DEFAULT_SNOW,
     services: DEFAULT_SERVICES,
     org: DEFAULT_ORG,
     testimonials: DEFAULT_TESTIMONIALS,
@@ -75,11 +79,7 @@ export function contentDefaults() {
       quote_ru: "Таро расклады с душой.",
       quote_en: "Tarot readings with soul.",
     },
-    studio_tools: [
-      { id: "moon-phase", title_uk: "Місячний провідник", title_ru: "Лунный проводник", title_en: "Moon Guide", desc_uk: "Точна фаза, знак і градус Місяця на будь-яку дату. Темний Місяць, Void of Course, вузли, Ліліт — особисте місячне послання.", desc_ru: "Точная фаза, знак и градус Луны на любую дату. Тёмная Луна, Void of Course, узлы, Лилит — личное лунное послание.", desc_en: "The precise Moon phase, sign and degree for any date. Dark Moon, Void of Course, nodes, Lilith — a personal lunar message." },
-      { id: "compatibility", title_uk: "Сумісність знаків", title_ru: "Совместимость знаков", title_en: "Sign Compatibility", desc_uk: "Перевірте астрологічну сумісність двох знаків Зодіаку. Сильні сторони, виклики та загальна оцінка пари.", desc_ru: "Проверьте астрологическую совместимость двух знаков Зодиака. Сильные стороны, вызовы и общая оценка пары.", desc_en: "Check the astrological compatibility of two Zodiac signs. Strengths, challenges and overall couple rating." },
-      { id: "daily-card", title_uk: "Карта дня", title_ru: "Карта дня", title_en: "Card of the Day", desc_uk: "Щоденна карта Старшого Аркану — ваш орієнтир та медитація на сьогодні. Оновлюється щодня.", desc_ru: "Ежедневная карта Старшего Аркана — ваш ориентир и медитация на сегодня. Обновляется каждый день.", desc_en: "Daily Major Arcana card — your guide and meditation for today. Updated every day." },
-      { id: "numerology", title_uk: "Нумерологія", title_ru: "Нумерология", title_en: "Numerology", desc_uk: "Ваше число Долі та число Життєвого Шляху за ім'ям і датою народження. З детальною інтерпретацією.", desc_ru: "Ваше число Судьбы и число Жизненного Пути по имени и дате рождения. С детальной интерпретацией.", desc_en: "Your Destiny number and Life Path number by name and date of birth. With a detailed interpretation." },
-    ],
+    // Only the owner's own texts; the built-in ones are in lib/data/studio-tools.ts.
+    studio_tools: [] as StudioToolOverride[],
   };
 }

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import ToolGate from "@/components/tools/ToolGate";
 import ToolSchema from "@/components/seo/ToolSchema";
 
 export default async function HoroscopeLayout({
@@ -12,7 +13,7 @@ export default async function HoroscopeLayout({
   return (
     <>
       <ToolSchema id="horoscope" lang={l} />
-      {children}
+      <ToolGate id="horoscope">{children}</ToolGate>
     </>
   );
 }

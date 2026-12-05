@@ -132,10 +132,10 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* ─── Cards ─────────────────────────────────────────────────────────── */
+/* No backdrop-filter: it makes the card a layer of its own, so an open list
+   goes under the next card, and a blur to redraw on every frame of the snow. */
 .card-luxury {
   background: rgba(253,251,247,0.8);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(196,169,122,0.25);
   border-radius: 1.25rem;
   padding: 2rem;
@@ -147,6 +147,8 @@ h1, h2, h3, h4, h5, h6 {
   box-shadow: 0 12px 48px rgba(180,140,60,0.12), 0 4px 16px rgba(0,0,0,0.06);
   border-color: rgba(212,168,83,0.5);
 }
+/* A raised card is a layer of its own too: it stays down while a list is open. */
+.card-luxury:has([role="listbox"]) { transform: none; }
 
 /* ─── Tag ───────────────────────────────────────────────────────────── */
 .tag {

@@ -17,6 +17,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { renderTemplate, resolvePrompt, getLanguageName, type PromptOverrides } from "@/lib/ai-prompts";
 import { loadPromptOverrides } from "@/lib/server-content";
+import { askAi } from "@/lib/ai/complete";
+import { splitSections } from "@/lib/ai/format";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { consumeDailyQuota } from "@/lib/rate-limit";
 import { readJsonBody } from "@/lib/request-limits";
@@ -59,9 +61,6 @@ export async function POST(req: NextRequest) {
   if (parsed.deny) return parsed.deny;
   const body = parsed.data;
 
-  const apiKey = process.env.GROQ_API_KEY;
-  if (!apiKey) return NextResponse.json({ error: "not_configured" }, { status: 500 });
-
   const overrides = (await loadPromptOverrides()) as PromptOverrides | null;
   const tpl = resolvePrompt("numerology-activation", overrides);
 
@@ -84,31 +83,17 @@ export async function POST(req: NextRequest) {
   const SYSTEM_PROMPT = renderTemplate(tpl.system, vars);
   const prompt        = renderTemplate(tpl.user, vars);
 
-  try {
-    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          { role: "user", content: prompt },
-        ],
-        max_tokens: 700,
-        temperature: 0.7,
-      }),
-    });
-    if (!res.ok) {
-      console.error("groq error:", await res.text());
-      return NextResponse.json({ error: "groq_error" }, { status: 500 });
-    }
-    const data = await res.json();
-    const text = data.choices?.[0]?.message?.content ?? "";
-
-    const [today, this_week, this_month] = text.split(/^---\s*$/m).map((s: string) => s.trim());
-    return NextResponse.json({ today, this_week, this_month });
-  } catch (e) {
-    console.error("activation error:", e);
-    return NextResponse.json({ error: "server_error" }, { status: 500 });
-  }
+  const answer = await askAi({
+    task: "numerology-activation",
+    system: SYSTEM_PROMPT,
+    user: prompt,
+    language: body.language,
+    names: [body.name],
+    maxTokens: 700,
+    temperature: 0.7,
+    parse: (text) => splitSections(text, 3),
+  });
+  if (!answer.ok) return NextResponse.json({ error: answer.error }, { status: 503 });
+  const [today, this_week, this_month] = answer.value;
+  return NextResponse.json({ today, this_week, this_month });
 }

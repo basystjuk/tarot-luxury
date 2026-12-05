@@ -19,6 +19,14 @@ export function formatAgo(iso: string | null | undefined, now: number = Date.now
   return formatDateTime(iso);
 }
 
+const DAY = new Intl.DateTimeFormat("uk-UA", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const dayOf = (iso: string) => new Date(`${iso}T00:00:00Z`);
+
+/** Calendar days (YYYY-MM-DD): "4 грудня 2026 р.", "5 листопада – 4 грудня 2026 р.". */
+export function formatDays(from: string, to: string = from): string {
+  return DAY.formatRange(dayOf(from), dayOf(to));
+}
+
 /** Ukrainian plural: plural(1,"помилка","помилки","помилок") → "1 помилка". */
 export function plural(n: number, one: string, few: string, many: string): string {
   const m10 = n % 10;

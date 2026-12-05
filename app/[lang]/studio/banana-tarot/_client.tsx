@@ -315,7 +315,6 @@ export default function BananaTarot({ geoCountry }: { geoCountry: string | null 
   const storyRef = useRef<StoryCache>(null);
 
   useEffect(() => {
-    track("tool_viewed", { tool: TOOL });
     void restoreBackup();
     const list = timers.current;
     return () => list.forEach((id) => window.clearTimeout(id));

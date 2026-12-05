@@ -7,8 +7,10 @@
  *   1. Cryptographically-secure draw (`drawCard()` via crypto.getRandomValues).
  *   2. Reversed cards — 50% probability when the toggle is on (default).
  *   3. Optional "What troubles you?" question, woven into the AI reading.
- *   4. Canonical RWS meanings (lib/data/tarot-meanings.ts) drive both AI
- *      context and the local-only fallback when the user is rate-limited.
+ *   4. Canonical RWS meanings drive both the AI context and the text shown
+ *      whenever there is no personal reading: daily limit, AI down, network
+ *      error. They exist in uk/ru/en (lib/data/tarot-canon), so a drawn card
+ *      always has a description.
  *   5. "Already opened today" state shows the full reading as a festive
  *      moment, not an error.
  *   6. "Ask for clarification" — second AI pass on the same card (separate
@@ -27,12 +29,13 @@ import AnimatedSection from "@/components/ui/AnimatedSection";
 import GoldDivider from "@/components/ui/GoldDivider";
 import { useLanguage } from "@/hooks/useLanguage";
 import { TAROT_CARDS, getCardName, drawCard } from "@/lib/data/tarot-cards";
-import { getMeaning } from "@/lib/data/tarot-meanings";
+import { canonReading } from "@/lib/data/tarot-canon";
+import { useCanon } from "@/hooks/useCanon";
 import { ArcanaInfo } from "./_arcana-info";
 import { HistoryView } from "./_history-view";
 import { WeeklyCard } from "./_weekly-card";
 import {
-  getKyivDay, getEntry, saveEntry, type HistoryEntry,
+  getKyivDay, getEntry, saveEntry, validReading, type HistoryEntry, type HistoryReading,
 } from "./_history";
 import { shareElementAsPng } from "@/lib/share/png-share";
 import { track } from "@/lib/analytics/posthog";
@@ -44,11 +47,15 @@ const CARD_W  = 200;
 const CARD_H  = 352;
 const FLIP_MS = 800;
 
-interface Reading {
-  meaning: string;
-  advice: string;
-  affirmation: string;
-}
+/** The server gives up after 25 s; a little more for the road. */
+const READING_TIMEOUT_MS = 30_000;
+
+/**
+ * Why there is no personal reading and the classic meaning is shown instead:
+ * opened — restored from today's journal · limit — today's readings of the network are used up ·
+ * down — the AI did not answer · network — the request did not get through.
+ */
+type ClassicReason = "opened" | "limit" | "down" | "network";
 
 /** Track separately whether we've consumed today's clarify quota client-side. */
 function clarifyKey(day: string): string {
@@ -64,9 +71,9 @@ export default function DailyCardPage() {
   // ── Form state ───────────────────────────────────────────────────────────
   const [step, setStep]               = useState<Step>("form");
   const [flipped, setFlipped]         = useState(false);
-  const [reading, setReading]         = useState<Reading | null>(null);
-  const [netError, setNetError]       = useState(false);
-  const [rateLimited, setRateLimited] = useState(false);
+  const canon = useCanon(language);
+  const [reading, setReading]         = useState<HistoryReading | null>(null);
+  const [classic, setClassic]         = useState<ClassicReason | null>(null);
   const [question, setQuestion]       = useState("");
   const [withReversed, setWithReversed] = useState(true);
   const [reversed, setReversed]       = useState(false);
@@ -91,7 +98,6 @@ export default function DailyCardPage() {
 
   // ── Mount: restore today's entry if any ──────────────────────────────────
   useEffect(() => {
-    track("tool_viewed", { tool: "daily-card" });
     const day = getKyivDay();
     const entry = getEntry(day);
     if (entry) {
@@ -99,7 +105,7 @@ export default function DailyCardPage() {
       setReversed(entry.reversed);
       setQuestion(entry.question ?? "");
       if (entry.reading) setReading(entry.reading);
-      else setRateLimited(true);
+      else setClassic("opened");
       setFlipped(true);
       setStep("result");
     }
@@ -129,7 +135,17 @@ export default function DailyCardPage() {
       tomorrow:   ["Нова карта відкриється для тебе вже завтра ✨",
                    "Новая карта откроется для тебя уже завтра ✨",
                    "A new card opens for you tomorrow ✨"],
-      rateLimit:  ["Твоя карта на сьогодні вже відкрита.", "Твоя карта на сегодня уже открыта.", "Your card for today is already open."],
+      why_opened: ["Твоя карта на сьогодні вже відкрита.", "Твоя карта на сегодня уже открыта.", "Your card for today is already open."],
+      why_limit:  ["Особисті тлумачення для твоєї мережі на сьогодні закінчились. Тож ось класичне значення твоєї карти.",
+                   "Личные толкования для твоей сети на сегодня закончились. Поэтому вот классическое значение твоей карты.",
+                   "Today's personal readings for your network have run out. So here is the classic meaning of your card."],
+      why_down:   ["Особисте тлумачення зараз не відкривається. Ось класичне значення твоєї карти.",
+                   "Личное толкование сейчас не открывается. Вот классическое значение твоей карты.",
+                   "The personal reading is not opening right now. Here is the classic meaning of your card."],
+      why_network:["Зʼєднання перервалось. Ось класичне значення твоєї карти, а особисте тлумачення можна спробувати відкрити ще раз.",
+                   "Соединение прервалось. Вот классическое значение твоей карты, а личное толкование можно попробовать открыть ещё раз.",
+                   "The connection was interrupted. Here is the classic meaning of your card; you can try to open the personal reading again."],
+      retry:      ["Спробувати ще раз", "Попробовать ещё раз", "Try again"],
       qLabel:     ["Що тебе турбує? (опційно)", "Что тебя беспокоит? (опционально)", "What troubles you? (optional)"],
       qPh:        ["Сформулюй питання — або залиш порожнім для загального читання",
                    "Сформулируй вопрос — или оставь пустым для общего чтения",
@@ -181,7 +197,7 @@ export default function DailyCardPage() {
       chosenCardRef.current = card;
       setReversed(cardReversed);
     }
-    setNetError(false);
+    setClassic(null);
     // Analytics: only count a real first-of-day draw, not the restored re-reveal.
     if (isFreshDraw) {
       track("daily_card_drawn", {
@@ -191,6 +207,16 @@ export default function DailyCardPage() {
         has_question: question.trim().length > 0,
       });
     }
+
+    // The card belongs to this day from the moment it is drawn: reloading the
+    // page or losing the connection must not deal another one. The journal on
+    // the page refreshes only after the flip, so it does not give the card away.
+    const trimmedQ = question.trim();
+    const remember = (text: HistoryReading | null) => saveEntry({
+      day, cardIndex: card.index, reversed: cardReversed,
+      question: trimmedQ || undefined, reading: text, drawnAt: new Date().toISOString(),
+    });
+    remember(null);
 
     const arcanaType = card.suit === "major" ? "major" : "minor";
     const suitElement =
@@ -206,7 +232,6 @@ export default function DailyCardPage() {
       await new Promise<void>(r => setTimeout(r, RITUAL_MS));
     }
 
-    const trimmedQ = question.trim();
     const fetchPromise = fetch("/api/tarot-reading", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -218,7 +243,10 @@ export default function DailyCardPage() {
         reversed: cardReversed,
         userQuestion: trimmedQ,
       }),
+      // Safari before 16 has no AbortSignal.timeout.
+      signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(READING_TIMEOUT_MS) : undefined,
     });
+    fetchPromise.catch(() => { /* handled below, after the flip */ });
 
     if (!flipped) {
       setFlipped(true);
@@ -226,32 +254,22 @@ export default function DailyCardPage() {
     }
     setStep("reading");
 
+    let outcome: ClassicReason | "ai" = "network";
     try {
       const res = await fetchPromise;
-      if (res.status === 429) {
-        // Save the card anyway — rate-limited means we drew it, just can't AI-interpret today.
-        const entry: HistoryEntry = {
-          day, cardIndex: card.index, reversed: cardReversed,
-          question: trimmedQ || undefined, reading: null, drawnAt: new Date().toISOString(),
-        };
-        saveEntry(entry);
-        setHistoryRefresh(n => n + 1);
-        setRateLimited(true);
-        setStep("result");
-        scrollToResult();
-        return;
+      const data = await res.json().catch(() => null);
+      const text = res.ok && data?.source !== "canon" ? validReading(data) : null;
+      if (text) {
+        outcome = "ai";
+        setReading(text);
+        remember(text);
+      } else {
+        outcome = res.status === 429 ? "limit" : "down";
       }
-      const data: Reading = await res.json();
-      setReading(data);
-      const entry: HistoryEntry = {
-        day, cardIndex: card.index, reversed: cardReversed,
-        question: trimmedQ || undefined, reading: data, drawnAt: new Date().toISOString(),
-      };
-      saveEntry(entry);
-      setHistoryRefresh(n => n + 1);
-    } catch {
-      setNetError(true);
-    }
+    } catch { /* outcome stays "network" */ }
+    if (outcome !== "ai") setClassic(outcome);
+    track("daily_card_reading", { source: outcome, lang });
+    setHistoryRefresh(n => n + 1);
     setStep("result");
     scrollToResult();
   }
@@ -339,6 +357,8 @@ export default function DailyCardPage() {
        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     // Render a temporary off-screen capture frame for the chosen entry.
     const card = TAROT_CARDS[entry.cardIndex];
+    const classicText = entry.reading ? null : canon?.(card.nameEn, entry.reversed) ?? null;
+    const text = entry.reading ?? (classicText ? canonReading(classicText) : null);
     const frame = document.createElement("div");
     frame.style.cssText = "position:fixed; left:-9999px; top:0; width:480px; padding:32px; background:#FDFBF7; font-family:var(--font-cormorant), serif; color:#1C1512;";
     frame.innerHTML = `
@@ -347,11 +367,11 @@ export default function DailyCardPage() {
         <h2 style="font-size:28px;margin:8px 0 16px;color:#1C1512;font-weight:500">${esc(getCardName(card, language))}${entry.reversed ? ` <span style='font-size:14px;color:#7A6A58;font-style:italic'>(${esc(t("reversedTag"))})</span>` : ""}</h2>
         ${entry.question ? `<p style="font-style:italic;color:#7A6A58;font-size:14px;margin-bottom:12px">"${esc(entry.question)}"</p>` : ""}
       </div>
-      ${entry.reading ? `
+      ${text ? `
         <div style="margin-top:16px;padding:16px;border:1px solid rgba(196,169,122,0.3);border-radius:12px;background:rgba(196,169,122,0.06)">
-          <p style="color:#5C4530;font-size:14px;line-height:1.6;font-family:system-ui,sans-serif">${esc(entry.reading.meaning)}</p>
-          ${entry.reading.advice ? `<p style="color:#5C4530;font-size:14px;line-height:1.6;margin-top:12px;font-family:system-ui,sans-serif">${esc(entry.reading.advice)}</p>` : ""}
-          ${entry.reading.affirmation ? `<p style="color:#B8883A;font-size:16px;line-height:1.6;margin-top:14px;font-style:italic">"${esc(entry.reading.affirmation)}"</p>` : ""}
+          <p style="color:#5C4530;font-size:14px;line-height:1.6;font-family:system-ui,sans-serif">${esc(text.meaning)}</p>
+          ${text.advice ? `<p style="color:#5C4530;font-size:14px;line-height:1.6;margin-top:12px;font-family:system-ui,sans-serif">${esc(text.advice)}</p>` : ""}
+          ${text.affirmation ? `<p style="color:#B8883A;font-size:16px;line-height:1.6;margin-top:14px;font-style:italic">"${esc(text.affirmation)}"</p>` : ""}
         </div>
       ` : ""}
       <p style="text-align:center;margin-top:18px;color:#C4A97A;font-size:10px;letter-spacing:0.2em;text-transform:uppercase">Ellen Soul · ellen-soul.com</p>
@@ -361,12 +381,11 @@ export default function DailyCardPage() {
       await shareElementAsPng(frame, { filename: `ellen-soul-card-${entry.day}`, scale: 2 });
     } catch (e) { console.error("history download error:", e); }
     document.body.removeChild(frame);
-  }, [language]);
+  }, [language, canon]);
 
   // ── Render helpers ───────────────────────────────────────────────────────
   const card = chosenCardRef.current;
-  const canon = card ? getMeaning(card.nameEn) : null;
-  const canonFacet = canon ? canon[reversed ? "reversed" : "upright"] : null;
+  const classicText = card ? canon?.(card.nameEn, reversed) ?? null : null;
 
   const flipCard = (
     <div style={{ perspective: "1200px", width: CARD_W, flexShrink: 0 }}>
@@ -601,43 +620,41 @@ export default function DailyCardPage() {
                       )}
                     </div>
                   </>
-                ) : rateLimited && canonFacet ? (
-                  // Festive "already opened today" state — show the canonical RWS reading
-                  // as a real meaningful moment, not as an error.
+                ) : classic ? (
+                  // No personal reading: the classic RWS meaning in the page
+                  // language, as a real moment rather than an error.
                   <div className="w-full max-w-xl mx-auto space-y-4">
                     <div className="p-4 rounded-2xl bg-[rgba(196,169,122,0.08)] border border-[rgba(196,169,122,0.2)] text-center">
-                      <p className="text-sm text-[#7A6A58] italic">{t("rateLimit")}</p>
+                      <p className="text-sm text-[#7A6A58] italic">{t(`why_${classic}`)}</p>
+                      {classic === "network" && (
+                        <button type="button" onClick={handleReveal} className="btn-outline mt-4 justify-center">
+                          <Sparkles size={16} />
+                          {t("retry")}
+                        </button>
+                      )}
                     </div>
-                    <div className="p-6 rounded-2xl bg-[rgba(196,169,122,0.06)] border border-[rgba(196,169,122,0.15)]">
-                      <p className="text-[11px] text-[#C4A97A] tracking-widest uppercase mb-3">{t("meanLbl")}</p>
-                      <p className="text-[#5C4530] text-sm leading-relaxed italic" style={{ fontFamily: "var(--font-cormorant)" }}>
-                        {canonFacet.core}
-                      </p>
-                      <p className="text-[#5C4530] text-sm leading-relaxed mt-3">
-                        {canonFacet.psychology}
-                      </p>
-                    </div>
-                    <div className="p-6 rounded-2xl bg-[rgba(196,169,122,0.05)] border border-[rgba(196,169,122,0.12)]">
-                      <p className="text-[11px] text-[#C4A97A] tracking-widest uppercase mb-3">{t("adviceLbl")}</p>
-                      <p className="text-[#5C4530] text-sm leading-relaxed">{canonFacet.advice}</p>
-                    </div>
-                  </div>
-                ) : netError ? (
-                  <div className="flex flex-col items-center gap-4 text-center">
-                    <p className="text-[#7A6A58] text-sm">
-                      {isRu ? "Соединение прервалось. Попробуйте ещё раз ✨"
-                            : isEn ? "Connection interrupted. Please try again ✨"
-                            : "З'єднання перервалось. Спробуйте ще раз ✨"}
-                    </p>
-                    <button type="button" onClick={handleReveal} className="btn-primary justify-center">
-                      <Sparkles size={16} />
-                      {isRu ? "Повторить" : isEn ? "Try again" : "Спробувати ще раз"}
-                    </button>
+                    {classicText && (
+                      <>
+                        <div className="p-6 rounded-2xl bg-[rgba(196,169,122,0.06)] border border-[rgba(196,169,122,0.15)]">
+                          <p className="text-[11px] text-[#C4A97A] tracking-widest uppercase mb-3">{t("meanLbl")}</p>
+                          <p className="text-[#5C4530] leading-relaxed italic" style={{ fontFamily: "var(--font-cormorant)", fontSize: "1.15rem" }}>
+                            {classicText.core}
+                          </p>
+                          <p className="text-[#5C4530] text-sm leading-relaxed mt-3">
+                            {classicText.psychology}
+                          </p>
+                        </div>
+                        <div className="p-6 rounded-2xl bg-[rgba(196,169,122,0.05)] border border-[rgba(196,169,122,0.12)]">
+                          <p className="text-[11px] text-[#C4A97A] tracking-widest uppercase mb-3">{t("adviceLbl")}</p>
+                          <p className="text-[#5C4530] text-sm leading-relaxed">{classicText.advice}</p>
+                        </div>
+                      </>
+                    )}
                   </div>
                 ) : null}
 
                 {/* Share + clarify actions — only when we have content worth acting on */}
-                {(reading || (rateLimited && canonFacet)) && (
+                {(reading || (classic && classicText)) && (
                   <div className="w-full max-w-xl mx-auto flex flex-wrap items-center justify-center gap-3">
                     <button
                       type="button"
@@ -704,7 +721,7 @@ export default function DailyCardPage() {
                   </div>
                 )}
 
-                {reading && <p className="text-[#C4A97A] text-sm text-center tracking-wide">{t("tomorrow")}</p>}
+                {(reading || classicText) && <p className="text-[#C4A97A] text-sm text-center tracking-wide">{t("tomorrow")}</p>}
               </div>
             )}
 

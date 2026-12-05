@@ -17,6 +17,9 @@ export const translations = {
     'header.logo.name': 'Ellen Soul',
     'header.logo.subtitle': 'таро · психологія',
     'header.cta': 'Записатись',
+    'snow.name': 'Сніг',
+    'snow.hide': 'Вимкнути сніг',
+    'snow.show': 'Увімкнути сніг',
 
     // ── Home — Hero ──────────────────────────────────────────────────────────
     'home.hero.tags': 'ТАРО · ПСИХОЛОГІЯ · ВІДНОСИНИ',
@@ -278,6 +281,9 @@ export const translations = {
     'header.logo.name': 'Ellen Soul',
     'header.logo.subtitle': 'таро · психология',
     'header.cta': 'Записаться',
+    'snow.name': 'Снег',
+    'snow.hide': 'Выключить снег',
+    'snow.show': 'Включить снег',
 
     // ── Home — Hero ──────────────────────────────────────────────────────────
     'home.hero.tags': 'ТАРО · ПСИХОЛОГИЯ · ОТНОШЕНИЯ',
@@ -538,6 +544,9 @@ export const translations = {
     'header.logo.name': 'Ellen Soul',
     'header.logo.subtitle': 'tarot · psychology',
     'header.cta': 'Book a session',
+    'snow.name': 'Snow',
+    'snow.hide': 'Turn the snow off',
+    'snow.show': 'Turn the snow on',
 
     // ── Home — Hero ──────────────────────────────────────────────────────────
     'home.hero.tags': 'TAROT · PSYCHOLOGY · RELATIONSHIPS',

@@ -1,3 +1,6 @@
+import type { Language } from "@/lib/i18n/translations";
+import { visibleStudioTools } from "@/lib/data/studio-tools";
+import { getCachedPublicContent } from "@/lib/public-content";
 import HomePageClient from "./HomePageClient";
 
 // Hero photo is served as a static asset (4 pre-generated sizes in /public).
@@ -7,6 +10,10 @@ import HomePageClient from "./HomePageClient";
 // public/images/ellen-soul-hero-{280,310,560,620}.jpg via git.
 const HERO_PHOTO = "/images/ellen-soul-hero.jpg";
 
-export default function HomePage() {
-  return <HomePageClient photoUrl={HERO_PHOTO} />;
+export default async function HomePage({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang: raw } = await params;
+  const lang: Language = raw === "ru" || raw === "en" ? raw : "uk";
+  // The same cards as in Soul Studio: one list, one order, set in the admin.
+  const tools = visibleStudioTools(await getCachedPublicContent(), lang);
+  return <HomePageClient photoUrl={HERO_PHOTO} tools={tools} />;
 }

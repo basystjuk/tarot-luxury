@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { renderTemplate, resolvePrompt, getLanguageName, type PromptOverrides } from "@/lib/ai-prompts";
 import { loadPromptOverrides } from "@/lib/server-content";
+import { askAi } from "@/lib/ai/complete";
+import { plainText } from "@/lib/ai/format";
 import { isPreviewFromRequest } from "@/lib/preview";
 import { requireAiAuth, checkPerUserDailyRate } from "@/lib/auth/gate";
 import { readJsonBody } from "@/lib/request-limits";
 
 export const maxDuration = 30;
-
-const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 
 // Per-user, per-Kyiv-day quota (one synastry reading/day/user).
 
@@ -169,9 +169,6 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const apiKey = process.env.GROQ_API_KEY;
-  if (!apiKey) return NextResponse.json({ error: "not_configured" }, { status: 500 });
-
   const parsed = await readJsonBody<CompatibilityRequest>(req);
   if (parsed.deny) return parsed.deny;
 
@@ -190,26 +187,18 @@ export async function POST(req: NextRequest) {
       relDirective,
     };
 
-    const res = await fetch(GROQ_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
-        messages: [
-          { role: "system", content: renderTemplate(tpl.system, vars) },
-          { role: "user",   content: renderTemplate(tpl.user, vars) },
-        ],
-        max_tokens: 800,
-        temperature: 0.85,
-      }),
+    const answer = await askAi({
+      task: "compatibility-reading",
+      system: renderTemplate(tpl.system, vars),
+      user: renderTemplate(tpl.user, vars),
+      language: data.language,
+      names: [data.name1, data.name2],
+      maxTokens: 800,
+      temperature: 0.85,
+      parse: (text) => plainText(text) || null,
     });
-
-    const json = await res.json();
-    const text = json.choices?.[0]?.message?.content?.trim() ?? "";
-    return NextResponse.json({ analysis: text });
+    if (!answer.ok) return NextResponse.json({ error: answer.error }, { status: 503 });
+    return NextResponse.json({ analysis: answer.value });
   } catch {
     return NextResponse.json({ error: "analysis_failed" }, { status: 500 });
   }

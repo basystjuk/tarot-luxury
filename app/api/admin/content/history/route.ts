@@ -79,7 +79,7 @@ export async function POST(req: NextRequest) {
       if (text === null) return NextResponse.json({ error: "not_found" }, { status: 404 });
       const doc = parseContentDocument(text);
       const { version } = await saveContentDocument(store, baseVersion, doc, new Date(), { forceBackup: true });
-      revalidateTag(CONTENT_CACHE_TAG, "max");
+      revalidateTag(CONTENT_CACHE_TAG, { expire: 0 });
       return NextResponse.json({ ok: true, version });
     }
 

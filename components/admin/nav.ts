@@ -9,9 +9,9 @@ import {
   Images,
   LayoutDashboard,
   Newspaper,
-  PartyPopper,
   Phone,
   Settings,
+  Snowflake,
   Sparkles,
   Star,
   Tag,
@@ -53,8 +53,8 @@ export const NAV: NavGroup[] = [
   {
     label: "Інструменти",
     items: [
-      { href: "/admin/tools", label: "Доступ до інструментів", icon: ToggleRight },
-      { href: "/admin/banana-stats", label: "Статистика Banana Tarot", icon: BarChart3 },
+      { href: "/admin/tools", label: "Інструменти і порядок", icon: ToggleRight },
+      { href: "/admin/stats", label: "Статистика інструментів", icon: BarChart3 },
       { href: "/admin/prompts", label: "AI-промти", icon: Brain, section: "prompts" },
       { href: "/admin/videos", label: "Відео", icon: Clapperboard },
     ],
@@ -69,7 +69,7 @@ export const NAV: NavGroup[] = [
   {
     label: "Сайт",
     items: [
-      { href: "/admin/celebration", label: "Святкова анімація", icon: PartyPopper, section: "celebration" },
+      { href: "/admin/celebration", label: "Сніг і свята", icon: Snowflake, section: "celebration" },
       { href: "/admin/history", label: "Історія версій", icon: History },
       { href: "/admin/settings", label: "Налаштування і стан", icon: Settings },
     ],

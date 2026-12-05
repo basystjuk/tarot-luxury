@@ -13,6 +13,8 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { ChevronDown, Download, AlertTriangle } from "lucide-react";
 import { TAROT_CARDS, getCardName } from "@/lib/data/tarot-cards";
+import { canonReading } from "@/lib/data/tarot-canon";
+import { useCanon } from "@/hooks/useCanon";
 import { listHistory, type HistoryEntry, nearingCap } from "./_history";
 
 interface Props {
@@ -32,6 +34,7 @@ const T = {
     reversed: "перевернута",
     expand: "Розкрити",
     question: "Питання",
+    classic: "Класичне значення",
     of: "з",
   },
   ru: {
@@ -43,6 +46,7 @@ const T = {
     reversed: "перевёрнута",
     expand: "Раскрыть",
     question: "Вопрос",
+    classic: "Классическое значение",
     of: "из",
   },
   en: {
@@ -54,6 +58,7 @@ const T = {
     reversed: "reversed",
     expand: "Open",
     question: "Question",
+    classic: "Classic meaning",
     of: "of",
   },
 };
@@ -75,6 +80,7 @@ function fmtDay(day: string, lang: "uk" | "ru" | "en"): string {
 export function HistoryView({ language, refreshToken, onDownload }: Props) {
   const lang: "uk" | "ru" | "en" = language === "ru" ? "ru" : language === "en" ? "en" : "uk";
   const t = T[lang];
+  const canon = useCanon(language);
 
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
   const [cap, setCap] = useState({ count: 0, cap: 30 });
@@ -129,6 +135,9 @@ export function HistoryView({ language, refreshToken, onDownload }: Props) {
           const card = TAROT_CARDS[entry.cardIndex];
           if (!card) return null;
           const isOpen = openDay === entry.day;
+          // Days without a personal reading show the card's classic meaning.
+          const classic = entry.reading ? null : canon?.(card.nameEn, entry.reversed) ?? null;
+          const reading = entry.reading ?? (classic ? canonReading(classic) : null);
           return (
             <li key={entry.day} className="rounded-xl border border-[rgba(196,169,122,0.2)] bg-white/40 overflow-hidden">
               <button
@@ -165,22 +174,19 @@ export function HistoryView({ language, refreshToken, onDownload }: Props) {
 
               {isOpen && (
                 <div className="border-t border-[rgba(196,169,122,0.15)] p-4 space-y-3 bg-[rgba(196,169,122,0.04)]">
-                  {entry.reading ? (
+                  {reading && (
                     <>
-                      <p className="text-sm text-[#5C4530] leading-relaxed">{entry.reading.meaning}</p>
-                      {entry.reading.advice && (
-                        <p className="text-sm text-[#5C4530] leading-relaxed">{entry.reading.advice}</p>
+                      {classic && <p className="text-[10px] text-[#9A8A78] tracking-widest uppercase">{t.classic}</p>}
+                      <p className="text-sm text-[#5C4530] leading-relaxed">{reading.meaning}</p>
+                      {reading.advice && (
+                        <p className="text-sm text-[#5C4530] leading-relaxed">{reading.advice}</p>
                       )}
-                      {entry.reading.affirmation && (
+                      {reading.affirmation && (
                         <p className="text-sm italic text-[#B8883A] leading-relaxed" style={{ fontFamily: "var(--font-cormorant)" }}>
-                          &ldquo;{entry.reading.affirmation}&rdquo;
+                          &ldquo;{reading.affirmation}&rdquo;
                         </p>
                       )}
                     </>
-                  ) : (
-                    <p className="text-xs text-[#9A8A78] italic">
-                      {lang === "ru" ? "Послание не было получено этот день." : lang === "en" ? "No reading was generated that day." : "Послання не було отримано того дня."}
-                    </p>
                   )}
                   <button
                     type="button"

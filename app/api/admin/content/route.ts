@@ -86,8 +86,8 @@ export async function POST(req: NextRequest) {
 
   try {
     const { version } = await saveContentDocument(store, baseVersion, body as Record<string, unknown>);
-    // Statically rendered pages (FAQ/price markup) pick the change up on next visit.
-    revalidateTag(CONTENT_CACHE_TAG, "max");
+    // Server-rendered content (tool list, prices, FAQ markup) is fresh on the very next visit.
+    revalidateTag(CONTENT_CACHE_TAG, { expire: 0 });
     return NextResponse.json({ ok: true, version });
   } catch (err) {
     if (err instanceof ContentConflictError) {

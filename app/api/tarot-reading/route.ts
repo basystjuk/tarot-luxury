@@ -2,49 +2,57 @@ import { NextRequest, NextResponse } from "next/server";
 import { isPreviewFromRequest } from "@/lib/preview";
 import { renderTemplate, resolvePrompt, getLanguageName, type PromptOverrides } from "@/lib/ai-prompts";
 import { loadPromptOverrides } from "@/lib/server-content";
+import { askAi } from "@/lib/ai/complete";
+import { splitReading } from "@/lib/ai/format";
 import { getMeaning } from "@/lib/data/tarot-meanings";
+import { canonReading, loadCanon } from "@/lib/data/tarot-canon";
 import { clientIp, consumeDailyQuota } from "@/lib/rate-limit";
 import { cleanText, readJsonBody } from "@/lib/request-limits";
 
 export const maxDuration = 30;
 
-// Anonymous endpoint: 1 reading per IP per Kyiv calendar day, small bodies only.
+// Anonymous endpoint, small bodies only.
 const BODY_LIMIT_BYTES = 4 * 1024;
 
-export async function POST(req: NextRequest) {
-  // Preview mode (admin cookie) bypasses rate limit so the owner can keep
-  // iterating on prompts without burning the public daily quota.
-  if (!isPreviewFromRequest(req) && !(await consumeDailyQuota("tarot-reading", clientIp(req)))) {
-    return NextResponse.json(
-      { error: "rate_limit", message: "Ліміт 1 запит на добу вичерпано." },
-      { status: 429 }
-    );
-  }
+/**
+ * Personal readings a Kyiv day from one network address (owner, 2026-12-05).
+ * Not one: a home Wi-Fi or a mobile operator gives many people the same
+ * address, and the browser already keeps one card per device a day. The cap
+ * only stops a single address from spending everybody's AI quota.
+ */
+const READINGS_PER_ADDRESS = 20;
 
+/**
+ * Відповідь: { meaning, advice, affirmation, source }.
+ * source "ai" — особисте тлумачення; "canon" — AI не відповів, тож віддаємо
+ * канонічне значення карти тією ж мовою. Порожньої карти не буває.
+ */
+export async function POST(req: NextRequest) {
   const parsed = await readJsonBody(req, BODY_LIMIT_BYTES);
   if (parsed.deny) return parsed.deny;
-  const { language, arcanaType, reversed = false } = parsed.data;
+  const { arcanaType, reversed = false } = parsed.data;
+  const language = cleanText(parsed.data.language, 2);
   const cardName = cleanText(parsed.data.cardName, 80);
   const suitElement = cleanText(parsed.data.suitElement, 20);
   const userQuestion = cleanText(parsed.data.userQuestion, 240);
 
-  const apiKey = process.env.GROQ_API_KEY;
-  if (!apiKey) {
-    return NextResponse.json({ error: "not_configured" }, { status: 500 });
-  }
-
   // ── Pull canonical RWS meaning ─────────────────────────────────────────────
   // This is the authoritative anchor — AI contextualises it but cannot
-  // invent contradicting interpretations. Major upgrade vs. the previous
-  // "AI knows RWS" assumption.
+  // invent contradicting interpretations.
   const canon = getMeaning(cardName);
-  const orientation = reversed ? "reversed" : "upright";
-  const facet = canon?.[orientation] ?? null;
+  if (!canon) return NextResponse.json({ error: "unknown_card" }, { status: 400 });
 
-  const canonicalCore        = facet?.core ?? "";
-  const canonicalPsychology  = facet?.psychology ?? "";
-  const canonicalAdvice      = facet?.advice ?? "";
-  const canonicalKeywords    = facet?.keywords.join(", ") ?? "";
+  // Preview mode (admin cookie) bypasses rate limit so the owner can keep
+  // iterating on prompts without burning the public daily quota.
+  if (!isPreviewFromRequest(req) && !(await consumeDailyQuota("tarot-reading", clientIp(req), READINGS_PER_ADDRESS))) {
+    return NextResponse.json(
+      { error: "rate_limit", message: "Особисті тлумачення з цієї адреси на сьогодні закінчились." },
+      { status: 429 }
+    );
+  }
+
+  const orientation = reversed ? "reversed" : "upright";
+  const facet = canon[orientation];
 
   // Pre-render the arcana-context sentence in the response language. The
   // admin-editable template only sees the final string — it doesn't know
@@ -70,50 +78,28 @@ export async function POST(req: NextRequest) {
     cardName,
     orientation,
     arcanaContext,
-    canonicalCore,
-    canonicalPsychology,
-    canonicalAdvice,
-    canonicalKeywords,
+    canonicalCore: facet.core,
+    canonicalPsychology: facet.psychology,
+    canonicalAdvice: facet.advice,
+    canonicalKeywords: facet.keywords.join(", "),
     userQuestion,
   };
-  const SYSTEM_PROMPT = renderTemplate(tpl.system, vars);
-  const prompt = renderTemplate(tpl.user, vars);
 
-  try {
-    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          { role: "user", content: prompt },
-        ],
-        max_tokens: 700,
-        temperature: 0.85,
-      }),
-    });
-
-    if (!res.ok) {
-      const err = await res.text();
-      console.error("Groq error:", err);
-      return NextResponse.json({ error: "groq_error" }, { status: 500 });
-    }
-
-    const data = await res.json();
-    const text = data.choices?.[0]?.message?.content ?? "";
-
-    const parts = text.split(/\n\n+/).filter((s: string) => s.trim());
-    return NextResponse.json({
-      meaning:     parts[0] ?? text,
-      advice:      parts[1] ?? "",
-      affirmation: parts[2] ?? "",
-    });
-  } catch (e) {
-    console.error("tarot-reading error:", e);
-    return NextResponse.json({ error: "server_error" }, { status: 500 });
+  const answer = await askAi({
+    task: "tarot-reading",
+    system: renderTemplate(tpl.system, vars),
+    user: renderTemplate(tpl.user, vars),
+    language,
+    maxTokens: 700,
+    temperature: 0.85,
+    parse: splitReading,
+  });
+  if (answer.ok) {
+    const { main, advice, affirmation } = answer.value;
+    return NextResponse.json({ meaning: main, advice, affirmation, source: "ai" });
   }
+
+  const local = (await loadCanon(language))(cardName, Boolean(reversed));
+  if (!local) return NextResponse.json({ error: answer.error }, { status: 503 });
+  return NextResponse.json({ ...canonReading(local), source: "canon" });
 }

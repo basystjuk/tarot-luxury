@@ -25,7 +25,6 @@ import type { Card2Status, RegionKey, Rng, SizeArchetypeKey, Tilt } from "./type
 import { card2Copy, cardCopy, fill, formatCm, getBananaTexts, splitEmoji } from "./texts";
 import { BANANA_PHOTOS, frameWidthCm, photoMeta, photoSizeCm } from "./photos";
 import { detectRegion, regionFromCountry, regionFromTimeZone } from "./geo";
-import { TEST_DEVICES, excludedDevices, parsePeriod, shapeStats, statsQueries } from "../analytics/banana-stats";
 import {
   BACKUP_CHARSET,
   BACKUP_MAX_CHARS,
@@ -466,26 +465,6 @@ console.log("");
   const was = { fate2: 0.17, fateAny: 0.44, heart: 0.56 };
   console.log(`     «доля» на 2-й спробі: ${pct(now.fate2)} (та сама карта ${pct(now.same2)}); звичайне тасування давало ~${pct(was.fate2)}`);
   console.log(`     «доля» за 3 спроби: було ${pct(was.fateAny)} → тепер ${pct(now.fateAny)}; вибір серцем: було ${pct(was.heart)} → тепер ${pct(now.heart)}`);
-}
-
-// 10в. Статистика для адмінки (PostHog) — розбір відповідей і безпечні запити
-{
-  ok("статистика: період лише 7/30/90, інакше 30", parsePeriod("7") === 7 && parsePeriod("90") === 90 && parsePeriod("1; DROP") === 30 && parsePeriod(null) === 30);
-  const q = statsQueries(30, excludedDevices("abc-12345678, bad'id"));
-  const all = q.events + q.perDevice + q.daily + q.breakdown;
-  ok("статистика: кожен запит — лише живий сайт ellen-soul.com", (all.match(/properties\.\$host IN \('ellen-soul\.com', 'www\.ellen-soul\.com'\)/g) ?? []).length >= 10);
-  ok("статистика: тестові пристрої виключено, сміття з env відкинуто", all.includes("'abc-12345678'") && all.includes(`'${TEST_DEVICES[0]}'`) && !all.includes("bad'id"));
-  ok("статистика: у запитах немає ідентифікаторів пристроїв назовні", !/SELECT\s+distinct_id/i.test(q.events + q.daily + q.breakdown) && /GROUP BY guys/.test(q.perDevice));
-  const st = shapeStats(30, {
-    events: [["tool_viewed", 40, 30], ["banana_drawn", 25, 9], ["banana_save", 4, 3]],
-    perDevice: [[1, 5, 8], [2, 2, 6], [4, 1, 6], [12, 1, 20]],
-    daily: [["2026-12-01", 13, 25, 9, 4]],
-    breakdown: [["lang", "uk", 10], ["lang", "ru", 3], ["region", "UA", 12], ["card2", "cut", 1], ["nope", "x", 5]],
-  }, new Date("2026-12-01T12:00:00Z"));
-  ok("статистика: відкрили / зробили розклад", st.views.devices === 30 && st.devices.total === 9 && st.events.banana_drawn.n === 25);
-  ok("статистика: обранці з пристрою — сума, середнє, максимум", st.devices.guys === 5 + 4 + 4 + 12 && st.devices.maxGuys === 12 && st.devices.avgGuys === 2.8 && st.devices.draws === 40);
-  ok("статистика: кошики 1 / 2 / 3–4 / 11+", st.devices.buckets.find((b) => b.label === "1")!.devices === 5 && st.devices.buckets.find((b) => b.label === "3–4")!.devices === 1 && st.devices.buckets.find((b) => b.label === "11+")!.devices === 1);
-  ok("статистика: розбивки й невідомі види відкинуто", st.breakdown.lang.uk === 10 && st.breakdown.region.UA === 12 && !("nope" in st.breakdown));
 }
 
 // 11. Вік обранця

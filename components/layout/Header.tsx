@@ -8,8 +8,10 @@ import { Menu, X, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from '@/hooks/useLanguage';
 import { useModal } from '@/contexts/ModalContext';
+import SnowSwitch from '@/components/snow/SnowSwitch';
+import type { SnowAmount } from '@/lib/snow';
 
-export default function Header() {
+export default function Header({ snow }: { snow: SnowAmount | null }) {
   const { t, language, setLanguage } = useLanguage();
   const { openBooking } = useModal();
   const pathname = usePathname();
@@ -122,7 +124,7 @@ export default function Header() {
           </Link>
 
           {/* Desktop Nav */}
-          <nav className="hidden lg:flex items-center gap-7">
+          <nav className="hidden lg:flex items-center gap-5 xl:gap-7">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
@@ -158,6 +160,10 @@ export default function Header() {
                 </React.Fragment>
               ))}
             </div>
+            <SnowSwitch
+              scheduled={snow}
+              className="hidden lg:inline-flex -mx-2 p-2 text-[#B8883A] hover:text-[#1C1512] aria-[pressed=false]:text-[#7A6A58]"
+            />
             {/* Account link — visible if Supabase is configured (env var
                 set in production). At build time the var is inlined so the
                 rendering decision happens client-side per the runtime value. */}
@@ -194,9 +200,9 @@ export default function Header() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className="fixed inset-0 z-[60] bg-[#1C1512]"
+            className="fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-[#1C1512]"
           >
-            <div className="flex flex-col h-full px-8 py-10">
+            <div className="flex flex-col min-h-full px-8 py-10">
               {/* Close */}
               <div className="flex justify-between items-center mb-16">
                 <span
@@ -252,6 +258,12 @@ export default function Header() {
                       {i < arr.length - 1 && <span className="text-white/30">|</span>}
                     </React.Fragment>
                   ))}
+                  <SnowSwitch
+                    scheduled={snow}
+                    menu
+                    onSwitch={() => setMenuOpen(false)}
+                    className="ml-auto inline-flex min-h-11 gap-2 pl-4 text-[#C9A96E] hover:text-white/80 aria-[pressed=false]:text-white/50"
+                  />
                 </div>
               </nav>
 
