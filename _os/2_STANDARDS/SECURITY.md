@@ -17,6 +17,7 @@
 - Ліміти публічних форм і AI — спільні, через `lib/rate-limit.ts`.
 - Видалення акаунта (`/api/account/delete`) — лише з того ж origin (`isSameOrigin`, `lib/request-limits.ts`) і з явною відповіддю в тілі; незрозумілий запит нічого не видаляє.
 - Заблокований акаунт (`profiles.blocked_at`, 0009) входить, бачить причину й може видалити профіль; усі записи через API (профіль, налаштування, Telegram, журнал, імпорт) відповідають 403 (`lib/account/blocked.ts`), крон йому не шле. Колонки блокування змінює лише сервер.
+- Блокування й видалення з адмінки (`/api/admin/users/[id]/block`, `DELETE /api/admin/users/[id]`) — лише з сесією адміна (cookie `SameSite=Strict`, `path=/api/admin`) або `CRON_SECRET`; на прев'ю-деплоях відхиляються (`previewWriteBlocked`), бо база спільна з продом. Кожна дія — після вікна підтвердження з точним текстом наслідків.
 - Webhook TG — перевірка `TELEGRAM_WEBHOOK_SECRET`-заголовка (наявний патерн, не послаблювати).
 - Crons — Bearer `CRON_SECRET`.
 
