@@ -187,6 +187,12 @@ const TODAY = "2026-12-04";
 
   ok("page names", pageLabel("/") === "Головна" && pageLabel("/studio/daily-card") === "Карта дня" && pageLabel("/dreams/snake") === "Сонник: «snake»" && pageLabel("/new-page") === "/new-page");
   ok("source names", sourceLabel("www.google.com.ua") === "Google" && sourceLabel("t.me") === "Telegram" && sourceLabel("l.instagram.com") === "Instagram" && sourceLabel("$direct").startsWith("Напряму") && sourceLabel("ellen-soul.com").startsWith("Зі сторінок") && sourceLabel("example.org") === "example.org");
+  const apps: [string, string][] = [
+    ["org.telegram.messenger", "Telegram"], ["com.google.android.googlequicksearchbox", "Google"], ["com.google.android.youtube", "YouTube"],
+    ["com.google.android.gm", "Gmail"], ["com.instagram.android", "Instagram"], ["com.instagram.barcelona", "Threads"],
+    ["com.facebook.katana", "Facebook"], ["com.zhiliaoapp.musically", "TikTok"], ["com.viber.voip", "Viber"],
+  ];
+  ok("android apps are named", apps.every(([d, l]) => sourceLabel(d) === l), apps.filter(([d, l]) => sourceLabel(d) !== l).map(([d]) => `${d} → ${sourceLabel(d)}`).join(", "));
 
   const r3: StatsRange = { from: "2026-12-02", to: "2026-12-04" };
   const site = shapeSiteStats(

@@ -42,7 +42,21 @@ export function pageLabel(path: string): string {
 // ── Джерела ──
 
 /** Домени, які варто зводити в одне джерело: google.com.ua і google.de — це Google. */
+/**
+ * Застосунки на Android передають не сайт, а назву пакета (бачили на проді 2026-12-05:
+ * `org.telegram.messenger`, `com.google.android.googlequicksearchbox`). Порядок важливий:
+ * YouTube і Gmail — теж пакети Google, Threads — пакет Instagram.
+ */
 const SOURCE_GROUPS: [RegExp, string][] = [
+  [/^com\.google\.android\.youtube/, "YouTube"],
+  [/^com\.google\.android\.gm$/, "Gmail"],
+  [/^com\.instagram\.barcelona$/, "Threads"],
+  [/^com\.instagram\./, "Instagram"],
+  [/^(org\.telegram\.|org\.thunderdog\.challegram|nekox\.messenger)/, "Telegram"],
+  [/^com\.facebook\./, "Facebook"],
+  [/^(com\.zhiliaoapp\.musically|com\.ss\.android\.ugc\.)/, "TikTok"],
+  [/^com\.viber\./, "Viber"],
+  [/^com\.whatsapp/, "WhatsApp"],
   [/(^|\.)google\./, "Google"],
   [/(^|\.)bing\.com$/, "Bing"],
   [/(^|\.)yandex\./, "Яндекс"],
