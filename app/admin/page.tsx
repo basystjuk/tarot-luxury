@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, BarChart3, ChartLine, CircleHelp, History, Images, Tag, ToggleRight } from "lucide-react";
 import { adminFetch } from "@/components/admin/admin-fetch";
 import { AiDownNotice, aiIsDown, useAiStatus } from "@/components/admin/ai-status";
+import { AudienceCard } from "@/components/admin/audience";
 import { useAdminContent } from "@/components/admin/content-context";
 import { formatAgo, plural } from "@/components/admin/format";
 import { SECTION_HREF } from "@/components/admin/nav";
@@ -183,15 +184,7 @@ export default function DashboardPage() {
           )}
         </Card>
 
-        <Card title="Аудиторія">
-          <p className="text-sm text-[var(--muted)]">
-            Користувачі й підписники Telegram з’являться тут після налаштування персональних акаунтів адмінів.
-            Використання інструментів — у «Статистиці інструментів».
-          </p>
-          <Link href="/admin/users" className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm text-[var(--gold-600)] hover:underline">
-            Перейти до користувачів <ArrowRight size={14} aria-hidden />
-          </Link>
-        </Card>
+        <AudienceCard />
       </div>
     </>
   );

@@ -10,6 +10,7 @@ import {
 import {
   birthDateOf, birthTimeUnknown, chartBirthTimeOf, firstNameOf, fullNameOf, knownBirthTimeOf, sunSignOf, telegramUsernameOf,
 } from "../account/profile-fields";
+import { BLOCK_REASON_MAX, blockNoticeHtml, blockNoticePlain, cleanBlockReason } from "../account/block-notice";
 import { isCuspDate } from "../astro/sun-sign";
 import { ALL_TOOL_IDS, type ToolId } from "../tools-config";
 
@@ -75,6 +76,17 @@ eq("cusp, born 12:00 in London: Aries",
   sunSignOf({ birth_date: "2000-03-20", birth_time: "12:00", birth_tz: "Europe/London" }), 0);
 eq("cusp, time unknown: noon decides (Aries)",
   sunSignOf({ birth_date: "2000-03-20", birth_time: "03:00", birth_tz: "Europe/London", birth_time_unknown: true }), 0);
+
+// ── Blocking: the reason the admin types ──────────────────────────────────
+eq("reason: trimmed, inner line breaks kept", cleanBlockReason("  Спам  \r\n\r\n\r\nу коментарях \n"), "Спам\n\nу коментарях");
+eq("reason: empty → null", cleanBlockReason("   \n "), null);
+eq("reason: not text → null", cleanBlockReason(42), null);
+eq("reason: at the limit passes", cleanBlockReason("а".repeat(BLOCK_REASON_MAX))?.length, BLOCK_REASON_MAX);
+eq("reason: over the limit → null", cleanBlockReason("а".repeat(BLOCK_REASON_MAX + 1)), null);
+eq("notice: the admin's preview carries the reason", blockNoticePlain("Спам").includes("Причина: Спам"), true);
+eq("notice: markup in the reason is escaped for Telegram",
+  blockNoticeHtml('<a href="x">тут</a> & ще').includes('&lt;a href="x"&gt;тут&lt;/a&gt; &amp; ще'), true);
+eq("notice: no raw tag from the reason survives", /<a /.test(blockNoticeHtml('<a href="x">тут</a>')), false);
 
 if (process.exitCode) console.log("\naccount sanity: FAILED");
 else console.log("\naccount sanity: all ok");

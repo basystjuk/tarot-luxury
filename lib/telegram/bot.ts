@@ -127,11 +127,6 @@ export function botDeeplink(token: string): string | null {
   return `https://t.me/${username}?start=${encodeURIComponent(token)}`;
 }
 
-// ── Markdown escape helpers ────────────────────────────────────────────────
-// Reserved for templates we might add later; HTML mode is enough for now.
-export function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-}
+// ── HTML escape ────────────────────────────────────────────────────────────
+// Lives in ./html so browser code can use it without this file.
+export { escapeHtml } from "./html";

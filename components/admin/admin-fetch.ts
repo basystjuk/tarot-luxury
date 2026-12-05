@@ -26,6 +26,10 @@ const HUMAN: Record<string, string> = {
   not_configured: "Сервіс не налаштовано",
   db_error: "Помилка бази даних",
   preview_read_only: "Це прев'ю-деплой: зміни вимкнено, бо сховище спільне з живим сайтом",
+  migration_missing: "Спершу застосуйте міграцію 0009 у Supabase (SQL Editor): без неї блокування нема куди записати",
+  bad_reason: "Напишіть причину блокування (до 500 символів)",
+  not_found: "Не знайдено — можливо, вже видалено. Оновіть сторінку",
+  delete_failed: "Supabase не видалив акаунт — спробуйте ще раз",
 };
 
 /** Readable message from a failed response ("409: …"). */
