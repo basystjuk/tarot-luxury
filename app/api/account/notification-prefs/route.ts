@@ -4,29 +4,15 @@
  * Read or update the current user's Telegram notification preferences.
  * Row is auto-created by trigger when profile is born — we just upsert
  * on POST as a safety net for old profiles that pre-date Phase Д.
+ * A blocked account cannot change them (migration 0009).
  */
 
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
+import { NOTIF_PREF_KEYS, type NotifPrefKey } from "@/lib/notifications/prefs";
+import { blockedResponse } from "@/lib/account/blocked";
 
-type Prefs = {
-  daily_card?: boolean;
-  weekly_card?: boolean;
-  eclipse_alerts?: boolean;
-  lunar_return?: boolean;
-  moon_phase_peaks?: boolean;
-  ellen_news?: boolean;
-  solar_return?: boolean;
-  mercury_retrograde?: boolean;
-  daily_horoscope?: boolean;
-  push_enabled?: boolean;
-};
-
-const KEYS = new Set<keyof Prefs>([
-  "daily_card", "weekly_card", "eclipse_alerts", "lunar_return",
-  "moon_phase_peaks", "ellen_news",
-  "solar_return", "mercury_retrograde", "daily_horoscope", "push_enabled",
-]);
+const KEYS = new Set<string>(NOTIF_PREF_KEYS);
 
 export async function GET() {
   const supa = await getSupabaseServer();
@@ -53,10 +39,13 @@ export async function POST(req: NextRequest) {
   try { body = await req.json(); } catch { return NextResponse.json({ error: "bad_json" }, { status: 400 }); }
   if (!body || typeof body !== "object") return NextResponse.json({ error: "bad_body" }, { status: 400 });
 
-  const patch: Prefs = {};
+  const blocked = await blockedResponse(supa, user.id);
+  if (blocked) return blocked;
+
+  const patch: Partial<Record<NotifPrefKey, boolean>> = {};
   for (const [k, v] of Object.entries(body)) {
-    if (KEYS.has(k as keyof Prefs) && typeof v === "boolean") {
-      (patch as Record<string, boolean>)[k] = v;
+    if (KEYS.has(k) && typeof v === "boolean") {
+      patch[k as NotifPrefKey] = v;
     }
   }
 

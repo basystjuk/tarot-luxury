@@ -30,3 +30,20 @@ export function isSupabaseConfigured(): boolean {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
   );
 }
+
+/**
+ * Is there a session in this browser? Reads what the browser keeps (cookies),
+ * no request, so signed-out visitors cost the account APIs nothing and the
+ * console shows no 401s. Never a security check: the server checks the
+ * session on every account API.
+ */
+export async function hasBrowserSession(): Promise<boolean> {
+  const supa = getSupabaseBrowser();
+  if (!supa) return false;
+  try {
+    const { data } = await supa.auth.getSession();
+    return Boolean(data.session);
+  } catch {
+    return false;
+  }
+}

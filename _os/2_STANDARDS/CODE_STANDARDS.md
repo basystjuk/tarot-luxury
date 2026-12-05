@@ -8,7 +8,7 @@
 - Стиль — як у сусідніх файлах (нейминг, структура, щільність коментарів).
 
 ## Структура (факт — дотримуватись)
-`app/[lang]/…` сторінки · `app/api/…` роути · `components/` UI · `lib/<домен>/` логіка (telegram, push, astro, numerology, i18n, supabase, analytics…) · `hooks/` · `contexts/` · `types/`. Нова логіка → у відповідний `lib/<домен>`, не в компонент.
+`app/[lang]/…` сторінки · `app/api/…` роути · `components/` UI · `lib/<домен>/` логіка (telegram, account, notifications, astro, numerology, i18n, supabase, analytics…) · `hooks/` · `contexts/` · `types/`. Нова логіка → у відповідний `lib/<домен>`, не в компонент.
 
 ## I18n (залізне)
 - Кожен UI-текст → `lib/i18n/translations.ts` у **3 мовах одразу** (uk/ru/en). Хардкод рядка в компоненті = блокер рев'ю.

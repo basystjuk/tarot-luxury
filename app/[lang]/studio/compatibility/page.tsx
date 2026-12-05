@@ -9,6 +9,8 @@ import { Heart, Sparkles } from "lucide-react";
 import AnimatedSection from "@/components/ui/AnimatedSection";
 import GoldDivider from "@/components/ui/GoldDivider";
 import { useLanguage } from "@/hooks/useLanguage";
+import { useProfile } from "@/hooks/useProfile";
+import { birthDateOf, knownBirthTimeOf } from "@/lib/account/profile-fields";
 import { track } from "@/lib/analytics/posthog";
 import { SIGNS_UA, SIGNS_EN, SIGN_GLYPHS, dateToJD, calcPlanetDeg } from "@/lib/astro/calculations";
 import { computeSynastry, type SynastryResult, type PlanetName, type AspectKind } from "@/lib/astro/synastry";
@@ -410,6 +412,28 @@ export default function CompatibilityPage() {
   const [p1, setP1] = useState<PersonForm>({ name:"", day:"", month:"", year:"", hour:"", minute:"" });
   const [p2, setP2] = useState<PersonForm>({ name:"", day:"", month:"", year:"", hour:"", minute:"" });
   const [useExactTime, setUseExactTime] = useState(false);
+
+  // The first person is the visitor: what the account holds goes in once, and
+  // only into empty fields (owner, 2026-12-05). The full name, not the short
+  // one: the destiny and soul numbers are counted from it. A known birth time
+  // waits behind the «exact time» switch, which stays as the visitor left it.
+  const { profile } = useProfile();
+  const [autofilled, setAutofilled] = useState(false);
+  if (!autofilled && profile) {
+    // Set while rendering (React's pattern for state that follows a prop): no
+    // effect, no extra pass.
+    setAutofilled(true);
+    const date = birthDateOf(profile);
+    const time = knownBirthTimeOf(profile);
+    const fullName = (profile.full_name ?? "").trim();
+    setP1(p => ({
+      ...p,
+      name: p.name || fullName,
+      ...(date && !p.day && !p.month && !p.year
+        ? { day: String(date.d), month: String(date.m), year: String(date.y) } : {}),
+      ...(time && !p.hour && !p.minute ? { hour: time.slice(0, 2), minute: time.slice(3, 5) } : {}),
+    }));
+  }
   const tzHours = -new Date().getTimezoneOffset() / 60;
   const [result, setResult] = useState<CompatResult | null>(null);
   const [analysis, setAnalysis] = useState<string | null>(null);

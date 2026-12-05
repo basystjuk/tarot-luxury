@@ -11,9 +11,14 @@
  * The fetch is cached in module-level state for the lifetime of the page;
  * mounting the hook a second time returns the cached value immediately
  * while still kicking a background refresh.
+ *
+ * A visitor without a session costs no request: the browser's own session
+ * is asked first (no network), so tool pages no longer log a 401 for every
+ * signed-out visitor.
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { hasBrowserSession } from "@/lib/supabase/client";
 
 export interface Profile {
   id: string;
@@ -36,6 +41,12 @@ export interface Profile {
   telegram_username: string | null;
   telegram_chat_id: number | null;
   subscribed_to_channel: boolean;
+  /** «Точний час не знаю»: birth_time then holds 12:00. Absent before migration 0009. */
+  birth_time_unknown?: boolean | null;
+  /** Set when the admin blocked the account (migration 0009). */
+  blocked_at?: string | null;
+  /** The reason the admin typed. */
+  blocked_reason?: string | null;
 }
 
 let cachedProfile: Profile | null | undefined; // undefined = never fetched
@@ -50,6 +61,11 @@ export function useProfile(): {
 
   const fetchProfile = useCallback(async () => {
     try {
+      if (!(await hasBrowserSession())) {
+        cachedProfile = null;
+        setProfile(null);
+        return;
+      }
       const res = await fetch("/api/account/profile", { cache: "no-store" });
       if (res.status === 401 || res.status === 503) {
         cachedProfile = null;

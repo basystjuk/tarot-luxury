@@ -51,7 +51,6 @@ export async function GET(req: NextRequest) {
         // Key only; whether the models answer: /api/admin/ai-status.
         ai: availableModels().length > 0,
         youtube: has("YOUTUBE_API_KEY", "YOUTUBE_CHANNEL_ID"),
-        web_push: has("VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"),
         posthog: has("NEXT_PUBLIC_POSTHOG_KEY"),
       },
     },

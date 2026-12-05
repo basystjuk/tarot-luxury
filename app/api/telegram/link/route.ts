@@ -14,6 +14,7 @@
 
 import { NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
+import { blockedResponse } from "@/lib/account/blocked";
 import { botDeeplink, isTelegramConfigured } from "@/lib/telegram/bot";
 
 function genToken(): string {
@@ -32,6 +33,8 @@ export async function POST() {
 
   const { data: { user } } = await supa.auth.getUser();
   if (!user) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
+  const blocked = await blockedResponse(supa, user.id);
+  if (blocked) return blocked;
 
   const token = genToken();
   const { error } = await supa

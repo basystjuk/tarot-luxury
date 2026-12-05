@@ -27,6 +27,7 @@ import AnimatedSection from "@/components/ui/AnimatedSection";
 import GoldDivider from "@/components/ui/GoldDivider";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useProfile } from "@/hooks/useProfile";
+import { birthPlaceOf, birthTimeUnknown, firstNameOf, knownBirthTimeOf } from "@/lib/account/profile-fields";
 import { useZodiacMode } from "@/hooks/useZodiacMode";
 import { applyZodiac } from "@/lib/astro/natal-snapshot";
 import { localBirthOffsetHours } from "@/lib/astro/timezone";
@@ -84,6 +85,7 @@ const T = {
     sub: "Розрахуйте положення планет на момент вашого народження. Повна карта з домами Плацідус та психологічним AI-портретом.",
     section_input: "Введіть дані народження",
     cabinet_filled: "Дані підтягнуті з кабінету",
+    time_unknown_short: "час невідомий",
     edit: "Редагувати",
     name: "Як до тебе звертатись",
     name_ph: "Олена",
@@ -120,6 +122,7 @@ const T = {
     sub: "Рассчитайте положение планет на момент вашего рождения. Полная карта с домами Плацидус и психологическим AI-портретом.",
     section_input: "Введите данные рождения",
     cabinet_filled: "Данные подтянуты из кабинета",
+    time_unknown_short: "время неизвестно",
     edit: "Редактировать",
     name: "Как к тебе обращаться",
     name_ph: "Елена",
@@ -156,6 +159,7 @@ const T = {
     sub: "Calculate the positions of the planets at the moment of your birth. A complete chart with Placidus houses and a psychological AI portrait.",
     section_input: "Enter birth data",
     cabinet_filled: "Loaded from your account",
+    time_unknown_short: "time unknown",
     edit: "Edit",
     name: "How should we address you",
     name_ph: "Olena",
@@ -279,16 +283,22 @@ export default function NatalChartPage() {
   const [editMode, setEditMode] = useState(false);
 
   // ── Cabinet auto-fill ───────────────────────────────────────────────────
+  // Whatever the account holds goes in, even without the birth time (owner,
+  // 2026-12-05); its «точний час не знаю» ticks «I don't know» here as well.
   useEffect(() => {
     if (hydrated || !profile) return;
-    if (profile.birth_date && profile.birth_time && profile.birth_place
-        && profile.birth_lat != null && profile.birth_lon != null && profile.birth_tz) {
-      setName(profile.display_name ?? profile.full_name?.split(/\s+/)[0] ?? "");
-      setBirthDate(profile.birth_date);
-      setBirthTime(profile.birth_time.slice(0, 5));
-      setPlaceQuery(profile.birth_place);
-      setPicked({ label: profile.birth_place, lat: profile.birth_lat, lon: profile.birth_lon, rawType: "saved" });
-      setTz(profile.birth_tz);
+    const first = firstNameOf(profile);
+    if (first) setName(v => v || first);
+    const date = profile.birth_date;
+    if (date) setBirthDate(v => v || date);
+    const time = knownBirthTimeOf(profile);
+    if (time) setBirthTime(time);
+    if (birthTimeUnknown(profile)) setTimeKnown(false);
+    const place = birthPlaceOf(profile);
+    if (place) {
+      setPlaceQuery(place.label);
+      setPicked({ label: place.label, lat: place.lat, lon: place.lon, rawType: "saved" });
+      if (place.tz) setTz(place.tz);
     }
     setHydrated(true);
   }, [profile, hydrated]);
@@ -424,8 +434,9 @@ export default function NatalChartPage() {
 
   // ── Derived display values ──────────────────────────────────────────────
   const canCompute = Boolean(birthDate && (timeKnown ? birthTime : true) && picked && tz);
-  const cabinetComplete = Boolean(profile?.birth_date && profile?.birth_time && profile?.birth_place
-                                  && profile?.birth_lat != null && profile?.birth_lon != null && profile?.birth_tz);
+  const cabinetTime = knownBirthTimeOf(profile);
+  const cabinetComplete = Boolean(profile?.birth_date && (cabinetTime || birthTimeUnknown(profile))
+                                  && birthPlaceOf(profile) && profile?.birth_tz);
 
   const aspects = useMemo(() => chart ? detectNatalAspects(chart.planets) : [], [chart]);
 
@@ -464,7 +475,7 @@ export default function NatalChartPage() {
                     <div className="flex-1">
                       <p className="text-sm font-medium text-[#3F6A35]">{t.cabinet_filled}</p>
                       <p className="text-xs text-[#5C4530] mt-1.5">
-                        {profile?.birth_date} · {profile?.birth_time?.slice(0, 5)} · {profile?.birth_place}
+                        {profile?.birth_date} · {cabinetTime ?? t.time_unknown_short} · {profile?.birth_place}
                       </p>
                       <button type="button" onClick={() => setEditMode(true)}
                               className="underline text-[#B8883A] hover:text-[#7A6A58] text-xs mt-1.5">

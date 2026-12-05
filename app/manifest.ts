@@ -1,8 +1,9 @@
 /**
  * PWA manifest (Phase M12).
  *
- * Lets users install Ellen Soul as an app and — more importantly —
- * enables web-push notifications on iOS (16.4+) and all desktop browsers.
+ * Lets users install Ellen Soul as an app. (It also enabled browser
+ * notifications until they were removed on 2026-12-05; Telegram is the only
+ * notification channel now.)
  *
  * Icons: the brand mark (gold Cormorant "E" in a gold ring on cream-50),
  * same artwork as app/icon.svg and app/favicon.ico.

@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react';
 import { Send, CheckCircle } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage';
+import { useProfile } from '@/hooks/useProfile';
+import { fullNameOf, telegramUsernameOf } from '@/lib/account/profile-fields';
 import { DEFAULT_CONTACTS } from '@/lib/content-defaults';
 
 type ContactMethod = 'telegram' | 'whatsapp' | 'instagram';
@@ -120,6 +122,18 @@ export default function BookingFormContent({ defaultTopic, onSuccess }: Props) {
   const [tgPhone, setTgPhone]       = useState('+');
   const [waPhone, setWaPhone]       = useState('+');
   const [igHandle, setIgHandle]     = useState('@');
+
+  // What the account knows goes in once, and only into empty fields (owner,
+  // 2026-12-05): the full name and the Telegram linked in the cabinet.
+  const { profile } = useProfile();
+  const [autofilled, setAutofilled] = useState(false);
+  if (!autofilled && profile) {
+    setAutofilled(true); // set while rendering: React's pattern for state that follows a prop
+    const name = fullNameOf(profile);
+    const tg = telegramUsernameOf(profile).replace(/[^a-zA-Z0-9._\-]/g, '');
+    if (name) setForm(f => (f.name ? f : { ...f, name }));
+    if (tg) setTgUsername(u => (u === '@' ? `@${tg}` : u));
+  }
 
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading]     = useState(false);

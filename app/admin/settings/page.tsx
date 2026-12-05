@@ -22,7 +22,6 @@ const INTEGRATIONS: Record<string, { name: string; affects: string }> = {
   cron_secret: { name: "Ключ щоденних задач", affects: "Ранкові сповіщення, синхронізація відео" },
   ai: { name: "Ключ AI", affects: "Усі AI-тлумачення в інструментах. Чи відповідають моделі, видно в картці «AI-тлумачення»" },
   youtube: { name: "YouTube", affects: "Список відео в «Щоденнику таролога»" },
-  web_push: { name: "Web Push", affects: "Сповіщення в браузері" },
   posthog: { name: "Аналітика (PostHog)", affects: "Статистика відвідувань і використання інструментів" },
 };
 

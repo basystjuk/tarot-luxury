@@ -86,6 +86,34 @@ export async function isChannelMember(userChatId: number | string): Promise<bool
 }
 
 /** Sanity-check the token. Returns the bot username if OK. */
+/**
+ * Takes a person out of the channel at their own request (deleting the
+ * account, owner 2026-12-05). Telegram has no "remove" for channel members:
+ * the bot bans and at once lifts the ban, which leaves them out of the channel
+ * and free to come back. Needs TELEGRAM_CHANNEL_ID and the bot as a channel
+ * admin allowed to ban; otherwise "unavailable", and the person leaves by
+ * hand. Lifting the ban is retried: a ban left in place would keep them out.
+ */
+export async function removeFromChannel(
+  userChatId: number | string,
+): Promise<"removed" | "not_member" | "unavailable"> {
+  const channelId = process.env.TELEGRAM_CHANNEL_ID;
+  if (!channelId) return "unavailable";
+  const member = await isChannelMember(userChatId);
+  if (member === null) return "unavailable";
+  if (!member) return "not_member";
+  const banned = await tgFetch<boolean>("banChatMember", { chat_id: channelId, user_id: userChatId });
+  if (!banned) return "unavailable";
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (await tgFetch<boolean>("unbanChatMember", { chat_id: channelId, user_id: userChatId, only_if_banned: true })) {
+      return "removed";
+    }
+  }
+  // No id in the log (PII rule): the channel's list of removed users shows who.
+  console.error("telegram: removed from the channel, but the ban could not be lifted — lift it in the channel's «Removed users»");
+  return "removed";
+}
+
 export async function getMe(): Promise<string | null> {
   type Me = { username?: string };
   const result = await tgFetch<Me>("getMe", {});

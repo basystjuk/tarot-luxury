@@ -10,6 +10,12 @@
  *   2. lunar_return    — user's natal Moon return within next 36h
  *   3. weekly_card     — Mondays only; gentle reminder the weekly card refreshed
  *   4. moon_phase_peaks — exact New / Full Moon within next 36h
+ *   (plus solar_return, mercury_retrograde and daily_horoscope, below)
+ *
+ * Telegram is the only channel: browser notifications were removed on the
+ * owner's word (2026-12-05). A kind is sent only while the Studio tool it
+ * links to is on in the admin (lib/notifications/prefs.ts), and never to a
+ * blocked account.
  *
  * Deduplication: every send writes to notification_log with a unique
  * (user_id, kind, key) key, where key encodes the event date (e.g.
@@ -23,7 +29,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { sendMessage, isTelegramConfigured, escapeHtml } from "@/lib/telegram/bot";
-import { sendPushToUser, isPushConfigured, type PushPayload } from "@/lib/push/send";
 import {
   dateToJD, calcPlanetDeg, findNextLunarReturn, jdToDate,
   findEclipseWithin, type Eclipse,
@@ -35,6 +40,9 @@ import { computeNatalMoonLon } from "@/app/[lang]/studio/moon-phase/_natal";
 import { ianaToOffsetHours } from "@/lib/astro/timezone";
 import { isStale } from "@/lib/astro/version";
 import { STUDIO_ZONE } from "@/lib/time/day";
+import { getCachedPublicContent } from "@/lib/public-content";
+import { isToolEnabled, type ToolId } from "@/lib/tools-config";
+import { prefIsLive, prefsFromRow, type NotifPrefKey } from "@/lib/notifications/prefs";
 
 export const maxDuration = 60; // up to a minute — many small Telegram calls
 
@@ -313,28 +321,19 @@ type ProfileRow = {
   /** Optional: absent until migration 0007 is applied. EPHEMERIS_VERSION that
    *  produced natal_moon_lon; lower than the current constant means stale. */
   natal_formula_version?: number | null;
+  /** Optional: absent until migration 0009 is applied. Set = blocked by the admin. */
+  blocked_at?: string | null;
 };
-type PrefsRow = {
-  user_id: string;
-  daily_card: boolean;
-  weekly_card: boolean;
-  eclipse_alerts: boolean;
-  lunar_return: boolean;
-  moon_phase_peaks: boolean;
-  ellen_news: boolean;
-  daily_horoscope?: boolean;
-  solar_return?: boolean;
-  mercury_retrograde?: boolean;
-  push_enabled?: boolean;
-};
+type PrefsRow = { user_id: string } & Partial<Record<string, unknown>>;
 
 const PROFILE_COLS_PRE_0006 =
   "id, telegram_chat_id, natal_moon_lon, display_name, full_name, birth_date, birth_time, birth_lat, birth_lon, birth_tz";
 const PROFILE_COLS_PRE_0007 = `${PROFILE_COLS_PRE_0006}, tz`;
-const PROFILE_COLS = `${PROFILE_COLS_PRE_0007}, natal_formula_version`;
+const PROFILE_COLS_PRE_0009 = `${PROFILE_COLS_PRE_0007}, natal_formula_version`;
+const PROFILE_COLS = `${PROFILE_COLS_PRE_0009}, blocked_at`;
 
 /**
- * Select profiles, surviving a deploy that lands before migration 0006 or 0007.
+ * Select profiles, surviving a deploy that lands before migration 0006, 0007 or 0009.
  *
  * Selecting a column Postgres doesn't have fails the whole query, which here
  * would mean zero profiles and every notification silently stopping — the
@@ -348,7 +347,11 @@ async function selectProfiles(
 ): Promise<ProfileRow[]> {
   const full = await run(PROFILE_COLS);
   if (!full.error) return (full.data as ProfileRow[] | null) ?? [];
-  console.warn("profiles: natal_formula_version missing (migration 0007 not applied?) — falling back", full.error);
+  console.warn("profiles: blocked_at missing (migration 0009 not applied?) — falling back", full.error);
+
+  const pre0009 = await run(PROFILE_COLS_PRE_0009);
+  if (!pre0009.error) return (pre0009.data as ProfileRow[] | null) ?? [];
+  console.warn("profiles: natal_formula_version missing (migration 0007 not applied?) — falling back", pre0009.error);
 
   const pre0007 = await run(PROFILE_COLS_PRE_0007);
   if (!pre0007.error) return (pre0007.data as ProfileRow[] | null) ?? [];
@@ -378,83 +381,6 @@ function natalMoonLonOf(profile: ProfileRow): number | null {
     return computeNatalMoonLon(profile.birth_date, profile.birth_time.slice(0, 5), profile.birth_tz);
   } catch {
     return profile.natal_moon_lon;
-  }
-}
-
-// ── Web Push helpers ──────────────────────────────────────────────────────
-// Telegram messages use Telegram-flavoured HTML; the OS notification needs
-// a flat plain-text body. We re-derive the short form here per kind.
-
-function pushFor(kind: "eclipse" | "lunar_return" | "weekly_card" | "moon_phase_peak" | "solar_return" | "mercury_retrograde" | "daily_horoscope", opts: {
-  eclipse?: EclipseAlert;
-  lunarReturnDate?: Date;
-  phase?: { type: "new" | "full"; date: Date };
-  moonSignIdx?: number;
-  station?: { kind: "retrograde" | "direct"; date: Date };
-  name?: string | null;
-  theme?: string;
-  quality?: string;
-  topWindow?: string | null;
-}, tz: string): PushPayload {
-  switch (kind) {
-    case "eclipse": {
-      const { eclipse, hoursAhead } = opts.eclipse!;
-      return {
-        title: `${eclipse.type === "solar" ? "🌒" : "🌕"} ${eclipseHeadline(eclipse)}`,
-        body:  `Через ${hoursAhead} год — ${fmtDateTime(eclipse.date, tz)}. День не для нових починань.`,
-        url:   "/uk/studio/moon-phase",
-        tag:   `eclipse-${eclipse.date.toISOString().slice(0,10)}`,
-      };
-    }
-    case "lunar_return":
-      return {
-        title: "🌑 Місячне повернення",
-        body:  `Твій 27-денний цикл починається ${fmtDateTime(opts.lunarReturnDate!, tz)}.`,
-        url:   "/uk/studio/moon-phase",
-        tag:   `lunar-${opts.lunarReturnDate!.toISOString().slice(0,10)}`,
-      };
-    case "weekly_card":
-      return {
-        title: "🃏 Карта тижня готова",
-        body:  "Понеділок — час витягти карту тижня.",
-        url:   "/uk/studio/daily-card",
-        tag:   "weekly-card",
-      };
-    case "moon_phase_peak": {
-      const p = opts.phase!;
-      const sign = `${SIGN_GLYPHS[opts.moonSignIdx!]} ${SIGNS_UA[opts.moonSignIdx!]}`;
-      return {
-        title: p.type === "new" ? "🌑 Новий Місяць" : "🌕 Повний Місяць",
-        body:  `${fmtDateTime(p.date, tz)} — у знаку ${sign}.`,
-        url:   "/uk/studio/moon-phase",
-        tag:   `phase-${p.type}-${p.date.toISOString().slice(0,10)}`,
-      };
-    }
-    case "solar_return":
-      return {
-        title: "☀️ Твоє Соляне повернення",
-        body:  `${opts.name ? opts.name + ", з" : "З"} Днем народження! Починається твій новий особистий рік.`,
-        url:   "/uk/studio/natal-chart",
-        tag:   "solar-return",
-      };
-    case "mercury_retrograde": {
-      const s = opts.station!;
-      return {
-        title: s.kind === "retrograde" ? "☿℞ Меркурій ретроградний" : "☿ Меркурій прямий",
-        body:  s.kind === "retrograde"
-          ? `З ${fmtDateTime(s.date, tz)} — час передумати й переробити, а не запускати нове.`
-          : `З ${fmtDateTime(s.date, tz)} — туман розсіюється, можна рушати застрягле.`,
-        url:   "/uk/studio/horoscope",
-        tag:   `mercury-${s.kind}-${s.date.toISOString().slice(0,10)}`,
-      };
-    }
-    case "daily_horoscope":
-      return {
-        title: "⚡ Турбулентний день",
-        body:  (opts.theme ?? "") + (opts.topWindow ? ` · 🍀 ${opts.topWindow}` : ""),
-        url:   "/uk/studio/horoscope",
-        tag:   "daily-horoscope",
-      };
   }
 }
 
@@ -526,39 +452,26 @@ export async function GET(req: NextRequest) {
   if (!isAuthorised(req)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
-  const telegramOn = isTelegramConfigured();
-  const pushOn     = isPushConfigured();
-  if (!telegramOn && !pushOn) {
-    return NextResponse.json({ skipped: "no_channels_configured" });
+  if (!isTelegramConfigured()) {
+    return NextResponse.json({ skipped: "telegram_not_configured" });
   }
   const admin = getSupabaseAdmin();
   if (!admin) return NextResponse.json({ error: "no_supabase_admin" }, { status: 500 });
 
-  // Users with any reachable channel — either Telegram or at least one
-  // browser push subscription. We over-fetch and filter per-user below.
-  const tgProfiles = await selectProfiles(cols => admin
+  // The tools that are on, as the site shows them. When the storage does not
+  // answer, the last copy the pages used stays in use.
+  const content = await getCachedPublicContent();
+  const toolOn = (id: ToolId) => isToolEnabled(id, content.tools_enabled);
+  const live = (key: NotifPrefKey) => prefIsLive(key, toolOn);
+
+  // People linked to the bot. A blocked account gets nothing.
+  const linked = await selectProfiles(cols => admin
     .from("profiles")
     .select(cols)
     .not("telegram_chat_id", "is", null));
-  const { data: pushedUsers } = await admin
-    .from("push_subscriptions")
-    .select("user_id");
-  const pushUserIds = new Set((pushedUsers as { user_id: string }[] | null)?.map(p => p.user_id) ?? []);
-
-  // Merge: TG profiles + any user with push but without TG.
-  const tgList = tgProfiles;
-  const tgIds = new Set(tgList.map(p => p.id));
-  const pushOnlyIds = [...pushUserIds].filter(id => !tgIds.has(id));
-  let profiles: ProfileRow[] = tgList;
-  if (pushOnlyIds.length > 0) {
-    const extra = await selectProfiles(cols => admin
-      .from("profiles")
-      .select(cols)
-      .in("id", pushOnlyIds));
-    profiles = [...tgList, ...extra];
-  }
+  const profiles = linked.filter(p => !p.blocked_at);
   if (profiles.length === 0) {
-    return NextResponse.json({ ok: true, sent: 0, eligible: 0 });
+    return NextResponse.json({ ok: true, sent_telegram: 0, eligible: 0, blocked: linked.length });
   }
 
   const userIds = profiles.map(p => p.id);
@@ -582,38 +495,30 @@ export async function GET(req: NextRequest) {
   const mercuryStation = findPlanetStation(2, nowJd, 36); // idx 2 = Mercury
 
   let sentCount = 0;
-  let pushCount = 0;
 
   /**
-   * Per-kind dispatch: try Telegram (if linked + token configured),
-   * fall back / fan-out to web push (if subscribed + push configured).
-   * The notification_log is keyed by (user_id, kind, key) — one row
-   * across both channels — so we don't double-ping someone tomorrow.
-   * The `tag` on the push payload prevents duplicate-channel rendering
-   * within a single browser. */
+   * Sends one kind of message to one person, once: the notification_log is
+   * keyed by (user_id, kind, key), so tomorrow's run does not ping again. */
   async function dispatch(
-    userId: string, chatId: number | null, pushAllowed: boolean,
+    userId: string, chatId: number | null,
     kind: string, key: string,
-    tg: () => string, push: () => PushPayload,
+    tg: () => string,
     payloadMeta: unknown,
   ): Promise<void> {
+    if (!chatId) return;
     if (await alreadySent(admin, userId, kind, key)) return;
-    let anyOk = false;
-    if (telegramOn && chatId) {
-      const ok = await sendMessage(chatId, tg());
-      if (ok) { sentCount++; anyOk = true; }
+    if (await sendMessage(chatId, tg())) {
+      sentCount++;
+      await logSent(admin, userId, kind, key, payloadMeta);
     }
-    if (pushOn && pushAllowed) {
-      const delivered = await sendPushToUser(userId, push());
-      if (delivered > 0) { pushCount += delivered; anyOk = true; }
-    }
-    if (anyOk) await logSent(admin, userId, kind, key, payloadMeta);
   }
 
   for (const profile of profiles) {
-    const prefs = prefsMap.get(profile.id);
-    if (!prefs) continue;
-    const pushAllowed = prefs.push_enabled !== false;
+    const row = prefsMap.get(profile.id);
+    if (!row) continue;
+    // Each setting counts only while its tool is on (lib/notifications/prefs.ts).
+    const prefs = prefsFromRow(row);
+    const wants = (key: NotifPrefKey) => prefs[key] && live(key);
     const chatId = profile.telegram_chat_id ?? null;
     // Everything below renders in the user's own zone; "today" and the
     // day's slot grid are theirs too, not Kyiv's.
@@ -623,43 +528,40 @@ export async function GET(req: NextRequest) {
 
     try {
       // ── Eclipse alert ─────────────────────────────────────────────────
-      if (eclipseAlert && prefs.eclipse_alerts) {
+      if (eclipseAlert && wants("eclipse_alerts")) {
         const { eclipse } = eclipseAlert;
         // Keyed on the eclipse's own date, which is fixed — so the runs on
         // either side of it dedupe against each other instead of resending.
         const key = `eclipse:${eclipse.date.toISOString().slice(0, 10)}`;
-        await dispatch(profile.id, chatId, pushAllowed, "eclipse", key,
+        await dispatch(profile.id, chatId, "eclipse", key,
           () => eclipseMessage(eclipseAlert, tz),
-          () => pushFor("eclipse", { eclipse: eclipseAlert }, tz),
           { type: eclipse.type, kind: eclipse.kind });
       }
 
       // ── Lunar Return ─────────────────────────────────────────────────
-      const lunarReturnMoon = prefs.lunar_return ? natalMoonLonOf(profile) : null;
+      const lunarReturnMoon = wants("lunar_return") ? natalMoonLonOf(profile) : null;
       if (lunarReturnMoon != null) {
         const returnJd = findNextLunarReturn(lunarReturnMoon, nowJd);
         const hoursAhead = (returnJd - nowJd) * 24;
         if (hoursAhead >= 0 && hoursAhead <= 36) {
           const when = jdToDate(returnJd);
           const key = `lunar_return:${when.toISOString().slice(0, 10)}`;
-          await dispatch(profile.id, chatId, pushAllowed, "lunar_return", key,
+          await dispatch(profile.id, chatId, "lunar_return", key,
             () => lunarReturnMessage(when, tz),
-            () => pushFor("lunar_return", { lunarReturnDate: when }, tz),
             { when: when.toISOString() });
         }
       }
 
       // ── Weekly card (Mondays) ────────────────────────────────────────
-      if (isMonday && prefs.weekly_card) {
+      if (isMonday && wants("weekly_card")) {
         const key = `weekly:${now.toISOString().slice(0, 10)}`;
-        await dispatch(profile.id, chatId, pushAllowed, "weekly_card", key,
+        await dispatch(profile.id, chatId, "weekly_card", key,
           () => weeklyCardMessage(),
-          () => pushFor("weekly_card", {}, tz),
           {});
       }
 
       // ── New / Full Moon peaks ────────────────────────────────────────
-      if (phasePeak && prefs.moon_phase_peaks) {
+      if (phasePeak && wants("moon_phase_peaks")) {
         const moonLonAt = calcPlanetDeg(1, dateToJD(
           phasePeak.date.getUTCFullYear(), phasePeak.date.getUTCMonth() + 1,
           phasePeak.date.getUTCDate(), phasePeak.date.getUTCHours(),
@@ -667,28 +569,25 @@ export async function GET(req: NextRequest) {
         ));
         const signIdx = Math.floor(((moonLonAt % 360) + 360) % 360 / 30);
         const key = `phase_${phasePeak.type}:${phasePeak.date.toISOString().slice(0, 10)}`;
-        await dispatch(profile.id, chatId, pushAllowed, "moon_phase_peak", key,
+        await dispatch(profile.id, chatId, "moon_phase_peak", key,
           () => phasePeakMessage(phasePeak, signIdx, tz),
-          () => pushFor("moon_phase_peak", { phase: phasePeak, moonSignIdx: signIdx }, tz),
           { type: phasePeak.type, signIdx });
       }
 
       // ── Solar Return (birthday) ──────────────────────────────────────
-      if (prefs.solar_return !== false && isBirthdayIn(profile.birth_date, now, tz)) {
+      if (wants("solar_return") && isBirthdayIn(profile.birth_date, now, tz)) {
         const year = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric" }).format(now);
         const key = `solar:${year}`;
-        await dispatch(profile.id, chatId, pushAllowed, "solar_return", key,
+        await dispatch(profile.id, chatId, "solar_return", key,
           () => solarReturnMessage(profile.display_name),
-          () => pushFor("solar_return", { name: profile.display_name }, tz),
           { year });
       }
 
       // ── Mercury retrograde / direct station ──────────────────────────
-      if (mercuryStation && prefs.mercury_retrograde !== false) {
+      if (mercuryStation && wants("mercury_retrograde")) {
         const key = `mercury_${mercuryStation.kind}:${mercuryStation.date.toISOString().slice(0, 10)}`;
-        await dispatch(profile.id, chatId, pushAllowed, "mercury_retrograde", key,
+        await dispatch(profile.id, chatId, "mercury_retrograde", key,
           () => mercuryRetroMessage(mercuryStation, tz),
-          () => pushFor("mercury_retrograde", { station: mercuryStation }, tz),
           { kind: mercuryStation.kind });
       }
 
@@ -707,15 +606,14 @@ export async function GET(req: NextRequest) {
       // trust than a warned-about heavy day that passes quietly.
       //
       // Flowing days still render on the website — we just stop pinging.
-      if (prefs.daily_horoscope !== false) {
+      if (wants("daily_horoscope")) {
         const reading = readingForProfile(profile, now, tzOffset);
         if (reading && reading.quality === "turbulent") {
           const top = reading.windowsOfLuck[0];
           const topWindow = top ? `${formatHM(top.startMinutes)}–${formatHM(top.endMinutes)}` : null;
           const key = `horoscope:${reading.isoDate}`;
-          await dispatch(profile.id, chatId, pushAllowed, "daily_horoscope", key,
+          await dispatch(profile.id, chatId, "daily_horoscope", key,
             () => dailyHoroscopeMessage(reading.theme, topWindow),
-            () => pushFor("daily_horoscope", { theme: reading.theme, topWindow }, tz),
             { quality: reading.quality });
         }
       }
@@ -728,8 +626,8 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     ok: true,
     eligible: profiles.length,
+    blocked: linked.length - profiles.length,
     sent_telegram: sentCount,
-    sent_push: pushCount,
     eclipse_today: !!eclipseAlert,
     phase_peak_today: !!phasePeak,
     // No is_monday here any more — weekday is evaluated per user's zone.

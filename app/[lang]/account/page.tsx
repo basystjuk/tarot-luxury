@@ -8,6 +8,8 @@
 
 import { redirect } from "next/navigation";
 import { getSupabaseServer } from "@/lib/supabase/server";
+import { getCachedPublicContent } from "@/lib/public-content";
+import { isToolEnabled, toolsOrder } from "@/lib/tools-config";
 import { CabinetClient } from "./_cabinet";
 
 export default async function AccountPage({
@@ -38,5 +40,10 @@ export default async function AccountPage({
     .eq("id", user.id)
     .maybeSingle();
 
-  return <CabinetClient initialProfile={profile ?? null} email={user.email ?? ""} lang={lang} />;
+  // The tools that are on, in the admin's order: the widget and the
+  // notification settings show only theirs.
+  const content = await getCachedPublicContent();
+  const enabledTools = toolsOrder(content.tools_order).filter((id) => isToolEnabled(id, content.tools_enabled));
+
+  return <CabinetClient initialProfile={profile ?? null} email={user.email ?? ""} lang={lang} enabledTools={enabledTools} />;
 }

@@ -14,7 +14,9 @@
 - Адмінка/адмін-API — guard із `lib/admin-auth.ts` на кожному роуті. Вхід лише через сервер (`/api/admin/login`), сесія = підписаний httpOnly-cookie на 12 год, пароль від 16 символів.
 - Колонки `profiles`, які визначає сервер (`telegram_chat_id`, `email`, статус підписки), клієнт змінювати не може (міграція 0008).
 - `/api/banana-keep` (Banana Tarot) — лише повертає браузеру його ж копію в cookie (httpOnly, SameSite=Strict, Path=/api/banana-keep, 400 днів); нічого не зберігає й не логує, запис лише з того ж origin, розмір ≤ 3800 символів. Rate-limit не потрібен: немає ні БД, ні AI, ні розсилок.
-- Ліміти публічних форм і AI — спільні, через `lib/rate-limit.ts`; push — лише на дозволені адреси (`lib/push/endpoint.ts`).
+- Ліміти публічних форм і AI — спільні, через `lib/rate-limit.ts`.
+- Видалення акаунта (`/api/account/delete`) — лише з того ж origin (`isSameOrigin`, `lib/request-limits.ts`) і з явною відповіддю в тілі; незрозумілий запит нічого не видаляє.
+- Заблокований акаунт (`profiles.blocked_at`, 0009) входить, бачить причину й може видалити профіль; усі записи через API (профіль, налаштування, Telegram, журнал, імпорт) відповідають 403 (`lib/account/blocked.ts`), крон йому не шле. Колонки блокування змінює лише сервер.
 - Webhook TG — перевірка `TELEGRAM_WEBHOOK_SECRET`-заголовка (наявний патерн, не послаблювати).
 - Crons — Bearer `CRON_SECRET`.
 

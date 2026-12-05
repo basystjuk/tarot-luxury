@@ -37,6 +37,7 @@ import { WeeklyCard } from "./_weekly-card";
 import {
   getKyivDay, getEntry, saveEntry, validReading, type HistoryEntry, type HistoryReading,
 } from "./_history";
+import { saveToAccount, syncAccountJournal } from "./_account-journal";
 import { shareElementAsPng } from "@/lib/share/png-share";
 import { track } from "@/lib/analytics/posthog";
 
@@ -97,23 +98,37 @@ export default function DailyCardPage() {
   const resultRef = useRef<HTMLDivElement>(null);
 
   // ── Mount: restore today's entry if any ──────────────────────────────────
+  const restoreEntry = useCallback((entry: HistoryEntry) => {
+    chosenCardRef.current = TAROT_CARDS[entry.cardIndex];
+    setReversed(entry.reversed);
+    setQuestion(entry.question ?? "");
+    if (entry.reading) setReading(entry.reading);
+    else setClassic("opened");
+    setFlipped(true);
+    setStep("result");
+  }, []);
+
   useEffect(() => {
     const day = getKyivDay();
     const entry = getEntry(day);
-    if (entry) {
-      chosenCardRef.current = TAROT_CARDS[entry.cardIndex];
-      setReversed(entry.reversed);
-      setQuestion(entry.question ?? "");
-      if (entry.reading) setReading(entry.reading);
-      else setClassic("opened");
-      setFlipped(true);
-      setStep("result");
-    }
+    if (entry) restoreEntry(entry);
     // Clarify quota — restore from per-day key
     try {
       setClarifyUsed(window.localStorage.getItem(clarifyKey(day)) === "1");
     } catch { /* */ }
-  }, []);
+
+    // Signed in: the journal of the account, from every device. Today's card
+    // drawn on another device shows here as well, unless a draw has begun.
+    let alive = true;
+    syncAccountJournal().then((list) => {
+      if (!alive || !list) return;
+      setHistoryRefresh(n => n + 1);
+      if (chosenCardRef.current) return;
+      const today = list.find(e => e.day === getKyivDay());
+      if (today) restoreEntry(today);
+    });
+    return () => { alive = false; };
+  }, [restoreEntry]);
 
   // ── i18n helper ──────────────────────────────────────────────────────────
   function t(key: string): string {
@@ -212,10 +227,14 @@ export default function DailyCardPage() {
     // page or losing the connection must not deal another one. The journal on
     // the page refreshes only after the flip, so it does not give the card away.
     const trimmedQ = question.trim();
-    const remember = (text: HistoryReading | null) => saveEntry({
-      day, cardIndex: card.index, reversed: cardReversed,
-      question: trimmedQ || undefined, reading: text, drawnAt: new Date().toISOString(),
-    });
+    const remember = (text: HistoryReading | null) => {
+      const entry: HistoryEntry = {
+        day, cardIndex: card.index, reversed: cardReversed,
+        question: trimmedQ || undefined, reading: text, drawnAt: new Date().toISOString(),
+      };
+      saveEntry(entry);
+      void saveToAccount(entry);
+    };
     remember(null);
 
     const arcanaType = card.suit === "major" ? "major" : "minor";

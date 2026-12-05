@@ -15,7 +15,7 @@ import { ChevronDown, Download, AlertTriangle } from "lucide-react";
 import { TAROT_CARDS, getCardName } from "@/lib/data/tarot-cards";
 import { canonReading } from "@/lib/data/tarot-canon";
 import { useCanon } from "@/hooks/useCanon";
-import { listHistory, type HistoryEntry, nearingCap } from "./_history";
+import { listHistory, type HistoryEntry, nearingCap, isAccountJournal } from "./_history";
 
 interface Props {
   language: string;
@@ -28,6 +28,8 @@ const T = {
   uk: {
     title: "Журнал карт",
     sub: "Останні 30 днів. Старіші — пропадають з браузера. Збережи важливі як зображення, щоб залишити з тобою.",
+    sub_account: "Усі твої карти зберігаються в акаунті й видні на кожному пристрої, де ти входиш.",
+    in_account: "в акаунті",
     empty: "Поки що журнал порожній. Витягни першу карту дня — і вона зʼявиться тут.",
     nearCap: "Скоро журнал почне видаляти старіші записи. Збережи важливі тобі дні.",
     download: "Зберегти PNG",
@@ -40,6 +42,8 @@ const T = {
   ru: {
     title: "Журнал карт",
     sub: "Последние 30 дней. Старые — исчезают из браузера. Сохрани важные как изображение, чтобы оставить с собой.",
+    sub_account: "Все твои карты хранятся в аккаунте и видны на каждом устройстве, где ты входишь.",
+    in_account: "в аккаунте",
     empty: "Пока журнал пуст. Вытяни первую карту дня — и она появится здесь.",
     nearCap: "Скоро журнал начнёт удалять старые записи. Сохрани важные тебе дни.",
     download: "Скачать PNG",
@@ -52,6 +56,8 @@ const T = {
   en: {
     title: "Card journal",
     sub: "The last 30 days. Older ones disappear from your browser. Save the meaningful ones as images so they stay with you.",
+    sub_account: "All your cards are kept in your account and show on every device you sign in on.",
+    in_account: "in your account",
     empty: "The journal is empty for now. Pull your first card of the day — it will appear here.",
     nearCap: "The journal will soon start removing older entries. Save the days that matter to you.",
     download: "Save PNG",
@@ -84,11 +90,13 @@ export function HistoryView({ language, refreshToken, onDownload }: Props) {
 
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
   const [cap, setCap] = useState({ count: 0, cap: 30 });
+  const [account, setAccount] = useState(false);
   const [openDay, setOpenDay] = useState<string | null>(null);
 
   useEffect(() => {
     setEntries(listHistory());
     setCap(nearingCap());
+    setAccount(isAccountJournal());
   }, [refreshToken]);
 
   if (entries.length === 0) {
@@ -106,14 +114,14 @@ export function HistoryView({ language, refreshToken, onDownload }: Props) {
     );
   }
 
-  const nearWarn = cap.count >= Math.floor(cap.cap * 0.8); // 80% threshold
+  const nearWarn = !account && cap.count >= Math.floor(cap.cap * 0.8); // 80% threshold
 
   return (
     <div className="card-luxury">
       <div className="flex items-start justify-between gap-3 mb-4 flex-wrap">
         <div>
           <p className="text-[10px] text-[#C4A97A] tracking-widest uppercase">
-            {cap.count} / {cap.cap}
+            {account ? `${cap.count} · ${t.in_account}` : `${cap.count} / ${cap.cap}`}
           </p>
           <h3 className="text-xl text-[#1C1512]" style={{ fontFamily: "var(--font-cormorant)", fontWeight: 500 }}>
             {t.title}
@@ -121,7 +129,7 @@ export function HistoryView({ language, refreshToken, onDownload }: Props) {
         </div>
       </div>
 
-      <p className="text-xs text-[#7A6A58] mb-4 leading-relaxed">{t.sub}</p>
+      <p className="text-xs text-[#7A6A58] mb-4 leading-relaxed">{account ? t.sub_account : t.sub}</p>
 
       {nearWarn && (
         <div className="flex items-start gap-2 p-3 mb-4 rounded-xl bg-[rgba(184,136,58,0.08)] border border-[rgba(184,136,58,0.3)]">

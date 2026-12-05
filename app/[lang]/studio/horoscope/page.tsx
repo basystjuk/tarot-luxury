@@ -26,6 +26,7 @@ import AnimatedSection from "@/components/ui/AnimatedSection";
 import GoldDivider from "@/components/ui/GoldDivider";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useProfile } from "@/hooks/useProfile";
+import { birthTimeUnknown, chartBirthTimeOf, firstNameOf } from "@/lib/account/profile-fields";
 import { useZodiacMode } from "@/hooks/useZodiacMode";
 import { signOf } from "@/lib/astro/natal-snapshot";
 import { computeNatalSnapshot } from "@/lib/astro/natal-snapshot";
@@ -222,7 +223,7 @@ export default function HoroscopePage() {
     const tzOffset = -now.getTimezoneOffset() / 60;
     const natalSnapshot = profile ? computeNatalSnapshot({
       birth_date: profile.birth_date ?? "",
-      birth_time: profile.birth_time ?? "",
+      birth_time: chartBirthTimeOf(profile) ?? "",
       birth_lat:  profile.birth_lat ?? 0,
       birth_lon:  profile.birth_lon ?? 0,
       birth_tz:   profile.birth_tz ?? "",
@@ -240,13 +241,13 @@ export default function HoroscopePage() {
         mars:    natalSnapshot.mars,
         jupiter: natalSnapshot.jupiter,
         saturn:  natalSnapshot.saturn,
-        asc:     natalSnapshot.asc,
-        mc:      natalSnapshot.mc,
+        // Without the birth time the Ascendant and MC are unknown: left out.
+        ...(birthTimeUnknown(profile) ? {} : { asc: natalSnapshot.asc, mc: natalSnapshot.mc }),
       } : undefined,
       numerology: profile?.birth_date ? {
         personalDay: personalDayFor(profile.birth_date, now, tzOffset) ?? undefined,
       } : undefined,
-      firstName: profile?.display_name ?? profile?.full_name?.split(/\s+/)[0] ?? undefined,
+      firstName: firstNameOf(profile) || undefined,
     });
   }, [profile, lang]);
 
@@ -283,7 +284,7 @@ export default function HoroscopePage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           language: lang,
-          name: profile?.display_name ?? profile?.full_name?.split(/\s+/)[0] ?? "",
+          name: firstNameOf(profile),
           quality: reading.quality,
           theme: reading.theme,
           topSignals,

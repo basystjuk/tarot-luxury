@@ -24,6 +24,8 @@ import Image from "next/image";
 import AnimatedSection from "@/components/ui/AnimatedSection";
 import GoldDivider from "@/components/ui/GoldDivider";
 import { useLanguage } from "@/hooks/useLanguage";
+import { useProfile } from "@/hooks/useProfile";
+import { firstNameOf } from "@/lib/account/profile-fields";
 import { INSTAGRAM_HANDLE, InstagramIcon, SOCIAL_LINKS, TelegramIcon, TikTokIcon, YouTubeIcon } from "@/components/ui/SocialIcons";
 import { TAROT_CARDS, getCardName } from "@/lib/data/tarot-cards";
 import { track } from "@/lib/analytics/posthog";
@@ -292,6 +294,16 @@ export default function BananaTarot({ geoCountry }: { geoCountry: string | null 
   const [guyName, setGuyName] = useState("");
   const [guyAge, setGuyAge] = useState("");
   const [error, setError] = useState<FieldError>("");
+
+  // «Твоє імʼя» from the account (owner, 2026-12-05): once, and only into an
+  // empty field. «Для подруги» clears it, and it stays clear.
+  const { profile } = useProfile();
+  const [nameFilled, setNameFilled] = useState(false);
+  if (!nameFilled && profile) {
+    setNameFilled(true); // set while rendering: React's pattern for state that follows a prop
+    const first = firstNameOf(profile).slice(0, 40);
+    if (first) setGirlName(v => v || first);
+  }
   const [view, setView] = useState<View | null>(null);
   const [flipped, setFlipped] = useState(false);
   const [card2State, setCard2State] = useState<Card2State>("ask");
