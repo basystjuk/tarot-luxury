@@ -168,16 +168,17 @@ const TTL_MS = 5 * 60_000;
 const CACHE_MAX = 100;
 
 /** Відвідування за період (кеш 5 хв на інстанс — ліміти PostHog API). */
-export async function loadSiteStats(range: StatsRange, page: string | null, fresh = false): Promise<SiteStats> {
+export async function loadSiteStats(range: StatsRange, page: string | null, fresh = false, fromAdmin: string[] = []): Promise<SiteStats> {
   const cfg = statsConfig();
   if (!cfg) throw new Error("not_configured");
   const safe = parsePage(page);
-  const key = `${range.from}|${range.to}|${safe ?? ""}`;
+  const devices = excludedDevices(undefined, fromAdmin);
+  const key = `${range.from}|${range.to}|${safe ?? ""}|${devices.join(",")}`;
   const hit = cache.get(key);
   if (!fresh && hit && Date.now() - hit.at < TTL_MS) return hit.data;
 
   // PostHog виконує не більше трьох запитів проєкту одночасно, тому йдемо парами.
-  const q = siteQueries(range, safe);
+  const q = siteQueries(range, safe, new Date(), devices);
   const [totals, returning] = await Promise.all([hogql(cfg, q.totals), hogql(cfg, q.returning)]);
   const [series, pages] = await Promise.all([hogql(cfg, q.series), hogql(cfg, q.pages)]);
   const [sources, breakdown] = await Promise.all([hogql(cfg, q.sources), hogql(cfg, q.breakdown)]);

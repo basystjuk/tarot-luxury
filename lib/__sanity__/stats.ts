@@ -11,6 +11,8 @@ import { TEST_DEVICES, excludedDevices, shapeStats, statsQueries } from "../anal
 import { TOOL_STATS, type Measure } from "../analytics/tool-stats-specs";
 import { pageLabel, parsePage, sourceLabel } from "../analytics/site-pages";
 import { shapeSiteStats, siteQueries } from "../analytics/site-stats";
+import { browserLabel, excludedIds, parseExcluded } from "../analytics/stats-exclusions";
+import { readFileSync as readText } from "fs";
 import { ALL_TOOL_IDS } from "../tools-config";
 
 function ok(label: string, cond: boolean, detail = "") {
@@ -217,4 +219,29 @@ const TODAY = "2026-12-04";
   ok("languages, devices, countries", section("Мова сайту").rows[0].label === "Українська" && section("Пристрої").rows[0].label === "Телефон" && section("Країни").rows[0].label === "Україна" && section("Країни").rows[1].label === "Невідомо");
   const empty = shapeSiteStats(r3, "/faq", { totals: [], returning: [], series: [], pages: [], sources: [], breakdown: [] }, now);
   ok("empty visits are all zeros", empty.page === "/faq" && empty.tiles.every((t) => t.value === 0 && !/NaN|undefined|Infinity/.test(t.hint)) && empty.series.rows.length === 3 && empty.pages.length === 0);
+}
+
+// 8. Browsers left out by the owner
+{
+  const raw = [
+    { id: "019abc12-3456-7def-8901-23456789abcd", label: "Chrome · macOS", at: "2026-12-05T18:00:00Z" },
+    { id: "019abc12-3456-7def-8901-23456789abcd", label: "дубль" },
+    { id: "bad' OR 1=1", label: "x" },
+    "junk",
+    { id: "short" },
+    { id: "0199ffff-0000-7000-8000-000000000001" },
+  ];
+  ok("excluded list keeps only real, unique ids", same(excludedIds(raw), ["019abc12-3456-7def-8901-23456789abcd", "0199ffff-0000-7000-8000-000000000001"]) && parseExcluded(raw)[1].label === "Браузер" && same(parseExcluded("x"), []));
+  const devices = excludedDevices("", excludedIds(raw));
+  const range: StatsRange = { from: "2026-12-01", to: "2026-12-04" };
+  const now = new Date("2026-12-04T15:00:00Z");
+  const q = [...Object.values(statsQueries("daily-card", range, now, devices)), ...Object.values(siteQueries(range, null, now, devices))];
+  ok("left-out browsers are excluded from every query", q.every((x) => x.split(" UNION ALL ").every((part) => part.includes("'019abc12-3456-7def-8901-23456789abcd'") && part.includes(`'${TEST_DEVICES[0]}'`))));
+  ok("browser names", browserLabel("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36") === "Chrome · macOS"
+    && browserLabel("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1") === "Safari · iPhone"
+    && browserLabel("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0") === "Edge · Windows");
+  const store = readText(join(process.cwd(), "lib/content-store.ts"), "utf8");
+  ok("the list never goes to the public site", /PRIVATE_KEYS = \[[^\]]*"stats_excluded_devices"/.test(store));
+  const ph = readText(join(process.cwd(), "lib/analytics/posthog.ts"), "utf8");
+  ok("a left-out browser sends nothing", (ph.match(/if \(off\(\)\) return;/g) ?? []).length === 4 && ph.includes("if (!key || statsOffHere()) return;"));
 }

@@ -7,6 +7,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { adminExcludedBrowsers } from "@/lib/analytics/stats-excluded-server";
 import { adminUnauthorized, isAdminRequest } from "@/lib/admin-auth";
 import { parsePage } from "@/lib/analytics/site-pages";
 import { loadSiteStats } from "@/lib/analytics/site-stats";
@@ -26,7 +27,7 @@ export async function GET(req: NextRequest) {
   if (!range || (rawPage && !page)) return NextResponse.json({ error: "Невідомий період або сторінка" }, { status: 400, headers });
   if (!statsConfig()) return NextResponse.json({ configured: false }, { headers });
   try {
-    return NextResponse.json({ stats: await loadSiteStats(range, page, q.get("fresh") === "1") }, { headers });
+    return NextResponse.json({ stats: await loadSiteStats(range, page, q.get("fresh") === "1", await adminExcludedBrowsers()) }, { headers });
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     console.error("[site-stats]", message);

@@ -62,8 +62,9 @@ const PROD_HOSTS = ["ellen-soul.com", "www.ellen-soul.com"];
  */
 export const TEST_DEVICES = ["01a21703-720d-73a3-adc0-bc2694c7d312"];
 
-export function excludedDevices(extra = process.env.BANANA_STATS_EXCLUDE_DEVICES ?? ""): string[] {
-  const ids = [...TEST_DEVICES, ...extra.split(",").map((x) => x.trim())];
+/** Тестові пристрої з коду й env, а також браузери, виключені кнопкою в адмінці (`fromAdmin`). */
+export function excludedDevices(extra = process.env.BANANA_STATS_EXCLUDE_DEVICES ?? "", fromAdmin: string[] = []): string[] {
+  const ids = [...TEST_DEVICES, ...extra.split(",").map((x) => x.trim()), ...fromAdmin];
   return [...new Set(ids.filter((x) => /^[A-Za-z0-9-]{8,64}$/.test(x)))];
 }
 
@@ -251,15 +252,16 @@ const TTL_MS = 5 * 60_000;
 const CACHE_MAX = 100;
 
 /** Статистика тула за період (кеш 5 хв на інстанс — ліміти PostHog API). */
-export async function loadToolStats(tool: ToolId, range: StatsRange, fresh = false): Promise<ToolStats> {
+export async function loadToolStats(tool: ToolId, range: StatsRange, fresh = false, fromAdmin: string[] = []): Promise<ToolStats> {
   const cfg = statsConfig();
   if (!cfg) throw new Error("not_configured");
-  const key = `${tool}|${range.from}|${range.to}`;
+  const devices = excludedDevices(undefined, fromAdmin);
+  const key = `${tool}|${range.from}|${range.to}|${devices.join(",")}`;
   const hit = cache.get(key);
   if (!fresh && hit && Date.now() - hit.at < TTL_MS) return hit.data;
 
   // PostHog виконує не більше трьох запитів проєкту одночасно, тому йдемо парами.
-  const q = statsQueries(tool, range);
+  const q = statsQueries(tool, range, new Date(), devices);
   const [totals, perDevice] = await Promise.all([hogql(cfg, q.totals), hogql(cfg, q.perDevice)]);
   const [series, breakdown] = await Promise.all([hogql(cfg, q.series), hogql(cfg, q.breakdown)]);
   const data = shapeStats(tool, range, { totals, perDevice, series, breakdown });

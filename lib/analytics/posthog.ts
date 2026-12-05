@@ -57,6 +57,15 @@
  */
 
 import posthog from "posthog-js";
+import { statsOffHere } from "./stats-off";
+
+/**
+ * PostHog stays off without a key, and in a browser the owner left out of the
+ * statistics («Не рахувати цей браузер» in the admin): nothing is sent from it.
+ */
+function off(): boolean {
+  return !process.env.NEXT_PUBLIC_POSTHOG_KEY || statsOffHere();
+}
 
 let initialised = false;
 
@@ -65,7 +74,7 @@ export function initPostHog(): void {
   if (initialised) return;
   const key  = process.env.NEXT_PUBLIC_POSTHOG_KEY;
   const host = process.env.NEXT_PUBLIC_POSTHOG_HOST || "/ingest";
-  if (!key) return; // not configured — silently disabled
+  if (!key || statsOffHere()) return; // not configured, or this browser is left out
   posthog.init(key, {
     api_host: host,
     ui_host: "https://eu.posthog.com",
@@ -89,7 +98,7 @@ export function initPostHog(): void {
 /** Track an event. Safe to call before init (call queues until ready). */
 export function track(event: string, props?: Record<string, unknown>): void {
   if (typeof window === "undefined") return;
-  if (!process.env.NEXT_PUBLIC_POSTHOG_KEY) return;
+  if (off()) return;
   try {
     posthog.capture(event, props);
   } catch { /* never let analytics break the app */ }
@@ -98,7 +107,7 @@ export function track(event: string, props?: Record<string, unknown>): void {
 /** Manually record a pageview — called from PostHogPageView on route change. */
 export function trackPageview(url: string): void {
   if (typeof window === "undefined") return;
-  if (!process.env.NEXT_PUBLIC_POSTHOG_KEY) return;
+  if (off()) return;
   try {
     posthog.capture("$pageview", { $current_url: url });
   } catch { /* */ }
@@ -107,13 +116,13 @@ export function trackPageview(url: string): void {
 /** Reset distinct_id on logout (used in Phase В with Supabase). */
 export function resetAnalyticsIdentity(): void {
   if (typeof window === "undefined") return;
-  if (!process.env.NEXT_PUBLIC_POSTHOG_KEY) return;
+  if (off()) return;
   try { posthog.reset(); } catch { /* */ }
 }
 
 /** Identify the current visitor by a stable user id (Phase В). */
 export function identifyUser(userId: string, traits?: Record<string, unknown>): void {
   if (typeof window === "undefined") return;
-  if (!process.env.NEXT_PUBLIC_POSTHOG_KEY) return;
+  if (off()) return;
   try { posthog.identify(userId, traits); } catch { /* */ }
 }

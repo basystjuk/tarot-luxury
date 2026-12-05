@@ -11,6 +11,7 @@ import { RefreshCw } from "lucide-react";
 import { adminFetch, responseError } from "@/components/admin/admin-fetch";
 import { useAdminContent, useContentKey } from "@/components/admin/content-context";
 import { formatDateTime } from "@/components/admin/format";
+import { ExcludeBrowser } from "@/components/admin/exclude-browser";
 import { PeriodPicker } from "@/components/admin/period-picker";
 import { SeriesCard, StatBars, StatTile } from "@/components/admin/stats";
 import { Button, Card, Notice, PageHeader, SelectField, Skeleton } from "@/components/admin/ui";
@@ -82,6 +83,8 @@ export default function StatsPage({ searchParams }: { searchParams: Promise<{ to
           </Button>
         }
       />
+
+      <ExcludeBrowser onChange={() => setAttempt((n) => n + 1)} />
 
       <div className="mb-6 grid gap-x-6 gap-y-4 lg:grid-cols-[15rem_1fr]">
         <SelectField
@@ -178,7 +181,7 @@ export default function StatsPage({ searchParams }: { searchParams: Promise<{ to
 
           <p className="text-xs leading-relaxed text-[var(--muted)]">
             Оновлено {formatDateTime(stats.generatedAt)} · дані з PostHog кешуються на 5 хвилин, дні рахуються за Києвом. Лише
-            живий сайт ellen-soul.com, без тестових переглядів розробки. Частина відвідувачів із блокувальниками реклами може
+            живий сайт ellen-soul.com, без тестових переглядів розробки й без браузерів, які ви не рахуєте. Частина відвідувачів із блокувальниками реклами може
             не потрапляти в статистику.
           </p>
         </div>
