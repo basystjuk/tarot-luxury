@@ -7,6 +7,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { adminExcludedBrowsers } from "@/lib/analytics/stats-excluded-server";
 import { adminUnauthorized, isAdminRequest } from "@/lib/admin-auth";
 import { parseRange } from "@/lib/analytics/stats-period";
 import { loadToolStats, statsConfig } from "@/lib/analytics/tool-stats";
@@ -24,7 +25,7 @@ export async function GET(req: NextRequest) {
   if (!tool || !range) return NextResponse.json({ error: "Невідомий інструмент або період" }, { status: 400, headers });
   if (!statsConfig()) return NextResponse.json({ configured: false }, { headers });
   try {
-    return NextResponse.json({ stats: await loadToolStats(tool, range, q.get("fresh") === "1") }, { headers });
+    return NextResponse.json({ stats: await loadToolStats(tool, range, q.get("fresh") === "1", await adminExcludedBrowsers()) }, { headers });
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     console.error("[tool-stats]", message);

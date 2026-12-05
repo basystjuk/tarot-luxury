@@ -32,7 +32,8 @@ export const BACKUPS_KEPT = 30;
 export const NO_VERSION = "none";
 
 /** Keys that never leave the server through the public content API. */
-const PRIVATE_KEYS = ["ai_prompts", "_meta"];
+// stats_excluded_devices: browsers left out of the admin statistics (lib/analytics/stats-exclusions.ts).
+const PRIVATE_KEYS = ["ai_prompts", "_meta", "stats_excluded_devices"];
 
 export class ContentConflictError extends Error {
   constructor() {
