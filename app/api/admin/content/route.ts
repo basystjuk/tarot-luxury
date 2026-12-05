@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { revalidateTag } from "next/cache";
 import { contentDefaults } from "@/lib/content-defaults";
 import {
   ContentConflictError,
@@ -9,8 +8,11 @@ import {
   saveContentDocument,
 } from "@/lib/content-store";
 import { isPreviewFromRequest } from "@/lib/preview";
-import { CONTENT_CACHE_TAG } from "@/lib/public-content";
+import { publishContent } from "@/lib/public-content";
 import { adminUnauthorized, isAdminRequest, isPreviewReadOnly, previewWriteBlocked } from "@/lib/admin-auth";
+
+// A save waits for the new version to reach the pages (lib/public-content.ts).
+export const maxDuration = 60;
 
 /** Version (ETag) of the document the editor's changes are based on. */
 const VERSION_HEADER = "x-content-version";
@@ -86,9 +88,9 @@ export async function POST(req: NextRequest) {
 
   try {
     const { version } = await saveContentDocument(store, baseVersion, body as Record<string, unknown>);
-    // Server-rendered content (tool list, prices, FAQ markup) is fresh on the very next visit.
-    revalidateTag(CONTENT_CACHE_TAG, { expire: 0 });
-    return NextResponse.json({ ok: true, version });
+    // live: the pages rendered on the server (snow, tool list, prices) already show it.
+    const live = await publishContent(store, version);
+    return NextResponse.json({ ok: true, version, live });
   } catch (err) {
     if (err instanceof ContentConflictError) {
       return NextResponse.json(

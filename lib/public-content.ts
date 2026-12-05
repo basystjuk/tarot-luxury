@@ -10,14 +10,53 @@
  *   defaults have every tool on.
  * - loadStoredContent(): the raw stored document (incl. AI prompts) for
  *   server code that needs private keys.
+ * - publishContent(): call after every write, so pages show the new version.
  */
 
-import { unstable_cache } from "next/cache";
+import { revalidateTag, unstable_cache } from "next/cache";
+import { after } from "next/server";
 import { contentDefaults } from "./content-defaults";
-import { getContentStore, parseContentDocument, withoutPrivateKeys } from "./content-store";
+import { getContentStore, parseContentDocument, waitForVersion, withoutPrivateKeys, type ContentStore } from "./content-store";
 import { DEFAULT_TOOLS_ENABLED, toolsOrder } from "./tools-config";
 
 export const CONTENT_CACHE_TAG = "site-content";
+
+/** How long a save waits for the new version to reach the CDN before it answers. */
+const SAVE_WAITS_MS = 8_000;
+/**
+ * Vercel Blob: an overwrite reaches the CDN within 60 s (docs). The routes that
+ * write the document set maxDuration = 60, and the wait after the response
+ * ends inside it.
+ */
+const CDN_CATCHES_UP_MS = 55_000;
+
+/**
+ * Makes a newly written version of the document show on the pages, and says
+ * whether they show it already.
+ *
+ * Right after an overwrite the Blob CDN can still serve the old copy for up to
+ * a minute, and the pages keep what they read for five minutes. Expiring the
+ * cache at once let a page re-read the old copy, so switched-off snow kept
+ * falling for minutes (2026-12-05). So the cache expires once the CDN serves
+ * the new version: the save waits a few seconds for that. When the CDN takes
+ * longer, the cache expires now and once more, after the response, as soon as
+ * the new version arrives.
+ */
+export async function publishContent(store: ContentStore, version: string): Promise<boolean> {
+  const writtenAt = Date.now();
+  const live = await waitForVersion(store, version, writtenAt + SAVE_WAITS_MS);
+  revalidateTag(CONTENT_CACHE_TAG, { expire: 0 });
+  if (!live) {
+    after(async () => {
+      if (await waitForVersion(store, version, writtenAt + CDN_CATCHES_UP_MS)) {
+        revalidateTag(CONTENT_CACHE_TAG, { expire: 0 });
+      } else {
+        console.error("[content] the CDN still serves an old copy a minute after the save");
+      }
+    });
+  }
+  return live;
+}
 
 type PublicContent = ReturnType<typeof contentDefaults> & Record<string, unknown>;
 

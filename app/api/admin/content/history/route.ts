@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { revalidateTag } from "next/cache";
 import { isAdminRequest, previewWriteBlocked } from "@/lib/admin-auth";
 import {
   ContentConflictError,
@@ -9,9 +8,12 @@ import {
   snapshotContentDocument,
   withoutPrivateKeys,
 } from "@/lib/content-store";
-import { CONTENT_CACHE_TAG } from "@/lib/public-content";
+import { publishContent } from "@/lib/public-content";
 
 const NO_STORE = { "Cache-Control": "no-store" };
+
+// A restore waits for the version to reach the pages (lib/public-content.ts).
+export const maxDuration = 60;
 
 /**
  * Version history of the site content document.
@@ -79,8 +81,8 @@ export async function POST(req: NextRequest) {
       if (text === null) return NextResponse.json({ error: "not_found" }, { status: 404 });
       const doc = parseContentDocument(text);
       const { version } = await saveContentDocument(store, baseVersion, doc, new Date(), { forceBackup: true });
-      revalidateTag(CONTENT_CACHE_TAG, { expire: 0 });
-      return NextResponse.json({ ok: true, version });
+      const live = await publishContent(store, version);
+      return NextResponse.json({ ok: true, version, live });
     }
 
     return NextResponse.json({ error: "Invalid action" }, { status: 400 });

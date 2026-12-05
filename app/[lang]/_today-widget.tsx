@@ -1,38 +1,34 @@
 "use client";
 
 /**
- * "Today" combined widget (Bonus 1).
+ * "Today" on the home page: one glance at the day from the Studio tools that
+ * are on. Every block belongs to a tool and shows only while that tool is on
+ * (admin → «Інструменти»): the Moon and its aspect to the natal Moon
+ * (moon-phase), the personal day (numerology), today's card (daily-card).
+ * With none of them on there is no widget.
  *
- * One block that surfaces the three studio tools' value into a single
- * glance, on the home page. Two modes:
- *
- *   - Anonymous: today's transit Moon + sign + phase, a tease for the
- *     daily card, and a soft "log in for personal weather" CTA.
- *
- *   - Authenticated (profile with full natal data):
- *       • transit Moon ↔ natal Moon aspect (your personal weather)
- *       • Personal Day (numerology micro-cycle for today)
- *       • Today's daily card if already drawn — or CTA to pull it
- *       • Subtle "book a session with Ellen" CTA at the bottom
- *
- * Designed to be the single sticky reason a user comes back daily.
+ *   - Signed out: the blocks, and — only while a personal block is on — a line
+ *     on what signing in adds here.
+ *   - Signed in: the person's name as the heading, the personal versions of the
+ *     blocks, and a link to book a session.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Sparkles, MoonStar, Hash, ChevronRight } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/useLanguage";
-import {
-  dateToJD, calcPlanetDeg,
-  SIGNS_UA, SIGNS_EN, SIGN_GLYPHS,
-} from "@/lib/astro/calculations";
+import { SIGNS_UA, SIGNS_EN, SIGN_GLYPHS } from "@/lib/astro/calculations";
 import { useProfile, type Profile } from "@/hooks/useProfile";
 import { lunarState, type PhaseKey } from "@/lib/astro/moon-state";
 import { ianaToOffsetHours } from "@/lib/astro/timezone";
 import { calcPersonalDayFromISO } from "@/lib/numerology/calculators";
 import { studioDayISO, localDayParts } from "@/lib/time/day";
 import { TAROT_CARDS, getCardName } from "@/lib/data/tarot-cards";
+import type { ToolId } from "@/lib/tools-config";
+
+type Lang = "uk" | "ru" | "en";
 
 // ── Localised content ──────────────────────────────────────────────────────
 const SIGNS_RU = [
@@ -43,18 +39,23 @@ const SIGNS_RU = [
 const T = {
   uk: {
     chip: "Сьогодні",
+    your_weather: "Твоя особиста погода",
     moon_in: "Місяць у",
     moon_phase_full: "Повний Місяць",
     moon_phase_new: "Новий Місяць",
     moon_phase_grow: "Зростаючий",
     moon_phase_wane: "Спадаючий",
-    your_weather: "Твоя особиста погода",
     natal_moon: "Натальний",
-    personal_day: "Personal Day",
+    personal_day: "Особистий день",
+    add_birth_date: "Додай дату народження",
     todays_card: "Твоя карта сьогодні",
+    reversed: "перевернута",
     no_card_yet: "Витягни карту дня",
-    pull_card: "Перейти до Студії →",
-    sign_in_hint: "Увійди в кабінет, щоб бачити свою особисту версію — натальний Місяць, Personal Day, історію карт.",
+    sign_in: {
+      moon: "Увійди в кабінет, щоб бачити тут свій натальний Місяць.",
+      day: "Увійди в кабінет, щоб бачити тут свій особистий день.",
+      both: "Увійди в кабінет, щоб бачити тут свій натальний Місяць і особистий день.",
+    },
     sign_in_cta: "Створити акаунт",
     book_cta: "Потрібна глибша розмова? — Запиши сесію з Ellen",
     aspects: {
@@ -81,18 +82,23 @@ const T = {
   },
   ru: {
     chip: "Сегодня",
+    your_weather: "Твоя личная погода",
     moon_in: "Луна в",
     moon_phase_full: "Полнолуние",
     moon_phase_new: "Новолуние",
     moon_phase_grow: "Растущая",
     moon_phase_wane: "Убывающая",
-    your_weather: "Твоя личная погода",
     natal_moon: "Натальная",
-    personal_day: "Personal Day",
+    personal_day: "Личный день",
+    add_birth_date: "Добавь дату рождения",
     todays_card: "Твоя карта сегодня",
+    reversed: "перевёрнута",
     no_card_yet: "Вытяни карту дня",
-    pull_card: "Перейти в Студию →",
-    sign_in_hint: "Войди в кабинет, чтобы видеть личную версию — натальная Луна, Personal Day, история карт.",
+    sign_in: {
+      moon: "Войди в кабинет, чтобы видеть здесь свою натальную Луну.",
+      day: "Войди в кабинет, чтобы видеть здесь свой личный день.",
+      both: "Войди в кабинет, чтобы видеть здесь свою натальную Луну и личный день.",
+    },
     sign_in_cta: "Создать аккаунт",
     book_cta: "Нужен более глубокий разговор? — Запиши сессию с Ellen",
     aspects: {
@@ -119,18 +125,23 @@ const T = {
   },
   en: {
     chip: "Today",
+    your_weather: "Your personal weather",
     moon_in: "Moon in",
     moon_phase_full: "Full Moon",
     moon_phase_new: "New Moon",
     moon_phase_grow: "Waxing",
     moon_phase_wane: "Waning",
-    your_weather: "Your personal weather",
     natal_moon: "Natal",
     personal_day: "Personal Day",
+    add_birth_date: "Add your birth date",
     todays_card: "Your card today",
+    reversed: "reversed",
     no_card_yet: "Pull today's card",
-    pull_card: "Open the Studio →",
-    sign_in_hint: "Sign in to see the personal version — natal Moon, Personal Day, card journal.",
+    sign_in: {
+      moon: "Sign in to see your natal Moon here.",
+      day: "Sign in to see your personal day here.",
+      both: "Sign in to see your natal Moon and personal day here.",
+    },
     sign_in_cta: "Create account",
     book_cta: "Need a deeper conversation? — Book a session with Ellen",
     aspects: {
@@ -157,6 +168,8 @@ const T = {
   },
 };
 
+type Texts = (typeof T)["uk"];
+
 // Personal Day comes from lib/numerology/calculators — this file held one of
 // five implementations, and they disagreed on 9.7% of (birthday, date) pairs.
 
@@ -180,296 +193,185 @@ function detectAspect(a: number, b: number): { key: AspectKey; orb: number } {
   return { key: "none", orb: diff };
 }
 
-// ── Card key fetched from local journal for "today" ──────────────────────
+// ── Today's card, from the journal the daily card keeps in this browser ──
 function getTodayCardIndex(): { idx: number; reversed: boolean } | null {
-  if (typeof window === "undefined") return null;
   try {
     const raw = window.localStorage.getItem("ellen-soul:tarot-history");
     if (!raw) return null;
     const list = JSON.parse(raw) as Array<{ day: string; cardIndex: number; reversed: boolean }>;
-    const todayKey = studioDayISO();
-    const entry = list.find(e => e.day === todayKey);
+    const entry = list.find(e => e.day === studioDayISO());
     return entry ? { idx: entry.cardIndex, reversed: !!entry.reversed } : null;
   } catch { return null; }
 }
 
+/** Personal day in the zone the user lives in (as the horoscope tool and the cron count it). */
+function personalDayOf(profile: Profile): number | null {
+  if (!profile.birth_date) return null;
+  const tzHours = profile.tz
+    ? ianaToOffsetHours(new Date(), profile.tz)
+    : -new Date().getTimezoneOffset() / 60;
+  const { y, m, d } = localDayParts(new Date(), tzHours);
+  return calcPersonalDayFromISO(profile.birth_date, y, m, d);
+}
+
+const GRID_COLS: Record<number, string> = { 2: "sm:grid-cols-2", 3: "sm:grid-cols-3" };
+const SERIF = { fontFamily: "var(--font-cormorant)", fontWeight: 500 } as const;
+
 // ── Component ─────────────────────────────────────────────────────────────
-export function TodayWidget() {
+export function TodayWidget({ enabled }: { enabled: ToolId[] }) {
   const { language } = useLanguage();
-  const lang: "uk" | "ru" | "en" = language === "ru" ? "ru" : language === "en" ? "en" : "uk";
+  const lang: Lang = language === "ru" ? "ru" : language === "en" ? "en" : "uk";
   const t = T[lang];
-  const { profile, loading } = useProfile();
+  const { profile } = useProfile();
 
+  const showMoon = enabled.includes("moon-phase");
+  const showDay = enabled.includes("numerology");
+  const showCard = enabled.includes("daily-card");
 
-  // Today's Moon, from the shared lunar state — the widget used to carry its
-  // own copy of the phase buckets. Read the clock in an effect: calling
-  // Date.now() during render is impure and makes server and client disagree.
+  // The clock and the card journal are read in effects: calling Date.now() or
+  // localStorage during render would make server and client disagree.
   const [moon, setMoon] = useState<{ moonLon: number; signIdx: number; phase: PhaseKey } | null>(null);
+  const [todayCard, setTodayCard] = useState<{ idx: number; reversed: boolean } | null>(null);
+  const [dateLabel, setDateLabel] = useState("");
   useEffect(() => {
     const s = lunarState(Date.now() / 86_400_000 + 2440587.5);
     setMoon({ moonLon: s.moonLon, signIdx: s.moonSignIdx, phase: s.phase });
-  }, []);
+    setTodayCard(getTodayCardIndex());
+    setDateLabel(new Date().toLocaleDateString(lang === "ru" ? "ru-RU" : lang === "en" ? "en-US" : "uk-UA",
+      { weekday: "long", day: "numeric", month: "long" }));
+  }, [lang]);
 
-  // Locale-aware sign names
-  const signNames = lang === "ru" ? SIGNS_RU : lang === "en" ? SIGNS_EN : SIGNS_UA;
-
-  // Today's drawn card from local journal (if any) — works for both
-  // logged-in and anonymous users since the journal lives client-side.
-  const [todayCard, setTodayCard] = useState<{ idx: number; reversed: boolean } | null>(null);
-  useEffect(() => { setTodayCard(getTodayCardIndex()); }, []);
-
-  // Nothing to show until the clock has been read on the client.
+  if (!showMoon && !showDay && !showCard) return null;
   if (!moon) return null;
 
-  // ── Anonymous render ────────────────────────────────────────────────────
-  if (!loading && !profile) {
-    return <AnonymousWidget
-      lang={lang}
-      moon={moon}
-      todayCard={todayCard}
-      signNames={signNames}
-      t={t}
-    />;
-  }
-
-  // ── Personalised render (profile may still be loading — render placeholders) ─
-  return <AuthenticatedWidget
-    lang={lang}
-    moon={moon}
-    todayCard={todayCard}
-    signNames={signNames}
-    profile={profile}
-    t={t}
-  />;
-}
-
-// ── Anonymous sub-widget ─────────────────────────────────────────────────
-function AnonymousWidget({
-  lang, moon, todayCard, signNames, t,
-}: {
-  lang: "uk" | "ru" | "en";
-  moon: { signIdx: number; phase: PhaseKey; moonLon: number };
-  todayCard: { idx: number; reversed: boolean } | null;
-  signNames: string[];
-  t: typeof T["uk"];
-}) {
+  const signNames = lang === "ru" ? SIGNS_RU : lang === "en" ? SIGNS_EN : SIGNS_UA;
   const phaseLabel =
     moon.phase === "full" ? t.moon_phase_full
     : moon.phase === "new" ? t.moon_phase_new
     : moon.phase === "waxing" ? t.moon_phase_grow
     : t.moon_phase_wane;
 
+  const personal = profile !== null;
+  const name = (profile?.display_name || profile?.full_name?.split(/\s+/)[0] || "").trim();
+  const aspect = showMoon && profile?.natal_moon_lon != null ? detectAspect(moon.moonLon, profile.natal_moon_lon) : null;
+  const personalDay = showDay && profile ? personalDayOf(profile) : null;
+  // Signed out, the personal day has nothing to count from, so it waits for sign-in.
+  const blocks = [showMoon, showDay && personal, showCard].filter(Boolean).length;
+  const hint = showMoon && showDay ? t.sign_in.both : showMoon ? t.sign_in.moon : showDay ? t.sign_in.day : null;
+
   return (
     <section className="bg-gradient-to-b from-[#FDFBF7] via-[#F8F2E8] to-[#FDFBF7] py-12 border-y border-[rgba(196,169,122,0.18)]">
       <div className="max-w-4xl mx-auto px-6">
         <div className="card-luxury">
-          <div className="flex items-center gap-2 mb-4">
-            <span className="tag">{t.chip}</span>
-            <span className="text-xs text-[#9A8A78]">
-              {new Date().toLocaleDateString(lang === "ru" ? "ru-RU" : lang === "en" ? "en-US" : "uk-UA",
-                { weekday: "long", day: "numeric", month: "long" })}
-            </span>
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <span className="tag">{personal ? t.your_weather : t.chip}</span>
+            <span className="text-xs text-[#7A6A58] first-letter:uppercase">{dateLabel}</span>
           </div>
-
-          <div className="grid sm:grid-cols-2 gap-6">
-            <div>
-              <p className="text-[10px] text-[#C4A97A] tracking-widest uppercase mb-1.5">🌙 {t.moon_in}</p>
-              <p className="text-2xl text-[#1C1512]" style={{ fontFamily: "var(--font-cormorant)", fontWeight: 500 }}>
-                {SIGN_GLYPHS[moon.signIdx]} {signNames[moon.signIdx]}
-              </p>
-              <p className="text-sm text-[#7A6A58] mt-1">{phaseLabel}</p>
-            </div>
-
-            {todayCard ? (
-              <CardThumb cardIdx={todayCard.idx} reversed={todayCard.reversed} lang={lang} t={t} />
-            ) : (
-              <div>
-                <p className="text-[10px] text-[#C4A97A] tracking-widest uppercase mb-1.5">🃏 {t.todays_card}</p>
-                <Link href={`/${lang}/studio/daily-card`}
-                      className="inline-flex items-center gap-2 text-[#B8883A] hover:text-[#7A6A58] text-sm">
-                  {t.no_card_yet} <ChevronRight size={14} />
-                </Link>
-              </div>
-            )}
-          </div>
-
-          <div className="mt-6 p-4 rounded-xl bg-[rgba(212,168,83,0.10)] border border-[rgba(212,168,83,0.30)]">
-            <p className="text-sm text-[#5C4530] leading-relaxed">
-              ✨ {t.sign_in_hint}
+          {personal && name && (
+            <p className="-mt-1 mb-5 text-[1.875rem] leading-tight text-[#1C1512] lining-nums break-words sm:text-[2.125rem]" style={SERIF}>
+              {name}
             </p>
-            <Link href={`/${lang}/account/sign-in`}
-                  className="inline-flex items-center gap-1 text-sm text-[#B8883A] hover:text-[#7A6A58] mt-2 font-medium">
-              {t.sign_in_cta} <ChevronRight size={14} />
-            </Link>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
+          )}
 
-// ── Authenticated sub-widget ─────────────────────────────────────────────
-function AuthenticatedWidget({
-  lang, moon, todayCard, signNames, profile, t,
-}: {
-  lang: "uk" | "ru" | "en";
-  moon: { signIdx: number; phase: PhaseKey; moonLon: number };
-  todayCard: { idx: number; reversed: boolean } | null;
-  signNames: string[];
-  profile: Profile | null;
-  t: typeof T["uk"];
-}) {
-  const phaseLabel =
-    moon.phase === "full" ? t.moon_phase_full
-    : moon.phase === "new" ? t.moon_phase_new
-    : moon.phase === "waxing" ? t.moon_phase_grow
-    : t.moon_phase_wane;
+          <div className={cn("grid gap-4", GRID_COLS[blocks])}>
+            {showMoon && (
+              <Block icon={<MoonStar size={12} aria-hidden />} label={t.moon_in}>
+                <p className="text-xl text-[#1C1512]" style={SERIF}>
+                  {/* \uFE0E: the sign as a text glyph in the palette, not a purple emoji */}
+                  {SIGN_GLYPHS[moon.signIdx]}{"\uFE0E"} {signNames[moon.signIdx]}
+                </p>
+                <p className="text-xs text-[#7A6A58] mt-0.5">{phaseLabel}</p>
+              </Block>
+            )}
 
-  // Aspect to natal Moon (only if we have natal data)
-  const aspect = profile?.natal_moon_lon != null
-    ? detectAspect(moon.moonLon, profile.natal_moon_lon)
-    : null;
+            {showDay && personal && (
+              <Block icon={<Hash size={12} aria-hidden />} label={t.personal_day}>
+                {personalDay != null ? (
+                  <>
+                    <p className="text-xl text-[#1C1512] lining-nums" style={SERIF}>{personalDay}</p>
+                    <p className="text-xs text-[#7A6A58] mt-0.5">
+                      {t.pday_themes[personalDay as keyof Texts["pday_themes"]] ?? ""}
+                    </p>
+                  </>
+                ) : (
+                  <Link href={`/${lang}/account`} className="inline-flex items-center gap-1 text-sm text-[#9A6E28] hover:text-[#1C1512]">
+                    {t.add_birth_date} <ChevronRight size={14} aria-hidden />
+                  </Link>
+                )}
+              </Block>
+            )}
 
-  // Personal Day (only if birth date known).
-  //
-  // The day comes from the zone the user LIVES in, matching the horoscope
-  // tool and the cron. Reading it off the browser meant a user travelling saw
-  // one personal day here and a different one in the horoscope.
-  const personalDay = profile?.birth_date
-    ? (() => {
-        const tzHours = profile.tz
-          ? ianaToOffsetHours(new Date(), profile.tz)
-          : -new Date().getTimezoneOffset() / 60;
-        const { y, m, d } = localDayParts(new Date(), tzHours);
-        return calcPersonalDayFromISO(profile.birth_date!, y, m, d);
-      })()
-    : null;
-
-  const displayName = profile?.display_name ?? profile?.full_name?.split(/\s+/)[0] ?? "";
-
-  return (
-    <section className="bg-gradient-to-b from-[#FDFBF7] via-[#F8F2E8] to-[#FDFBF7] py-12 border-y border-[rgba(196,169,122,0.18)]">
-      <div className="max-w-4xl mx-auto px-6">
-        <div className="card-luxury">
-          <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
-            <div className="flex items-center gap-2">
-              <span className="tag">{t.your_weather}</span>
-              <span className="text-xs text-[#9A8A78]">
-                {new Date().toLocaleDateString(lang === "ru" ? "ru-RU" : lang === "en" ? "en-US" : "uk-UA",
-                  { weekday: "long", day: "numeric", month: "long" })}
-              </span>
-            </div>
-            {displayName && (
-              <span className="text-xs text-[#7A6A58] italic" style={{ fontFamily: "var(--font-cormorant)" }}>
-                {displayName}
-              </span>
+            {showCard && (
+              <Block icon={<Sparkles size={12} aria-hidden />} label={t.todays_card}>
+                {todayCard ? (
+                  <CardThumb cardIdx={todayCard.idx} reversed={todayCard.reversed} lang={lang} t={t} />
+                ) : (
+                  <Link href={`/${lang}/studio/daily-card`}
+                        className="mt-1 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#D4A853]/60 px-5 text-sm text-[#9A6E28] transition-colors hover:border-[#B8883A] hover:bg-white hover:text-[#1C1512]">
+                    {t.no_card_yet} <ChevronRight size={14} aria-hidden />
+                  </Link>
+                )}
+              </Block>
             )}
           </div>
 
-          {/* Three-column grid: Moon · Personal Day · Card */}
-          <div className="grid sm:grid-cols-3 gap-4">
-            {/* Moon */}
-            <div className="p-4 rounded-xl bg-[rgba(196,169,122,0.06)] border border-[rgba(196,169,122,0.18)]">
-              <p className="text-[10px] text-[#C4A97A] tracking-widest uppercase mb-1.5 flex items-center gap-1.5">
-                <MoonStar size={11} /> {t.moon_in}
-              </p>
-              <p className="text-xl text-[#1C1512]" style={{ fontFamily: "var(--font-cormorant)", fontWeight: 500 }}>
-                {SIGN_GLYPHS[moon.signIdx]} {signNames[moon.signIdx]}
-              </p>
-              <p className="text-[11px] text-[#7A6A58] mt-0.5">{phaseLabel}</p>
-            </div>
-
-            {/* Personal Day */}
-            <div className="p-4 rounded-xl bg-[rgba(196,169,122,0.06)] border border-[rgba(196,169,122,0.18)]">
-              <p className="text-[10px] text-[#C4A97A] tracking-widest uppercase mb-1.5 flex items-center gap-1.5">
-                <Hash size={11} /> {t.personal_day}
-              </p>
-              {personalDay != null ? (
-                <>
-                  <p className="text-xl text-[#1C1512]" style={{ fontFamily: "var(--font-cormorant)", fontWeight: 500 }}>
-                    {personalDay}
-                  </p>
-                  <p className="text-[11px] text-[#7A6A58] mt-0.5">
-                    {t.pday_themes[personalDay as keyof typeof t.pday_themes] ?? ""}
-                  </p>
-                </>
-              ) : (
-                <p className="text-xs text-[#9A8A78] italic">
-                  <Link href={`/${lang}/account`} className="hover:text-[#B8883A]">→ {lang === "ru" ? "додай дату народження" : lang === "en" ? "add birth date" : "додай дату народження"}</Link>
-                </p>
-              )}
-            </div>
-
-            {/* Card */}
-            <div className="p-4 rounded-xl bg-[rgba(196,169,122,0.06)] border border-[rgba(196,169,122,0.18)]">
-              <p className="text-[10px] text-[#C4A97A] tracking-widest uppercase mb-1.5 flex items-center gap-1.5">
-                <Sparkles size={11} /> {t.todays_card}
-              </p>
-              {todayCard ? (
-                <Link href={`/${lang}/studio/daily-card`} className="block hover:opacity-90">
-                  <p className="text-base text-[#1C1512]" style={{ fontFamily: "var(--font-cormorant)", fontWeight: 500 }}>
-                    {getCardName(TAROT_CARDS[todayCard.idx], lang)}
-                  </p>
-                  {todayCard.reversed && <p className="text-[10px] text-[#B8883A] italic mt-0.5 tracking-widest uppercase">reversed</p>}
-                </Link>
-              ) : (
-                <Link href={`/${lang}/studio/daily-card`} className="text-sm text-[#B8883A] hover:text-[#7A6A58] inline-flex items-center gap-1">
-                  {t.no_card_yet} <ChevronRight size={12} />
-                </Link>
-              )}
-            </div>
-          </div>
-
-          {/* Aspect line (the personal signal) */}
+          {/* The personal signal: today's Moon against the natal one */}
           {aspect && (
             <div className="mt-4 p-4 rounded-xl bg-[rgba(212,168,83,0.10)] border border-[rgba(212,168,83,0.30)]">
-              <p className="text-sm text-[#5C4530] leading-relaxed">
-                ✦ {t.aspects[aspect.key]}
-              </p>
-              {aspect.key !== "none" && (
-                <p className="text-[10px] text-[#9A8A78] mt-1 italic">
-                  ±{aspect.orb.toFixed(1)}° · {profile?.natal_moon_lon != null
-                    ? `${t.natal_moon} ${signNames[Math.floor(((profile.natal_moon_lon % 360) + 360) % 360 / 30)]}`
-                    : ""}
+              <p className="text-sm text-[#5C4530] leading-relaxed">✦ {t.aspects[aspect.key]}</p>
+              {aspect.key !== "none" && profile?.natal_moon_lon != null && (
+                <p className="text-[11px] text-[#7A6A58] mt-1">
+                  ±{aspect.orb.toFixed(1)}° · {t.natal_moon} {signNames[Math.floor(((profile.natal_moon_lon % 360) + 360) % 360 / 30)]}
                 </p>
               )}
             </div>
           )}
 
-          {/* Booking CTA */}
-          <div className="mt-5 pt-4 border-t border-[rgba(196,169,122,0.18)] text-center">
-            <Link
-              href={`/${lang}/services`}
-              className="text-sm text-[#B8883A] hover:text-[#7A6A58] inline-flex items-center gap-1.5"
-            >
-              {t.book_cta} <ChevronRight size={14} />
-            </Link>
-          </div>
+          {!personal && hint && (
+            <div className="mt-6 p-4 rounded-xl bg-[rgba(212,168,83,0.10)] border border-[rgba(212,168,83,0.30)]">
+              <p className="text-sm text-[#5C4530] leading-relaxed">{hint}</p>
+              <Link href={`/${lang}/account/sign-in`}
+                    className="inline-flex items-center gap-1 text-sm text-[#9A6E28] hover:text-[#1C1512] mt-2 font-medium">
+                {t.sign_in_cta} <ChevronRight size={14} aria-hidden />
+              </Link>
+            </div>
+          )}
+
+          {personal && (
+            <div className="mt-5 pt-4 border-t border-[rgba(196,169,122,0.18)] text-center">
+              <Link href={`/${lang}/services`} className="text-sm text-[#9A6E28] hover:text-[#1C1512] inline-flex items-center gap-1.5">
+                {t.book_cta} <ChevronRight size={14} aria-hidden />
+              </Link>
+            </div>
+          )}
         </div>
       </div>
     </section>
   );
 }
 
-function CardThumb({ cardIdx, reversed, lang, t }: {
-  cardIdx: number; reversed: boolean; lang: "uk" | "ru" | "en"; t: typeof T["uk"];
-}) {
+function Block({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
+  return (
+    <div className="p-4 rounded-xl bg-[rgba(196,169,122,0.06)] border border-[rgba(196,169,122,0.18)]">
+      <p className="text-[10px] text-[#9A6E28] tracking-widest uppercase mb-1.5 flex items-center gap-1.5">
+        {icon} {label}
+      </p>
+      {children}
+    </div>
+  );
+}
+
+function CardThumb({ cardIdx, reversed, lang, t }: { cardIdx: number; reversed: boolean; lang: Lang; t: Texts }) {
   const card = TAROT_CARDS[cardIdx];
   return (
-    <Link href={`/${lang}/studio/daily-card`} className="flex items-start gap-3 hover:opacity-90">
-      <div
-        className="flex-shrink-0 rounded-lg overflow-hidden border border-[#C4A97A]/40"
-        style={{ width: 56, height: 96, background: "#F5F0E8", transform: reversed ? "rotate(180deg)" : "none" }}
-      >
-        <Image src={card.image} alt={card.nameEn} width={56} height={96} className="object-contain" />
-      </div>
-      <div className="min-w-0">
-        <p className="text-[10px] text-[#C4A97A] tracking-widest uppercase mb-1">{t.todays_card}</p>
-        <p className="text-base text-[#1C1512]" style={{ fontFamily: "var(--font-cormorant)", fontWeight: 500 }}>
-          {getCardName(card, lang)}
-        </p>
-        {reversed && <p className="text-[10px] text-[#B8883A] italic mt-0.5 tracking-widest uppercase">reversed</p>}
-      </div>
+    <Link href={`/${lang}/studio/daily-card`} className="flex items-center gap-3 hover:opacity-90">
+      <span className={cn("block h-24 w-14 shrink-0 overflow-hidden rounded-lg border border-[#C4A97A]/40 bg-[#F5F0E8]", reversed && "rotate-180")}>
+        <Image src={card.image} alt={getCardName(card, lang)} width={56} height={96} className="h-full w-full object-contain" />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-lg leading-snug text-[#1C1512]" style={SERIF}>{getCardName(card, lang)}</span>
+        {reversed && <span className="mt-0.5 block text-[11px] tracking-widest uppercase text-[#9A6E28]">{t.reversed}</span>}
+      </span>
     </Link>
   );
 }

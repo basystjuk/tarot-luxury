@@ -16,6 +16,17 @@ import { adminFetch, responseError } from "./admin-fetch";
 import { useToast } from "./ui";
 
 export type SiteDoc = Record<string, unknown>;
+
+/**
+ * What a save or restore toast says about the site. `live`: the server-rendered
+ * pages show the new version already; blocks that load on the page read the
+ * public content API, which the CDN keeps for up to a minute.
+ */
+export function siteUpdateNote(live: boolean | undefined): string {
+  return live
+    ? "Сайт уже показує зміни; деякі блоки на сторінках оновляться протягом хвилини."
+    : "Сайт покаже зміни протягом хвилини.";
+}
 export type LoadStatus = "loading" | "ready" | "error" | "conflict";
 
 interface AdminContentValue {
@@ -136,11 +147,12 @@ export function AdminContentProvider({ children }: { children: ReactNode }) {
         body: JSON.stringify(current),
       });
       if (res.ok) {
-        versionRef.current = (await res.json()).version;
+        const saved = (await res.json()) as { version: string; live?: boolean };
+        versionRef.current = saved.version;
         // Baseline = what was sent; edits typed during the save stay unsaved.
         setBaseline(current);
         setSavedAt(new Date().toISOString());
-        toast({ title: "Збережено", description: "Зміни вже на сайті (кеш оновлюється до хвилини)." });
+        toast({ title: "Збережено", description: siteUpdateNote(saved.live) });
         return true;
       }
       const detail = await responseError(res);

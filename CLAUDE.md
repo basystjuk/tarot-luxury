@@ -13,8 +13,8 @@
 - Стек: **Next.js 16 (App Router) · React 19 · TypeScript · Tailwind v4 · Supabase (auth+RLS) · Vercel (+crons) · Groq AI · Telegram Bot API · PostHog · Vercel Blob**.
 - Деплой: git push → Vercel. Секрети — тільки env (Vercel / `.env.local`).
 
-## ПРІОРИТЕТИ ДОМЕНІВ (рішення власника, 2026-07-06)
-**1) Дизайн (luxury-естетика) · 2) Інструменти (AI-тули) · 3) Сайт/кабінет · 4) База клієнтів + Telegram-канал.** SEO — підтримувальна гігієна, НЕ фокус (не ламати наявне).
+## ПРІОРИТЕТИ ДОМЕНІВ (рішення власника, 2026-07-06; SEO — 2026-12-05)
+**1) Дизайн (luxury-естетика) · 2) Інструменти (AI-тули) · 3) Сайт/кабінет · 4) База клієнтів + Telegram-канал.** **SEO з 2026-12-05 — фокус** (власник, пункт 16, «дуже важливо»): сайт і вся інформація, включно з інструментами, мають бути видимі в пошуку й максимально індексуватись. План — BACKLOG R4; до нього діє мінімум `SEO_BASICS` (не ламати наявне).
 
 ## ТОП-ПРАВИЛА (NEVER)
 1. **Не деплой без прев'ю** (Vercel Preview Deployment або локальний `next dev`), який ти або користувач БАЧИЛИ.
@@ -46,7 +46,7 @@
 | клієнти / Telegram / розсилки / пуші | `_os/2_STANDARDS/CRM_TELEGRAM.md` |
 | безпека / секрети / доступи | `_os/2_STANDARDS/SECURITY.md` |
 | деплой / Vercel / crons | `_os/2_STANDARDS/DEPLOYMENT.md` |
-| SEO (мінімум) | `_os/2_STANDARDS/SEO_BASICS.md` |
+| SEO / індексація | `_os/2_STANDARDS/SEO_BASICS.md` + BACKLOG R4 |
 | що робити / пріоритети | `_os/3_OPERATIONS/BACKLOG.md` |
 | покрокові процеси | `_os/3_OPERATIONS/WORKFLOWS.md` |
 | минулі рішення («чому так?») | `_os/3_OPERATIONS/MEMORY.md` · ADR → `_os/3_OPERATIONS/ADR/README.md` |

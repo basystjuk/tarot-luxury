@@ -6,7 +6,7 @@
 - **Supabase:** auth + Postgres (RLS) — profiles, tarot_history, telegram (link-tokens, prefs, send log), push, notifications, youtube_videos. Міграції: `supabase/migrations/000N_*.sql`.
 - **Vercel:** хостинг + деплой з git + **crons** (`vercel.json`: notifications 04:00, youtube-sync 01:30; auth через `CRON_SECRET`).
 - **AI** — всі інструменти: Gemini (якщо є ключ) → Groq, єдиний вхід `lib/ai/complete.ts` (ADR-009; промпти: `lib/ai-prompts.ts`).
-- **Telegram Bot API** — `lib/telegram/bot.ts`; webhook `api/admin/setup-telegram-webhook` + `TELEGRAM_WEBHOOK_SECRET`; канал `@ellen_rouge` (бот — адмін каналу).
+- **Telegram Bot API** — `lib/telegram/bot.ts`; webhook `api/admin/setup-telegram-webhook` + `TELEGRAM_WEBHOOK_SECRET`; канал `t.me/ellen_soul_taro` (бот має бути адміном каналу; `TELEGRAM_CHANNEL_ID` — його числовий id).
 - **web-push** — браузерні пуші. **PostHog (EU)** — аналітика (proxy `/ingest`). **Vercel Blob** — адмін-оверрайди контенту/промптів/галереї.
 - Адмінка: `app/admin/*` + `api/admin/*` (users, content, gallery, videos, preview).
 

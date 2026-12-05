@@ -95,9 +95,9 @@ export const STUDIO_TOOL_CARDS: StudioToolCard[] = [
     id: "banana-tarot", glyph: "🍌", accent: "from-[#E8C98A] to-[#B8883A]",
     subtitle_uk: "18+ · Жарт", subtitle_ru: "18+ · Шутка", subtitle_en: "18+ · Just for fun",
     title_uk: "Banana Tarot", title_ru: "Banana Tarot", title_en: "Banana Tarot",
-    desc_uk: "Карти знають, який він. Навіть те, про що соромишся спитати 🍌",
-    desc_ru: "Карты знают, какой он. Даже то, о чём стесняешься спросить 🍌",
-    desc_en: "The cards know what he's like. Even the things you're too shy to ask 🍌",
+    desc_uk: "Карти знають, який він. Навіть те, про що соромишся спитати.",
+    desc_ru: "Карты знают, какой он. Даже то, о чём стесняешься спросить.",
+    desc_en: "The cards know what he's like. Even the things you're too shy to ask.",
   },
 ];
 

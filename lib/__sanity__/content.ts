@@ -19,7 +19,9 @@ import {
   parseContentDocument,
   saveContentDocument,
   snapshotContentDocument,
+  waitForVersion,
   withoutPrivateKeys,
+  type ContentStore,
 } from "../content-store";
 import { galleryExtension, isGalleryImagePathname } from "../gallery";
 import { STUDIO_TOOL_CARDS, studioOverridesFrom, studioToolTexts, visibleStudioTools, type StudioToolTexts } from "../data/studio-tools";
@@ -102,6 +104,45 @@ async function contentStore() {
     try { parseContentDocument(bad); } catch { rejected++; }
   }
   eq("non-object documents rejected", rejected, 3);
+
+  const latest = (await store.read())!.etag;
+  eq("file store serves its current version", await store.serves(latest), true);
+  eq("file store does not serve an old version", await store.serves(v1), false);
+}
+
+/** A save waits for the CDN to serve the new version (lib/public-content.ts publishContent). */
+async function cdnWait() {
+  // A fake store whose CDN gets the new copy on the n-th check, and a fake clock.
+  const servedOnCheck = (checks: number, failing = false) => {
+    let count = 0;
+    const store = {
+      serves: async () => {
+        count++;
+        if (failing && count === 1) throw new Error("network");
+        return count >= checks;
+      },
+    } as unknown as ContentStore;
+    return { store, checks: () => count };
+  };
+  let clock = 0;
+  const sleep = async (ms: number) => { clock += ms; };
+  const now = () => clock;
+
+  let cdn = servedOnCheck(1);
+  eq("already served → no waiting", [await waitForVersion(cdn.store, "v", 8_000, sleep, now), clock], [true, 0]);
+
+  clock = 0;
+  cdn = servedOnCheck(4);
+  eq("served on the 4th check → waits 0.3+0.6+1.2 s", [await waitForVersion(cdn.store, "v", 8_000, sleep, now), clock], [true, 2_100]);
+
+  clock = 0;
+  cdn = servedOnCheck(1_000);
+  const gaveUp = await waitForVersion(cdn.store, "v", 8_000, sleep, now);
+  eq("never served → gives up before the deadline", [gaveUp, clock <= 8_000, cdn.checks()], [false, true, 6]);
+
+  clock = 0;
+  cdn = servedOnCheck(2, true);
+  eq("a failed check counts as not yet", await waitForVersion(cdn.store, "v", 8_000, sleep, now), true);
 }
 
 function gallery() {
@@ -183,6 +224,7 @@ function prices() {
 
 (async () => {
   await contentStore();
+  await cdnWait();
   prices();
   gallery();
   studio();
