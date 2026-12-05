@@ -9,6 +9,8 @@ import {
 } from "../analytics/stats-period";
 import { TEST_DEVICES, excludedDevices, shapeStats, statsQueries } from "../analytics/tool-stats";
 import { TOOL_STATS, type Measure } from "../analytics/tool-stats-specs";
+import { pageLabel, parsePage, sourceLabel } from "../analytics/site-pages";
+import { shapeSiteStats, siteQueries } from "../analytics/site-stats";
 import { ALL_TOOL_IDS } from "../tools-config";
 
 function ok(label: string, cond: boolean, detail = "") {
@@ -151,4 +153,68 @@ const TODAY = "2026-12-04";
     const empty = shapeStats(tool, range, { totals: [], perDevice: [], series: [], breakdown: [] }, now);
     ok(`empty answer is all zeros: ${tool}`, empty.tiles.every((t) => t.value === 0 && !/NaN|undefined/.test(t.hint)) && empty.series.rows.length === 3 && empty.sections.every((s) => s.groups.every((g) => g.rows.length === 0)));
   }
+}
+
+// 7. Site visits
+{
+  const now = new Date("2026-12-04T15:00:00Z");
+  const range: StatsRange = { from: "2026-11-28", to: "2026-12-04" };
+  const A = dayStartUnix("2026-11-28");
+  const B = dayStartUnix("2026-12-05");
+
+  ok("pages: clean paths pass", ["/", "/faq", "/studio/daily-card", "/dreams/snake-1"].every((p) => parsePage(p) === p));
+  const badPages = ["", "faq", "/faq/", "//x", "/FAQ", "/faq?x=1", "/faq' OR 1=1 --", "/a b", `/${"a".repeat(130)}`, "/faq\n"];
+  ok("pages: anything else is refused", badPages.every((p) => parsePage(p) === null));
+
+  let filters = true;
+  for (const page of [null, "/studio/daily-card", "/x' OR '1'='1"]) {
+    const q = siteQueries(range, page, now, excludedDevices("abc-12345678"));
+    for (const part of [q.totals, q.returning, q.series, q.pages, q.sources, ...q.breakdown.split(" UNION ALL ")]) {
+      filters &&=
+        part.includes("event = '$pageview'") &&
+        part.includes("properties.$host IN ('ellen-soul.com', 'www.ellen-soul.com')") &&
+        part.includes(`distinct_id NOT IN ('${TEST_DEVICES[0]}', 'abc-12345678')`) &&
+        part.includes(`toUnixTimestamp(timestamp) >= ${A} AND toUnixTimestamp(timestamp) < ${B}`) &&
+        !part.includes("OR '1'='1");
+    }
+    const hasPage = (x: string) => x.includes("= '/studio/daily-card'");
+    if (page === "/studio/daily-card") filters &&= [q.totals, q.returning, q.series, q.sources, q.breakdown].every(hasPage) && !hasPage(q.pages);
+    else filters &&= ![q.totals, q.pages].some(hasPage);
+    // Only counted, grouped inside a subquery or used as a fallback session key — never a column of the answer.
+    filters &&= ![q.totals, q.series, q.pages, q.breakdown, q.sources, q.returning].some((x) => /(SELECT|,)\s*distinct_id\s*(,|AS|FROM)/i.test(x.replace(/\(SELECT distinct_id,/g, "(")));
+  }
+  ok("visits: live site, no test devices, exact Kyiv days, safe page filter, no ids out", filters);
+
+  ok("page names", pageLabel("/") === "Головна" && pageLabel("/studio/daily-card") === "Карта дня" && pageLabel("/dreams/snake") === "Сонник: «snake»" && pageLabel("/new-page") === "/new-page");
+  ok("source names", sourceLabel("www.google.com.ua") === "Google" && sourceLabel("t.me") === "Telegram" && sourceLabel("l.instagram.com") === "Instagram" && sourceLabel("$direct").startsWith("Напряму") && sourceLabel("ellen-soul.com").startsWith("Зі сторінок") && sourceLabel("example.org") === "example.org");
+  const apps: [string, string][] = [
+    ["org.telegram.messenger", "Telegram"], ["com.google.android.googlequicksearchbox", "Google"], ["com.google.android.youtube", "YouTube"],
+    ["com.google.android.gm", "Gmail"], ["com.instagram.android", "Instagram"], ["com.instagram.barcelona", "Threads"],
+    ["com.facebook.katana", "Facebook"], ["com.zhiliaoapp.musically", "TikTok"], ["com.viber.voip", "Viber"],
+  ];
+  ok("android apps are named", apps.every(([d, l]) => sourceLabel(d) === l), apps.filter(([d, l]) => sourceLabel(d) !== l).map(([d]) => `${d} → ${sourceLabel(d)}`).join(", "));
+
+  const r3: StatsRange = { from: "2026-12-02", to: "2026-12-04" };
+  const site = shapeSiteStats(
+    r3,
+    null,
+    {
+      totals: [[120, 40, 60]],
+      returning: [[10, 40]],
+      series: [["2026-12-02", 70, 25, 35], ["2026-12-04", 50, 20, 25]],
+      pages: [["/", 60, 30], ["/studio/daily-card", 40, 15], ["/faq", 20, 5]],
+      sources: [["$direct", 30], ["www.google.com", 12], ["google.com.ua", 8], ["t.me", 10]],
+      breakdown: [["lang", "uk", 100], ["lang", "ru", 20], ["device", "Mobile", 30], ["device", "Desktop", 10], ["country", "UA", 35], ["country", "?", 5]],
+    },
+    now,
+  );
+  const tile = (label: string) => site.tiles.find((t) => t.label === label);
+  ok("visit tiles", tile("Відвідувачі")?.value === 40 && tile("Візити")?.hint === "у середньому 1,5 на відвідувача" && tile("Перегляди сторінок")?.hint === "2 за один візит" && tile("Поверталися")?.value === 10 && tile("Поверталися")!.hint.includes("25%"));
+  ok("visit days without data are zeros", same(site.series.rows.map((r) => r.values), [[70, 25, 35], [0, 0, 0], [50, 20, 25]]));
+  ok("pages are named", site.pages[1].label === "Карта дня" && site.pages[1].views === 40);
+  ok("google domains are one source", same(site.sources.rows.slice(0, 2), [{ label: sourceLabel("$direct"), value: 30 }, { label: "Google", value: 20 }]) && site.sources.total === 60);
+  const section = (t: string) => site.sections.find((x) => x.title === t)!;
+  ok("languages, devices, countries", section("Мова сайту").rows[0].label === "Українська" && section("Пристрої").rows[0].label === "Телефон" && section("Країни").rows[0].label === "Україна" && section("Країни").rows[1].label === "Невідомо");
+  const empty = shapeSiteStats(r3, "/faq", { totals: [], returning: [], series: [], pages: [], sources: [], breakdown: [] }, now);
+  ok("empty visits are all zeros", empty.page === "/faq" && empty.tiles.every((t) => t.value === 0 && !/NaN|undefined|Infinity/.test(t.hint)) && empty.series.rows.length === 3 && empty.pages.length === 0);
 }
