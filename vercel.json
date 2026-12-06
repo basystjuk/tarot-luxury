@@ -4,7 +4,7 @@
   "crons": [
     {
       "path": "/api/cron/notifications",
-      "schedule": "0 4 * * *"
+      "schedule": "0 7 * * *"
     },
     {
       "path": "/api/cron/youtube-sync",

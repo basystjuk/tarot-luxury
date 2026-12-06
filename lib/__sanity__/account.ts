@@ -14,6 +14,12 @@ import { BLOCK_REASON_MAX, blockNoticeHtml, blockNoticePlain, cleanBlockReason }
 import { isCuspDate } from "../astro/sun-sign";
 import { cleanProfilePatch } from "../account/profile-patch";
 import { ALL_TOOL_IDS, type ToolId } from "../tools-config";
+import { cleanPrefsPatch, hasTimingColumns } from "../notifications/prefs";
+import { DEFAULT_NOTIFY_HOUR, localHour, notifyHourOf, slotMoment } from "../notifications/schedule";
+import {
+  NOTIF_LANGS, dailyCardMessage, dailyHoroscopeMessage, eclipseMessage, fmtDateTime, localDay,
+  lunarReturnMessage, mercuryRetroMessage, notifLangOf, phasePeakMessage, solarReturnMessage, weeklyCardMessage,
+} from "../notifications/messages";
 
 function eq(label: string, actual: unknown, expected: unknown) {
   const a = JSON.stringify(actual);
@@ -116,6 +122,77 @@ eq("profile: an object for a date is refused", cleanProfilePatch({ birth_date: {
 eq("profile: a string for a number is refused", cleanProfilePatch({ birth_lat: "50.45" }), { error: "bad_birth_lat" });
 eq("profile: Infinity is refused", cleanProfilePatch({ natal_moon_lon: Infinity }), { error: "bad_natal_moon_lon" });
 eq("profile: «time unknown» must be true or false", cleanProfilePatch({ birth_time_unknown: "yes" }), { error: "bad_birth_time_unknown" });
+
+
+// ── Hour and language of the messages (C20) ───────────────────────────────
+eq("hour: 9 when nothing is saved", [notifyHourOf(undefined), notifyHourOf(null), DEFAULT_NOTIFY_HOUR], [9, 9, 9]);
+eq("hour: a saved hour is used", [notifyHourOf(0), notifyHourOf(21), notifyHourOf(23)], [0, 21, 23]);
+eq("hour: nonsense falls back to 9", [notifyHourOf(24), notifyHourOf(-1), notifyHourOf(9.5), notifyHourOf("21")], [9, 9, 9, 9]);
+const winter = new Date("2026-12-07T07:05:00Z"); // 09:05 in Kyiv, 02:05 in New York
+eq("hour: local hour in Kyiv and New York", [localHour(winter, "Europe/Kyiv"), localHour(winter, "America/New_York")], [9, 2]);
+eq("hour: India's half-hour offset", localHour(winter, "Asia/Kolkata"), 12);
+eq("slot: 9:05 Kyiv is the 9 o'clock slot", localDay(slotMoment(winter, "Europe/Kyiv", 9)!, "Europe/Kyiv"), "2026-12-07");
+eq("slot: one and two hours late still send", [8, 7].map((h) => slotMoment(winter, "Europe/Kyiv", h) !== null), [true, true]);
+eq("slot: three hours late, or early, do not", [6, 10, 21].map((h) => slotMoment(winter, "Europe/Kyiv", h)), [null, null, null]);
+eq("slot: Vercel's 07:00 UTC run serves 9 in Kyiv in summer too (10:00 local)",
+  slotMoment(new Date("2026-07-06T07:00:00Z"), "Europe/Kyiv", 9) !== null, true);
+// 23:00 slot, run at 01:30 the next day: still yesterday, so no second card.
+const lateNight = new Date("2026-12-07T23:30:00Z"); // 01:30 on the 8th in Kyiv
+eq("slot: a run after midnight belongs to yesterday's 23:00", localDay(slotMoment(lateNight, "Europe/Kyiv", 23)!, "Europe/Kyiv"), "2026-12-07");
+{
+  // Over one day, hourly runs: each hour is handled in exactly three runs,
+  // all naming the same day, so the send log lets one message through.
+  const days = new Set<string>(); let runs = 0;
+  for (let h = 0; h < 24; h++) {
+    const slot = slotMoment(new Date(Date.UTC(2026, 11, 7, h, 5)), "Europe/Kyiv", 14);
+    if (slot) { runs++; days.add(localDay(slot, "Europe/Kyiv")); }
+  }
+  eq("slot: one day, three runs for one hour, one day key", [runs, [...days]], [3, ["2026-12-07"]]);
+}
+
+eq("lang: saved language or Ukrainian", ["ru", "en", "uk", null, "de", 1].map(notifLangOf), ["ru", "en", "uk", "uk", "uk", "uk"]);
+eq("lang: the approved Ukrainian card of the day is unchanged", dailyCardMessage("uk"),
+  "<b>🃏 Твоя карта дня чекає</b>\n\nДоброго ранку! Витягни карту — вона підкаже, на що звернути увагу сьогодні.\n\n" +
+  '<a href="https://ellen-soul.com/uk/studio/daily-card">Витягнути карту дня →</a>');
+eq("lang: Ukrainian dates read as before", fmtDateTime(new Date("2026-08-12T17:46:00Z"), "Europe/Kyiv", "uk"),
+  new Date("2026-08-12T17:46:00Z").toLocaleString("uk-UA", { timeZone: "Europe/Kyiv", weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }));
+eq("lang: English times are 24-hour", fmtDateTime(new Date("2026-08-12T17:46:00Z"), "Europe/Kyiv", "en").includes("20:46"), true);
+{
+  const at = new Date("2026-08-28T04:13:00Z");
+  const eclipse = { type: "lunar" as const, kind: "partial" as const, date: at,
+    umbralBegin: new Date("2026-08-28T03:34:00Z"), umbralEnd: new Date("2026-08-28T04:52:00Z") };
+  for (const lang of NOTIF_LANGS) {
+    const all = [
+      eclipseMessage(eclipse, 20, "Europe/Kyiv", lang),
+      lunarReturnMessage(at, "Europe/Kyiv", lang),
+      weeklyCardMessage(lang), dailyCardMessage(lang),
+      phasePeakMessage({ type: "full", date: at }, 1, "Europe/Kyiv", lang),
+      solarReturnMessage("<Олена>", lang),
+      mercuryRetroMessage({ kind: "retrograde", date: at }, "Europe/Kyiv", lang),
+      mercuryRetroMessage({ kind: "direct", date: at }, "Europe/Kyiv", lang),
+      dailyHoroscopeMessage("день тиску", "10:00–11:30", lang),
+    ];
+    const links = all.flatMap((m) => [...m.matchAll(/href="https:\/\/ellen-soul\.com\/(\w+)\//g)].map((x) => x[1]));
+    eq(`lang ${lang}: every link opens the site in ${lang}`, [...new Set(links)], [lang]);
+    eq(`lang ${lang}: bold tags are closed`, all.every((m) => m.split("<b>").length === m.split("</b>").length), true);
+    eq(`lang ${lang}: a name cannot add markup`, all[5].includes("&lt;Олена&gt;") && !all[5].includes("<Олена>"), true);
+  }
+  eq("lang: Russian sign names", phasePeakMessage({ type: "new", date: at }, 1, "Europe/Kyiv", "ru").includes("♉ Телец"), true);
+  eq("lang: English sign names", phasePeakMessage({ type: "new", date: at }, 1, "Europe/Kyiv", "en").includes("in ♉ Taurus"), true);
+  eq("lang: no Ukrainian left in the English texts",
+    /[іїєґ]/i.test([weeklyCardMessage("en"), dailyCardMessage("en"), lunarReturnMessage(at, "UTC", "en")].join("")), false);
+}
+
+eq("prefs patch: switches, hour and language pass",
+  cleanPrefsPatch({ daily_card: true, notify_hour: 21, notify_lang: "en", user_id: "x", foo: 1 }),
+  { daily_card: true, notify_hour: 21, notify_lang: "en" });
+eq("prefs patch: hour 0 passes", cleanPrefsPatch({ notify_hour: 0 }), { notify_hour: 0 });
+eq("prefs patch: a wrong hour or language is dropped",
+  cleanPrefsPatch({ notify_hour: 24, notify_lang: "de", daily_card: "yes" }), {});
+eq("prefs patch: hour as text or a fraction is dropped", [cleanPrefsPatch({ notify_hour: "9" }), cleanPrefsPatch({ notify_hour: 9.5 })], [{}, {}]);
+eq("prefs: hour and language columns seen only after 0010",
+  [hasTimingColumns({ daily_card: true }), hasTimingColumns({ notify_hour: 9, notify_lang: null }), hasTimingColumns(null)],
+  [false, true, false]);
 
 if (process.exitCode) console.log("\naccount sanity: FAILED");
 else console.log("\naccount sanity: all ok");

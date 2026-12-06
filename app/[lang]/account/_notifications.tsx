@@ -7,17 +7,21 @@
  * switches on brings its settings back; the cron follows the same list
  * (lib/notifications/prefs.ts).
  *
- * Also the time zone the messages show their times in.
+ * Also the hour and the language of the messages (task C20, migration 0010)
+ * and the time zone both are read in. Before 0010 is applied the database has
+ * no hour or language: GET shows no such fields, and the two selects stay
+ * hidden.
  */
 
 import { useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
-import { Bell, ChevronDown, Globe } from "lucide-react";
+import { Bell, ChevronDown, Clock, Globe, Languages } from "lucide-react";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { TOOL_LABELS, type ToolId } from "@/lib/tools-config";
 import {
-  NOTIF_PREF_KEYS, PREF_TOOL, prefIsLive, prefsFromRow,
+  NOTIF_PREF_KEYS, PREF_TOOL, hasTimingColumns, prefIsLive, prefsFromRow,
   type NotifPrefKey, type NotifPrefs,
 } from "@/lib/notifications/prefs";
+import { notifyHourOf } from "@/lib/notifications/schedule";
 import { CabinetCard, Switch } from "./_ui";
 import type { CabinetTexts, Lang } from "./_texts";
 
@@ -66,16 +70,35 @@ export function NotificationsCard({
   initialTz: string | null;
 }) {
   const [prefs, setPrefs] = useState<NotifPrefs | null>(null);
+  /** Hour and language; null until loaded, or while migration 0010 is not applied. */
+  const [timing, setTiming] = useState<Timing | null>(null);
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
   useEffect(() => {
     let alive = true;
     fetch("/api/account/notification-prefs", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
-      .then((data) => { if (alive) setPrefs(prefsFromRow(data?.prefs)); })
+      .then((data) => {
+        if (!alive) return;
+        const row = data?.prefs;
+        setPrefs(prefsFromRow(row));
+        if (!hasTimingColumns(row)) return;
+        const savedLang = LANGS.find((l) => l === row.notify_lang);
+        setTiming({ hour: notifyHourOf(row.notify_hour), lang: savedLang ?? lang });
+        // Nobody chose yet: the language this page is open in becomes the
+        // language of the messages, as the owner asked (C20). Blocked
+        // accounts cannot save, so they are left alone.
+        if (!savedLang && !blocked) {
+          fetch("/api/account/notification-prefs", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ notify_lang: lang }),
+          }).catch(() => {});
+        }
+      })
       .catch(() => { if (alive) setPrefs(prefsFromRow(null)); });
     return () => { alive = false; };
-  }, []);
+  }, [lang, blocked]);
 
   const groups = useMemo(() => {
     const toolOn = (id: ToolId) => enabledTools.includes(id);
@@ -138,6 +161,8 @@ export function NotificationsCard({
         </div>
       ))}
 
+      {timing && <SendTiming t={t} timing={timing} onChange={setTiming} blocked={blocked} />}
+
       <TimeZone t={t} initialTz={initialTz} blocked={blocked} />
     </CabinetCard>
   );
@@ -165,6 +190,89 @@ function PrefRow({ prefKey, t, checked, disabled, onToggle }: {
       </div>
       <Switch id={`${id}-switch`} labelledBy={`${id}-label`} checked={checked} disabled={disabled} onChange={onToggle} />
     </li>
+  );
+}
+
+type Timing = { hour: number; lang: Lang };
+
+const LANGS: readonly Lang[] = ["uk", "ru", "en"];
+/** Each language in its own name: someone who cannot read the page still finds theirs. */
+const LANG_NAMES: Record<Lang, string> = { uk: "Українська", ru: "Русский", en: "English" };
+const HOURS = Array.from({ length: 24 }, (_, h) => h);
+const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
+
+/** The hour and the language of the bot's messages, side by side on a wide screen. */
+function SendTiming({ t, timing, onChange, blocked }: {
+  t: CabinetTexts;
+  timing: Timing;
+  onChange: (next: Timing) => void;
+  blocked: boolean;
+}) {
+  const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const hourId = useId();
+  const langId = useId();
+
+  async function save(next: Timing) {
+    const before = timing;
+    onChange(next);
+    setStatus("saving");
+    try {
+      const res = await fetch("/api/account/notification-prefs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ notify_hour: next.hour, notify_lang: next.lang }),
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      setStatus("saved");
+      setTimeout(() => setStatus((s) => (s === "saved" ? "idle" : s)), 1800);
+    } catch {
+      onChange(before);
+      setStatus("error");
+    }
+  }
+
+  const selectClass = "input-luxury min-h-11 cursor-pointer pr-10 disabled:cursor-not-allowed disabled:opacity-50";
+  const chevron = <ChevronDown aria-hidden size={16} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[#9A6E28]" />;
+
+  return (
+    // data-no-snow: on a divider inside a card snow reads as a grey bar
+    <div data-no-snow className="border-t border-[#C4A97A]/15 pt-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <div className="mb-2 flex items-center gap-1.5">
+            <Clock aria-hidden size={13} className="text-[#9A6E28]" />
+            <label htmlFor={hourId} className="field-label mb-0">{t.send_hour_title}</label>
+            <InfoTip label={t.tip_label(t.send_hour_title)}>{t.send_hour_tip}</InfoTip>
+          </div>
+          <div className="relative">
+            <select id={hourId} value={timing.hour} disabled={blocked} className={selectClass}
+                    onChange={(e) => save({ ...timing, hour: Number(e.target.value) })}>
+              {HOURS.map((h) => <option key={h} value={h}>{hh(h)}</option>)}
+            </select>
+            {chevron}
+          </div>
+        </div>
+        <div>
+          <div className="mb-2 flex items-center gap-1.5">
+            <Languages aria-hidden size={13} className="text-[#9A6E28]" />
+            <label htmlFor={langId} className="field-label mb-0">{t.send_lang_title}</label>
+            <InfoTip label={t.tip_label(t.send_lang_title)}>{t.send_lang_tip}</InfoTip>
+          </div>
+          <div className="relative">
+            <select id={langId} value={timing.lang} disabled={blocked} className={selectClass}
+                    onChange={(e) => save({ ...timing, lang: e.target.value as Lang })}>
+              {LANGS.map((l) => <option key={l} value={l} lang={l}>{LANG_NAMES[l]}</option>)}
+            </select>
+            {chevron}
+          </div>
+        </div>
+      </div>
+      <p className="mt-1 min-h-4 text-xs" aria-live="polite">
+        {status === "saving" && <span className="text-[#7A6A58]">{t.prefs_saving}</span>}
+        {status === "saved" && <span className="text-[#3F6A35]">✓ {t.prefs_saved}</span>}
+        {status === "error" && <span className="text-[#A8432F]">{t.prefs_err}</span>}
+      </p>
+    </div>
   );
 }
 

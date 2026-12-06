@@ -93,3 +93,31 @@ export function prefsFromRow(row: Partial<Record<string, unknown>> | null | unde
   }
   return out;
 }
+
+/**
+ * The hour and the language of the messages (migration 0010, task C20): what
+ * the account page may save besides the switches.
+ */
+export type NotifTiming = { notify_hour?: number; notify_lang?: "uk" | "ru" | "en" };
+
+/**
+ * A request body as the fields the API saves: known switches as booleans, an
+ * hour as a whole number 0–23, a language as uk / ru / en. Anything else is
+ * dropped, so a wrong value never reaches the database.
+ */
+export function cleanPrefsPatch(body: Record<string, unknown>): Partial<NotifPrefs> & NotifTiming {
+  const out: Partial<NotifPrefs> & NotifTiming = {};
+  for (const key of NOTIF_PREF_KEYS) {
+    if (typeof body[key] === "boolean") out[key] = body[key] as boolean;
+  }
+  const h = body.notify_hour;
+  if (typeof h === "number" && Number.isInteger(h) && h >= 0 && h <= 23) out.notify_hour = h;
+  const l = body.notify_lang;
+  if (l === "uk" || l === "ru" || l === "en") out.notify_lang = l;
+  return out;
+}
+
+/** Has the row the hour and language columns, i.e. is migration 0010 applied? */
+export function hasTimingColumns(row: Partial<Record<string, unknown>> | null | undefined): boolean {
+  return !!row && "notify_hour" in row && "notify_lang" in row;
+}

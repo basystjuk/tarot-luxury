@@ -7,6 +7,12 @@ export const SIGNS_UA = [
   "Стрілець", "Козеріг", "Водолій", "Риби",
 ];
 
+export const SIGNS_RU = [
+  "Овен", "Телец", "Близнецы", "Рак",
+  "Лев", "Дева", "Весы", "Скорпион",
+  "Стрелец", "Козерог", "Водолей", "Рыбы",
+];
+
 export const SIGNS_EN = [
   "Aries", "Taurus", "Gemini", "Cancer",
   "Leo", "Virgo", "Libra", "Scorpio",

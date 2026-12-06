@@ -1,9 +1,15 @@
 /**
  * GET /api/cron/notifications
  *
- * Daily 06:00 Kyiv cron that fans out personalised Telegram notifications.
- * Configured via Vercel Cron (see vercel.json). Verified by a CRON_SECRET
- * header to keep it from being triggered by the public.
+ * Hourly job that fans out personalised Telegram notifications. Started by
+ * GitHub Actions every hour (.github/workflows/notifications-hourly.yml) and
+ * by the daily Vercel Cron (vercel.json) as a backup. Verified by a
+ * CRON_SECRET header to keep it from being triggered by the public.
+ *
+ * Each person gets their messages at their own hour, in their own zone, in
+ * the language they chose in the cabinet (task C20, lib/notifications/
+ * schedule.ts and messages.ts). Before migration 0010 nobody has chosen:
+ * 9:00 and Ukrainian for everyone.
  *
  * Categories evaluated each run (per-user, per-preference toggle):
  *   1. eclipse_alerts  — a real eclipse within 36h of "now" (Meeus ch.54)
@@ -19,10 +25,11 @@
  * links to is on in the admin (lib/notifications/prefs.ts), and never to a
  * blocked account.
  *
- * Deduplication: every send writes to notification_log with a unique
- * (user_id, kind, key) key, where key encodes the event date (e.g.
- * "eclipse:2026-08-12"). Re-runs of the cron on the same day skip
- * already-logged users.
+ * Deduplication: before a send, the job claims a notification_log row with
+ * a unique (user_id, kind, key), where key encodes the event date (e.g.
+ * "eclipse:2026-08-12"). A second run that overlaps the first (GitHub and
+ * Vercel at the same hour) cannot claim it again, and the later runs of
+ * the person's window skip it. A failed send gives the claim back.
  *
  * Errors per user are caught and logged — one failure shouldn't abort
  * the whole batch.
@@ -30,11 +37,10 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
-import { sendMessage, isTelegramConfigured, escapeHtml } from "@/lib/telegram/bot";
+import { sendMessage, isTelegramConfigured } from "@/lib/telegram/bot";
 import {
   dateToJD, calcPlanetDeg, findNextLunarReturn, jdToDate,
   findEclipseWithin, type Eclipse,
-  SIGNS_UA, SIGN_GLYPHS,
 } from "@/lib/astro/calculations";
 import { computeNatalSnapshot } from "@/lib/astro/natal-snapshot";
 import { buildDayReading, formatHM, calcPersonalDay, localDayFor } from "@/lib/astro/horoscope";
@@ -45,6 +51,12 @@ import { STUDIO_ZONE } from "@/lib/time/day";
 import { getCachedPublicContent } from "@/lib/public-content";
 import { isToolEnabled, type ToolId } from "@/lib/tools-config";
 import { prefIsLive, prefsFromRow, type NotifPrefKey } from "@/lib/notifications/prefs";
+import {
+  dailyCardMessage, dailyHoroscopeMessage, eclipseMessage, localDay, lunarReturnMessage,
+  mercuryRetroMessage, notifLangOf, phasePeakMessage, solarReturnMessage, weeklyCardMessage,
+  type NotifLang,
+} from "@/lib/notifications/messages";
+import { notifyHourOf, slotMoment } from "@/lib/notifications/schedule";
 
 export const maxDuration = 60; // up to a minute — many small Telegram calls
 
@@ -78,8 +90,9 @@ interface EclipseAlert {
  * the Moon passes through the faint outer shadow only, nothing is visible to
  * the naked eye, and announcing one invites "I looked and saw nothing".
  *
- * Cron runs every 24h against a 36h horizon, so every eclipse is caught with
- * 12–36h of lead time — never "in 0 hours", never after the fact.
+ * Each person is handled once a day, at their hour, against a 36h horizon,
+ * so every eclipse is caught with 12–36h of lead time — never "in 0 hours",
+ * never after the fact.
  */
 function findEclipseAlert(fromJd: number): EclipseAlert | null {
   const eclipse = findEclipseWithin(fromJd, HORIZON_HOURS);
@@ -166,154 +179,7 @@ function isBirthdayIn(birthDate: string | null, now: Date, tz: string): boolean 
   return todayMd === `${mo}-${d}`;
 }
 
-// ── Message templates ──────────────────────────────────────────────────────
-
-/** "ср, 12 серпня о 20:46" in the user's own zone. */
-function fmtDateTime(d: Date, tz: string): string {
-  return d.toLocaleString("uk-UA", {
-    timeZone: tz,
-    weekday: "short", day: "numeric", month: "long",
-    hour: "2-digit", minute: "2-digit",
-  });
-}
-
-/** Just "20:46", for the second and third time in one sentence. */
-function fmtTime(d: Date, tz: string): string {
-  return d.toLocaleString("uk-UA", { timeZone: tz, hour: "2-digit", minute: "2-digit" });
-}
-
-/** "ср, 12 серпня" — no time. */
-function fmtDate(d: Date, tz: string): string {
-  return d.toLocaleString("uk-UA", {
-    timeZone: tz, weekday: "short", day: "numeric", month: "long",
-  });
-}
-
-/** "28 серпня 00:13" — for phases that spill onto the neighbouring date. */
-function fmtDayTime(d: Date, tz: string): string {
-  return d.toLocaleString("uk-UA", {
-    timeZone: tz, day: "numeric", month: "long", hour: "2-digit", minute: "2-digit",
-  });
-}
-
-/** Local calendar day, for deciding whether a bare "05:35" is unambiguous. */
-function localDay(d: Date, tz: string): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit",
-  }).format(d);
-}
-
-/**
- * "Повне сонячне затемнення" — the sub-type now comes from the geometry
- * (Eclipse.kind) instead of being flattened away. Penumbral never reaches
- * here; it is filtered out in findEclipseAlert.
- */
-function eclipseHeadline(eclipse: Eclipse): string {
-  const KIND_UA: Record<string, string> = {
-    total: "Повне", annular: "Кільцеве", hybrid: "Гібридне", partial: "Часткове",
-    penumbral: "Напівтіньове",
-  };
-  const noun = eclipse.type === "solar" ? "сонячне затемнення" : "місячне затемнення";
-  const adj = KIND_UA[eclipse.kind] ?? "";
-  return adj ? `${adj} ${noun}` : noun.charAt(0).toUpperCase() + noun.slice(1);
-}
-
-function eclipseMessage({ eclipse, hoursAhead }: EclipseAlert, tz: string): string {
-  const glyph = eclipse.type === "solar" ? "🌒" : "🌕";
-  const kind = `${glyph} ${eclipseHeadline(eclipse)}`;
-  const { umbralBegin, umbralEnd, date: peak } = eclipse;
-
-  let timing: string;
-  if (umbralBegin && umbralEnd) {
-    // A lunar eclipse's phases can straddle local midnight — in New York the
-    // 28 Aug 2026 eclipse begins on the 27th. Only drop the date when all
-    // three instants share one local day.
-    const sameDay = localDay(umbralBegin, tz) === localDay(peak, tz)
-                 && localDay(umbralEnd,  tz) === localDay(peak, tz);
-    const f = sameDay ? fmtTime : fmtDayTime;
-    timing = `Початок ${f(umbralBegin, tz)} · пік ${f(peak, tz)} · кінець ${f(umbralEnd, tz)}.`;
-  } else {
-    // Solar: a single global maximum. Begin and end differ for every point on
-    // Earth and need the observer's coordinates, so we publish neither.
-    timing = `Пік о ${fmtTime(peak, tz)}.`;
-  }
-
-  return `<b>${kind}</b>\n\n` +
-    `Через ${hoursAhead} год — ${fmtDate(peak, tz)}.\n${timing}\n\n` +
-    `День затемнення — не для нових починань. Спостерігай, відпускай те, що вже не служить, ` +
-    `і не довіряй гострим рішенням сьогодні. Поверни увагу всередину.`;
-}
-
-function lunarReturnMessage(when: Date, tz: string): string {
-  return `<b>🌑 Місячне повернення</b>\n\n` +
-    `Твій особистий «місячний новий місяць» починається ${fmtDateTime(when, tz)}.\n\n` +
-    `Це початок твого 27-денного емоційного циклу. ` +
-    `<a href="https://ellen-soul.com/uk/studio/moon-phase">Подивитись повний прогноз →</a>`;
-}
-
-function weeklyCardMessage(): string {
-  return `<b>🃏 Карта тижня готова</b>\n\n` +
-    `Понеділок — час витягти карту, яка задаватиме тон твого тижня.\n\n` +
-    `<a href="https://ellen-soul.com/uk/studio/daily-card">Витягнути карту тижня →</a>`;
-}
-
-/**
- * The owner's «так», 2026-12-06 (CLAUDE.md rule 8): this text, every morning,
- * to those who switch the daily card on in the cabinet (off by default).
- */
-function dailyCardMessage(): string {
-  return `<b>🃏 Твоя карта дня чекає</b>\n\n` +
-    `Доброго ранку! Витягни карту — вона підкаже, на що звернути увагу сьогодні.\n\n` +
-    `<a href="https://ellen-soul.com/uk/studio/daily-card">Витягнути карту дня →</a>`;
-}
-
-function phasePeakMessage(p: { type: "new" | "full"; date: Date }, moonSignIdx: number, tz: string): string {
-  const phase = p.type === "new" ? "🌑 Новий Місяць" : "🌕 Повний Місяць";
-  return `<b>${phase}</b>\n\n` +
-    `${fmtDateTime(p.date, tz)} — у знаку ${SIGN_GLYPHS[moonSignIdx]} ${SIGNS_UA[moonSignIdx]}.\n\n` +
-    (p.type === "new"
-      ? "Час нових намірів. Посій бажання — цикл починається з чистого аркуша."
-      : "Кульмінація і відпускання. Подивись, що тримає тебе і вже не служить.") +
-    `\n\n<a href="https://ellen-soul.com/uk/studio/moon-phase">Повне послання →</a>`;
-}
-
-function solarReturnMessage(name: string | null): string {
-  const greet = name ? `, ${escapeHtml(name)}` : "";
-  return `<b>☀️ Твоє Соляне повернення</b>\n\n` +
-    `З Днем народження${greet}! Сьогодні Сонце повертається у точку, де воно сяяло у мить твого народження — ` +
-    `починається твій новий особистий рік.\n\n` +
-    `Загадай напрям на 12 місяців уперед. ` +
-    `<a href="https://ellen-soul.com/uk/studio/natal-chart">Подивитись свою натальну карту →</a>`;
-}
-
-function mercuryRetroMessage(s: { kind: "retrograde" | "direct"; date: Date }, tz: string): string {
-  if (s.kind === "retrograde") {
-    return `<b>☿℞ Меркурій ретроградний</b>\n\n` +
-      `З ${fmtDateTime(s.date, tz)} Меркурій починає зворотний рух.\n\n` +
-      `Найближчі тижні — час перепродумати, передомовити, переробити, а не запускати нове. ` +
-      `Двічі перечитуй листи, зберігай бекапи, май запас часу в дорозі.`;
-  }
-  return `<b>☿ Меркурій прямий</b>\n\n` +
-    `З ${fmtDateTime(s.date, tz)} Меркурій знову рухається вперед.\n\n` +
-    `Туман розсіюється — можна підписувати, запускати, рушати з місця те, що зависло.`;
-}
-
-/** Upper-case the first letter — themes are written to follow a name. */
-function capitalise(s: string): string {
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
-
-/**
- * No name in the greeting (owner's call, 2026-08-12). Ukrainian address takes
- * the vocative — "Сергію", not "Сергій" — and generating it reliably for
- * arbitrary and foreign names is not worth the wrongness when it misses.
- */
-function dailyHoroscopeMessage(theme: string, topWindow: string | null): string {
-  let body = `<b>⚡ Сьогодні — турбулентний день</b>\n\nДоброго ранку! ${capitalise(theme)}`;
-  if (topWindow) body += `\n\n🍀 Вікно удачі: <b>${topWindow}</b>`;
-  body += `\n\n<a href="https://ellen-soul.com/uk/studio/horoscope">Повний гороскоп на сьогодні →</a>`;
-  return body;
-}
+// The texts of the messages, in three languages: lib/notifications/messages.ts.
 
 // ── Send + log ─────────────────────────────────────────────────────────────
 
@@ -402,7 +268,7 @@ function natalMoonLonOf(profile: ProfileRow): number | null {
  * the stored natal Moon longitude so users who only gave a birth date
  * still get the lunar weather.
  */
-function readingForProfile(profile: ProfileRow, now: Date, tzOffset: number) {
+function readingForProfile(profile: ProfileRow, now: Date, tzOffset: number, language: NotifLang) {
   const snap = computeNatalSnapshot({
     birth_date: profile.birth_date ?? undefined,
     birth_time: profile.birth_time ?? undefined,
@@ -422,7 +288,7 @@ function readingForProfile(profile: ProfileRow, now: Date, tzOffset: number) {
   return buildDayReading({
     date: now,
     tzOffsetHours: tzOffset,
-    language: "uk",
+    language,
     natal,
     // The web page feeds Personal Day too; without it the Telegram teaser and
     // the page it links to described the same day differently.
@@ -432,29 +298,6 @@ function readingForProfile(profile: ProfileRow, now: Date, tzOffset: number) {
     // No firstName on purpose: the Telegram message already opens with
     // "Доброго ранку, <name>!", and buildTheme would prefix the name a
     // second time — "Доброго ранку Сергій! Сергій, день внутрішнього тиску".
-  });
-}
-
-async function alreadySent(
-  admin: ReturnType<typeof getSupabaseAdmin>,
-  userId: string, kind: string, key: string,
-): Promise<boolean> {
-  if (!admin) return true;
-  const { data } = await admin
-    .from("notification_log")
-    .select("id")
-    .eq("user_id", userId).eq("kind", kind).eq("key", key)
-    .maybeSingle();
-  return Boolean(data);
-}
-
-async function logSent(
-  admin: ReturnType<typeof getSupabaseAdmin>,
-  userId: string, kind: string, key: string, payload: unknown,
-): Promise<void> {
-  if (!admin) return;
-  await admin.from("notification_log").insert({
-    user_id: userId, kind, key, payload,
   });
 }
 
@@ -508,20 +351,35 @@ export async function GET(req: NextRequest) {
 
   let sentCount = 0;
 
+  let outOfHour = 0;
+
   /**
-   * Sends one kind of message to one person, once: the notification_log is
-   * keyed by (user_id, kind, key), so tomorrow's run does not ping again. */
+   * Sends one kind of message to one person, once. The notification_log row
+   * is claimed first: its (user_id, kind, key) is unique, so a run that
+   * overlaps this one, or a later run of the same window, gets a duplicate-
+   * key error and sends nothing. A failed send gives the row back, so the
+   * next run of the window tries again. */
   async function dispatch(
     userId: string, chatId: number | null,
     kind: string, key: string,
     tg: () => string,
     payloadMeta: unknown,
   ): Promise<void> {
-    if (!chatId) return;
-    if (await alreadySent(admin, userId, kind, key)) return;
+    if (!chatId || !admin) return;
+    const claim = await admin.from("notification_log").insert({
+      user_id: userId, kind, key, payload: payloadMeta,
+    });
+    if (claim.error) {
+      // 23505 = already sent (or being sent by another run). Anything else is
+      // logged by code only: the message can repeat what was written.
+      if (claim.error.code !== "23505") console.error("notification_log claim", kind, claim.error.code);
+      return;
+    }
     if (await sendMessage(chatId, tg())) {
       sentCount++;
-      await logSent(admin, userId, kind, key, payloadMeta);
+    } else {
+      await admin.from("notification_log").delete()
+        .eq("user_id", userId).eq("kind", kind).eq("key", key);
     }
   }
 
@@ -535,8 +393,14 @@ export async function GET(req: NextRequest) {
     // Everything below renders in the user's own zone; "today" and the
     // day's slot grid are theirs too, not Kyiv's.
     const tz = zoneOf(profile);
-    const tzOffset = ianaToOffsetHours(now, tz);
-    const isMonday = isMondayIn(now, tz);
+    // Only at the person's hour (9 until they choose; lib/notifications/
+    // schedule.ts). `slot` is a moment inside that hour: "today" is read
+    // from it, so a late run after midnight still belongs to the day before.
+    const slot = slotMoment(now, tz, notifyHourOf(row.notify_hour));
+    if (!slot) { outOfHour++; continue; }
+    const lang = notifLangOf(row.notify_lang);
+    const tzOffset = ianaToOffsetHours(slot, tz);
+    const isMonday = isMondayIn(slot, tz);
 
     try {
       // ── Eclipse alert ─────────────────────────────────────────────────
@@ -546,7 +410,7 @@ export async function GET(req: NextRequest) {
         // either side of it dedupe against each other instead of resending.
         const key = `eclipse:${eclipse.date.toISOString().slice(0, 10)}`;
         await dispatch(profile.id, chatId, "eclipse", key,
-          () => eclipseMessage(eclipseAlert, tz),
+          () => eclipseMessage(eclipse, eclipseAlert.hoursAhead, tz, lang),
           { type: eclipse.type, kind: eclipse.kind });
       }
 
@@ -559,16 +423,16 @@ export async function GET(req: NextRequest) {
           const when = jdToDate(returnJd);
           const key = `lunar_return:${when.toISOString().slice(0, 10)}`;
           await dispatch(profile.id, chatId, "lunar_return", key,
-            () => lunarReturnMessage(when, tz),
+            () => lunarReturnMessage(when, tz, lang),
             { when: when.toISOString() });
         }
       }
 
       // ── Weekly card (Mondays) ────────────────────────────────────────
       if (isMonday && wants("weekly_card")) {
-        const key = `weekly:${now.toISOString().slice(0, 10)}`;
+        const key = `weekly:${localDay(slot, tz)}`;
         await dispatch(profile.id, chatId, "weekly_card", key,
-          () => weeklyCardMessage(),
+          () => weeklyCardMessage(lang),
           {});
       }
 
@@ -576,9 +440,9 @@ export async function GET(req: NextRequest) {
       // Keyed on the person's own date: one a day, and a re-run the same
       // day does not ping again.
       if (wants("daily_card")) {
-        const key = `daily_card:${localDay(now, tz)}`;
+        const key = `daily_card:${localDay(slot, tz)}`;
         await dispatch(profile.id, chatId, "daily_card", key,
-          () => dailyCardMessage(),
+          () => dailyCardMessage(lang),
           {});
       }
 
@@ -592,16 +456,16 @@ export async function GET(req: NextRequest) {
         const signIdx = Math.floor(((moonLonAt % 360) + 360) % 360 / 30);
         const key = `phase_${phasePeak.type}:${phasePeak.date.toISOString().slice(0, 10)}`;
         await dispatch(profile.id, chatId, "moon_phase_peak", key,
-          () => phasePeakMessage(phasePeak, signIdx, tz),
+          () => phasePeakMessage(phasePeak, signIdx, tz, lang),
           { type: phasePeak.type, signIdx });
       }
 
       // ── Solar Return (birthday) ──────────────────────────────────────
-      if (wants("solar_return") && isBirthdayIn(profile.birth_date, now, tz)) {
-        const year = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric" }).format(now);
+      if (wants("solar_return") && isBirthdayIn(profile.birth_date, slot, tz)) {
+        const year = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric" }).format(slot);
         const key = `solar:${year}`;
         await dispatch(profile.id, chatId, "solar_return", key,
-          () => solarReturnMessage(profile.display_name),
+          () => solarReturnMessage(profile.display_name, lang),
           { year });
       }
 
@@ -609,7 +473,7 @@ export async function GET(req: NextRequest) {
       if (mercuryStation && wants("mercury_retrograde")) {
         const key = `mercury_${mercuryStation.kind}:${mercuryStation.date.toISOString().slice(0, 10)}`;
         await dispatch(profile.id, chatId, "mercury_retrograde", key,
-          () => mercuryRetroMessage(mercuryStation, tz),
+          () => mercuryRetroMessage(mercuryStation, tz, lang),
           { kind: mercuryStation.kind });
       }
 
@@ -629,13 +493,13 @@ export async function GET(req: NextRequest) {
       //
       // Flowing days still render on the website — we just stop pinging.
       if (wants("daily_horoscope")) {
-        const reading = readingForProfile(profile, now, tzOffset);
+        const reading = readingForProfile(profile, slot, tzOffset, lang);
         if (reading && reading.quality === "turbulent") {
           const top = reading.windowsOfLuck[0];
           const topWindow = top ? `${formatHM(top.startMinutes)}–${formatHM(top.endMinutes)}` : null;
           const key = `horoscope:${reading.isoDate}`;
           await dispatch(profile.id, chatId, "daily_horoscope", key,
-            () => dailyHoroscopeMessage(reading.theme, topWindow),
+            () => dailyHoroscopeMessage(reading.theme, topWindow, lang),
             { quality: reading.quality });
         }
       }
@@ -648,6 +512,8 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     ok: true,
     eligible: profiles.length,
+    // Linked people whose hour this run is not (they get theirs later).
+    out_of_hour: outOfHour,
     blocked: linked.length - profiles.length,
     sent_telegram: sentCount,
     eclipse_today: !!eclipseAlert,
