@@ -9,7 +9,9 @@
  *   1. eclipse_alerts  — a real eclipse within 36h of "now" (Meeus ch.54)
  *   2. lunar_return    — user's natal Moon return within next 36h
  *   3. weekly_card     — Mondays only; gentle reminder the weekly card refreshed
- *   4. moon_phase_peaks — exact New / Full Moon within next 36h
+ *   4. daily_card      — every day; a reminder to draw the card of the day.
+ *                        Off by default: only those who switch it on get it
+ *   5. moon_phase_peaks — exact New / Full Moon within next 36h
  *   (plus solar_return, mercury_retrograde and daily_horoscope, below)
  *
  * Telegram is the only channel: browser notifications were removed on the
@@ -253,6 +255,16 @@ function weeklyCardMessage(): string {
   return `<b>🃏 Карта тижня готова</b>\n\n` +
     `Понеділок — час витягти карту, яка задаватиме тон твого тижня.\n\n` +
     `<a href="https://ellen-soul.com/uk/studio/daily-card">Витягнути карту тижня →</a>`;
+}
+
+/**
+ * The owner's «так», 2026-12-06 (CLAUDE.md rule 8): this text, every morning,
+ * to those who switch the daily card on in the cabinet (off by default).
+ */
+function dailyCardMessage(): string {
+  return `<b>🃏 Твоя карта дня чекає</b>\n\n` +
+    `Доброго ранку! Витягни карту — вона підкаже, на що звернути увагу сьогодні.\n\n` +
+    `<a href="https://ellen-soul.com/uk/studio/daily-card">Витягнути карту дня →</a>`;
 }
 
 function phasePeakMessage(p: { type: "new" | "full"; date: Date }, moonSignIdx: number, tz: string): string {
@@ -557,6 +569,16 @@ export async function GET(req: NextRequest) {
         const key = `weekly:${now.toISOString().slice(0, 10)}`;
         await dispatch(profile.id, chatId, "weekly_card", key,
           () => weeklyCardMessage(),
+          {});
+      }
+
+      // ── Card of the day (every day) ──────────────────────────────────
+      // Keyed on the person's own date: one a day, and a re-run the same
+      // day does not ping again.
+      if (wants("daily_card")) {
+        const key = `daily_card:${localDay(now, tz)}`;
+        await dispatch(profile.id, chatId, "daily_card", key,
+          () => dailyCardMessage(),
           {});
       }
 

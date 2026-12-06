@@ -54,12 +54,14 @@ export const PREF_TOOL: Record<NotifPrefKey, ToolId | null> = {
 };
 
 /**
- * Settings the cron does not send, so the account page does not offer them.
- * daily_card: there is no message for it yet. The text waits for the owner's
- * «так» (CLAUDE.md rule 8); until then a switch would promise a message that
- * never comes.
+ * Settings the cron does not send yet, so the account page does not offer
+ * them: a new message waits here for the owner's «так» to its text and
+ * audience (CLAUDE.md rule 8), or a switch would promise a message that never
+ * comes. Empty since 2026-12-06, when the owner approved the daily card:
+ * «Перемикач в кабінеті має бути. за замовчуванням має стояти вимкненим»
+ * (off by default: migration 0002 and PREF_DEFAULTS below).
  */
-export const NOT_SENT_YET: ReadonlySet<NotifPrefKey> = new Set<NotifPrefKey>(["daily_card"]);
+export const NOT_SENT_YET: ReadonlySet<NotifPrefKey> = new Set<NotifPrefKey>();
 
 /** What the database gives a new row (migrations 0002, 0003, 0004). */
 export const PREF_DEFAULTS: NotifPrefs = {
