@@ -10,32 +10,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { blockedResponse } from "@/lib/account/blocked";
-
-type ProfilePatch = {
-  display_name?: string | null;
-  full_name?: string | null;
-  birth_date?: string | null;      // YYYY-MM-DD
-  birth_time?: string | null;      // HH:MM
-  birth_place?: string | null;
-  birth_lat?: number | null;
-  birth_lon?: number | null;
-  birth_tz?: string | null;
-  natal_moon_lon?: number | null;
-  /** EPHEMERIS_VERSION that produced natal_moon_lon — see lib/astro/version.ts. */
-  natal_formula_version?: number | null;
-  telegram_username?: string | null;
-  tz?: string | null;              // IANA zone the user lives in now
-  /** «Точний час не знаю» (migration 0009): birth_time then holds 12:00. */
-  birth_time_unknown?: boolean;
-};
-
-const ALLOWED_FIELDS = new Set<keyof ProfilePatch>([
-  "display_name", "full_name",
-  "birth_date", "birth_time", "birth_place",
-  "birth_lat", "birth_lon", "birth_tz",
-  "natal_moon_lon", "natal_formula_version", "telegram_username", "tz",
-  "birth_time_unknown",
-]);
+import { cleanProfilePatch, type ProfilePatch } from "@/lib/account/profile-patch";
+import { readJsonBody } from "@/lib/request-limits";
 
 /**
  * Columns newer than the code that first wrote this route, newest first, with
@@ -69,7 +45,7 @@ export async function GET() {
     .eq("id", user.id)
     .maybeSingle();
   if (error) {
-    console.error("profile read error:", error);
+    console.error("profile read error:", error.code);
     return NextResponse.json({ error: "db_error" }, { status: 500 });
   }
   return NextResponse.json({ profile: data ?? null });
@@ -83,25 +59,14 @@ export async function POST(req: NextRequest) {
   const blocked = await blockedResponse(supa, user.id);
   if (blocked) return blocked;
 
-  let body: unknown;
-  try { body = await req.json(); } catch { return NextResponse.json({ error: "bad_json" }, { status: 400 }); }
-  if (!body || typeof body !== "object") return NextResponse.json({ error: "bad_body" }, { status: 400 });
+  // A profile is a few hundred bytes; 16 KB leaves room and stops a flood.
+  const read = await readJsonBody<Record<string, unknown>>(req, 16 * 1024);
+  if (read.deny) return read.deny;
 
-  // Whitelist + trim — never trust the client to send only allowed fields.
-  const patch: ProfilePatch = {};
-  for (const [k, v] of Object.entries(body)) {
-    if (ALLOWED_FIELDS.has(k as keyof ProfilePatch)) {
-      (patch as Record<string, unknown>)[k] = typeof v === "string" ? v.trim() || null : v;
-    }
-  }
-  if (patch.birth_time_unknown !== undefined && typeof patch.birth_time_unknown !== "boolean") {
-    return NextResponse.json({ error: "bad_birth_time_unknown" }, { status: 400 });
-  }
-
-  // Telegram username — strip leading @ if present, no other validation here.
-  if (typeof patch.telegram_username === "string") {
-    patch.telegram_username = patch.telegram_username.replace(/^@/, "") || null;
-  }
+  // Only the fields a person may change, each of the right type and length.
+  const cleaned = cleanProfilePatch(read.data);
+  if ("error" in cleaned) return NextResponse.json({ error: cleaned.error }, { status: 400 });
+  const patch = cleaned.patch;
 
   // Timezone — a bad zone here would throw inside the notification cron and
   // cost that user every message, so reject it at the door.
@@ -126,7 +91,7 @@ export async function POST(req: NextRequest) {
   let fallback: ProfilePatch = patch;
   for (const [column, migration] of NEWER_COLUMNS) {
     if (!error || fallback[column] === undefined) continue;
-    console.warn(`profile update failed; retrying without ${column} (migration ${migration} not applied?)`, error);
+    console.warn(`profile update failed; retrying without ${column} (migration ${migration} not applied?)`, error.code);
     const { [column]: _drop, ...rest } = fallback;
     void _drop;
     fallback = rest;
@@ -134,7 +99,8 @@ export async function POST(req: NextRequest) {
   }
 
   if (error) {
-    console.error("profile update error:", error);
+    // The code only: a database message can repeat what the person typed (PII).
+    console.error("profile update error:", error.code);
     return NextResponse.json({ error: "db_error" }, { status: 500 });
   }
   return NextResponse.json({ profile: data });

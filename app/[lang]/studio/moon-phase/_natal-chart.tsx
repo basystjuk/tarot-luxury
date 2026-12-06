@@ -342,13 +342,3 @@ export function NatalChartBlock({ language, profile, zodiac, onZodiacChange }: P
   );
 }
 
-/** Apply zodiac transform for house lookup. The natal planet lon stays
- *  tropical; we map it to the same zodiac space the houses are computed
- *  in (here: tropical, with whole-sign defaulting to tropical sign idx). */
-function applyZodiacForHouse(lon: number, jd: number, mode: ZodiacMode): number {
-  // We keep houses in tropical because ASC is tropical. So the planet
-  // lon stays tropical too — the function is here to mark the boundary
-  // where future sidereal-house schemes would diverge.
-  void jd; void mode;
-  return lon;
-}

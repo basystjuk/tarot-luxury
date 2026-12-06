@@ -24,7 +24,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import Image from "next/image";
-import { Sparkles, Download, Share2, HelpCircle } from "lucide-react";
+import { Sparkles, Share2, HelpCircle } from "lucide-react";
 import AnimatedSection from "@/components/ui/AnimatedSection";
 import GoldDivider from "@/components/ui/GoldDivider";
 import { useLanguage } from "@/hooks/useLanguage";

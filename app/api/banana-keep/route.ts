@@ -14,6 +14,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { BACKUP_CHARSET, BACKUP_MAX_CHARS } from "@/lib/banana-tarot/session";
+import { isSameOrigin } from "@/lib/same-origin";
 
 const COOKIE = "bt_keep";
 const PATH = "/api/banana-keep";
@@ -22,17 +23,6 @@ const MAX_AGE_S = 400 * 24 * 60 * 60;
 function noStore(res: NextResponse): NextResponse {
   res.headers.set("Cache-Control", "no-store");
   return res;
-}
-
-/** Запис лише зі сторінок цього ж сайту (інший сайт не може підмінити копію). */
-function sameOrigin(req: NextRequest): boolean {
-  const origin = req.headers.get("origin");
-  if (!origin) return req.headers.get("sec-fetch-site") !== "cross-site";
-  try {
-    return new URL(origin).host === req.nextUrl.host;
-  } catch {
-    return false;
-  }
 }
 
 function valid(text: string): boolean {
@@ -45,7 +35,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!sameOrigin(req)) return noStore(NextResponse.json({ error: "forbidden" }, { status: 403 }));
+  // Запис лише зі сторінок цього ж сайту (інший сайт не може підмінити копію).
+  if (!isSameOrigin(req)) return noStore(NextResponse.json({ error: "forbidden" }, { status: 403 }));
   const declared = Number(req.headers.get("content-length") ?? "0");
   if (declared > BACKUP_MAX_CHARS + 64) return noStore(NextResponse.json({ error: "too_large" }, { status: 413 }));
   const text = (await req.text()).trim();

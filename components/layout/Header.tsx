@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -180,7 +180,7 @@ export default function Header({ snow, decor }: { snow: SnowAmount | null; decor
             <button
               onClick={() => setMenuOpen(true)}
               className="lg:hidden -mr-2 sm:mr-0 p-2 text-[#1C1512] hover:text-[#B8883A] transition-colors"
-              aria-label="Відкрити меню"
+              aria-label={t('header.menu.open')}
             >
               <Menu size={24} />
             </button>
@@ -211,7 +211,7 @@ export default function Header({ snow, decor }: { snow: SnowAmount | null; decor
                 <button
                   onClick={() => setMenuOpen(false)}
                   className="p-2 text-white/70 hover:text-[#D4A853] transition-colors"
-                  aria-label="Закрити меню"
+                  aria-label={t('header.menu.close')}
                 >
                   <X size={28} />
                 </button>

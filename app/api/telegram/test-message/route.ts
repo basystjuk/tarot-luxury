@@ -10,6 +10,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { blockedResponse } from "@/lib/account/blocked";
+import { consumeRateLimit } from "@/lib/rate-limit";
 import { sendMessage, isTelegramConfigured, escapeHtml } from "@/lib/telegram/bot";
 
 export async function POST() {
@@ -23,6 +24,12 @@ export async function POST() {
   if (!user) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
   const blocked = await blockedResponse(supa, user.id);
   if (blocked) return blocked;
+
+  // A few tests an hour are plenty. More would only spend the bot's sending
+  // limits, which everyone's notifications share (R5, 2026-12-06).
+  if (!(await consumeRateLimit("telegram-test", user.id, 5, 60 * 60))) {
+    return NextResponse.json({ error: "rate_limit" }, { status: 429 });
+  }
 
   const { data: profile } = await supa
     .from("profiles")

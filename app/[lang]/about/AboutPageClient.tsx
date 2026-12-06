@@ -1,9 +1,8 @@
 'use client';
 
 import Image from "next/image";
-import Link from "next/link";
 import HeroPhoto from "@/components/ui/HeroPhoto";
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import AnimatedSection from "@/components/ui/AnimatedSection";
 import GoldDivider from "@/components/ui/GoldDivider";
 import { useLanguage } from '@/hooks/useLanguage';

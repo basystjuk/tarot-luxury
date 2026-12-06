@@ -1,11 +1,13 @@
 // middleware.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { refreshSupabaseSession } from '@/lib/supabase/middleware';
+import { isSameOrigin } from '@/lib/same-origin';
 
 const LOCALES = ['uk', 'ru', 'en'] as const;
 type Locale = typeof LOCALES[number];
 // Default locale kept inline below; export-time const was unused after Phase В.
 const COOKIE_NAME = 'NEXT_LOCALE';
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 function detectLocale(req: NextRequest): Locale {
   // 1. Check cookie
@@ -22,6 +24,16 @@ function detectLocale(req: NextRequest): Locale {
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+
+  // ── Writes to the API only from this site's pages (CSRF) ───────────────
+  // A page of another site cannot make a visitor's browser change anything
+  // here: a POST, PUT, PATCH or DELETE that a browser says comes from another
+  // site is refused before any route runs. Requests that are not from a
+  // browser page (Telegram's webhook, cron, curl) carry no Origin and pass.
+  // On top of the SameSite cookies (R5, 2026-12-06).
+  if (pathname.startsWith('/api/') && !SAFE_METHODS.has(req.method) && !isSameOrigin(req)) {
+    return NextResponse.json({ error: 'cross_site' }, { status: 403 });
+  }
 
   // ── Supabase session refresh first ─────────────────────────────────────
   // The SSR package needs this on every request so auth cookies don't
@@ -41,8 +53,12 @@ export async function middleware(req: NextRequest) {
     const requestHeaders = new Headers(req.headers);
     requestHeaders.set('x-locale', prefixLocale);
     const res = NextResponse.next({ request: { headers: requestHeaders } });
-    // Preserve any session cookies Supabase refreshed above.
-    for (const c of supaResponse.cookies.getAll()) res.cookies.set(c.name, c.value);
+    // Preserve any session cookies Supabase refreshed above, with their
+    // attributes. Copying the name and value alone (until R5, 2026-12-06)
+    // dropped SameSite and the lifetime: a refreshed session cookie ended with
+    // the browser session and, in browsers without a SameSite default, went
+    // along with requests from other sites.
+    for (const c of supaResponse.cookies.getAll()) res.cookies.set(c);
     return res;
   }
   if (pathname.startsWith('/admin') || pathname.startsWith('/api') || pathname.startsWith('/_next') || pathname.includes('.')) return supaResponse;
@@ -52,10 +68,9 @@ export async function middleware(req: NextRequest) {
   // Preserve trailing slash and search params
   redirectUrl.search = req.nextUrl.search;
   const response = NextResponse.redirect(redirectUrl, 307);
-  // Copy any cookies Supabase wrote during session refresh onto the redirect.
-  for (const c of supaResponse.cookies.getAll()) {
-    response.cookies.set(c.name, c.value);
-  }
+  // Copy any cookies Supabase wrote during session refresh onto the
+  // redirect, attributes included (see above).
+  for (const c of supaResponse.cookies.getAll()) response.cookies.set(c);
   response.cookies.set(COOKIE_NAME, locale, { path: '/', maxAge: 60 * 60 * 24 * 365 });
   return response;
 }

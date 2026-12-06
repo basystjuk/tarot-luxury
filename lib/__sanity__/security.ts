@@ -13,6 +13,8 @@ import {
 } from "../admin-session";
 import { consumeMemoryLimit } from "../rate-limit-memory";
 import { escapeHtml } from "../telegram/bot";
+import { safeNextPath } from "../safe-redirect";
+import { isSameOrigin } from "../same-origin";
 
 function eq(label: string, actual: unknown, expected: unknown) {
   const a = JSON.stringify(actual);
@@ -72,5 +74,30 @@ eq(
   escapeHtml('<a href="https://evil.example">Ellen</a>'),
   '&lt;a href="https://evil.example"&gt;Ellen&lt;/a&gt;',
 );
+
+// ── The address after signing in (R5) ─────────────────────────────────────
+const HOME = "/uk/account";
+eq("next: missing → the cabinet", safeNextPath(null, HOME), HOME);
+eq("next: a path on the site passes", safeNextPath("/ru/studio/daily-card?x=1#top", HOME), "/ru/studio/daily-card?x=1#top");
+eq("next: another site is refused", safeNextPath("https://evil.example/", HOME), HOME);
+eq("next: //host is refused", safeNextPath("//evil.example/", HOME), HOME);
+eq("next: /\\host is refused", safeNextPath("/\\evil.example/", HOME), HOME);
+eq("next: a tab that parsing would drop is refused", safeNextPath("/\t/evil.example/", HOME), HOME);
+eq("next: a line break is refused", safeNextPath("/\n/evil.example/", HOME), HOME);
+eq("next: javascript: is refused", safeNextPath("javascript:alert(1)", HOME), HOME);
+eq("next: a relative path is refused", safeNextPath("uk/account", HOME), HOME);
+eq("next: an encoded //host stays a path here", safeNextPath("/%2F%2Fevil.example", HOME), "/%2F%2Fevil.example");
+eq("next: dot segments stay on the site", safeNextPath("/uk/../../evil", HOME), "/evil");
+eq("next: very long is refused", safeNextPath("/" + "a".repeat(600), HOME), HOME);
+
+// ── Writes only from this site's pages (R5) ───────────────────────────────
+const post = (headers: Record<string, string>) =>
+  new Request("https://ellen-soul.com/api/account/profile", { method: "POST", headers });
+eq("origin: this site passes", isSameOrigin(post({ origin: "https://ellen-soul.com" })), true);
+eq("origin: another site is refused", isSameOrigin(post({ origin: "https://evil.example" })), false);
+eq("origin: a look-alike host is refused", isSameOrigin(post({ origin: "https://ellen-soul.com.evil.example" })), false);
+eq("origin: \"null\" is refused", isSameOrigin(post({ origin: "null" })), false);
+eq("origin: none, not a browser (webhook, cron) passes", isSameOrigin(post({})), true);
+eq("origin: none, but the browser says cross-site, is refused", isSameOrigin(post({ "sec-fetch-site": "cross-site" })), false);
 
 console.log("\nsecurity sanity checks done");

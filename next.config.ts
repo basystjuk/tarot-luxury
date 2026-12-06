@@ -21,18 +21,14 @@ const POSTHOG_HOST_DEFAULT = "/ingest"; // reverse-proxy via the rewrites below
 const SUPABASE_URL_DEFAULT  = "https://mkwchhvaaycmuvlsitfn.supabase.co";
 const SUPABASE_ANON_DEFAULT = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rd2NoaHZhYXljbXV2bHNpdGZuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk3MDUwMTYsImV4cCI6MjA5NTI4MTAxNn0.I4oLt7KTaN_GPGWgWNf4F_Nlgr2QIaWt32MunQOm2OY";
 
-// Telegram channel + bot username are also public — only the bot TOKEN is
-// secret. Channel handle is whatever Ellen uses; bot username is fixed by
-// BotFather. Set TELEGRAM_BOT_TOKEN in Vercel env to activate notifications.
-const TELEGRAM_CHANNEL_DEFAULT  = "@ellen_rouge";
-
 const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_POSTHOG_KEY:       process.env.NEXT_PUBLIC_POSTHOG_KEY       ?? POSTHOG_KEY_DEFAULT,
     NEXT_PUBLIC_POSTHOG_HOST:      process.env.NEXT_PUBLIC_POSTHOG_HOST      ?? POSTHOG_HOST_DEFAULT,
     NEXT_PUBLIC_SUPABASE_URL:      process.env.NEXT_PUBLIC_SUPABASE_URL      ?? SUPABASE_URL_DEFAULT,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? SUPABASE_ANON_DEFAULT,
-    TELEGRAM_CHANNEL_ID:           process.env.TELEGRAM_CHANNEL_ID           ?? TELEGRAM_CHANNEL_DEFAULT,
+    // The Telegram channel is not here: the server reads it at run time
+    // (lib/telegram/bot.ts), and the pages do not need it.
   },
   images: {
     remotePatterns: [
@@ -61,9 +57,10 @@ const nextConfig: NextConfig = {
       { source: "/ingest/decide",        destination: "https://eu.i.posthog.com/decide" },
     ];
   },
-  // Baseline security headers. Framing is blocked only for the admin panel
-  // (clickjacking); the public site stays embeddable for third-party tools
-  // such as analytics heatmap overlays.
+  // Baseline security headers. Framing is blocked for the admin panel and the
+  // account pages (clickjacking: another site could show them in a frame and
+  // trick a click on «Видалити профіль»); the public site stays embeddable
+  // for third-party tools such as analytics heatmap overlays.
   async headers() {
     return [
       {
@@ -75,6 +72,14 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/admin/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+        ],
+      },
+      {
+        // `:path*` also matches /uk/account itself (R5, 2026-12-06).
+        source: "/:lang(uk|ru|en)/account/:path*",
         headers: [
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
