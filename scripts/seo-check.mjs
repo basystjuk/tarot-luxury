@@ -2,7 +2,7 @@
 //
 // Reads the sitemap, fetches each page as Googlebot does before running any
 // script, and checks the HTML: canonical and og:url are the page itself, the
-// brand is in the title once, a description and an h1 are there. Prints one line
+// brand is in the title exactly once, a description and an h1 are there. Prints one line
 // per problem and exits with 1 if there was any. Read-only: GET requests only.
 //
 //   node scripts/seo-check.mjs                      # the live site
@@ -42,8 +42,10 @@ async function audit(liveUrl) {
 
   if (canonical !== liveUrl) problems.push(`canonical is ${canonical || "missing"}`);
   if (ogUrl !== liveUrl) problems.push(`og:url is ${ogUrl || "missing"}`);
-  if ((title.match(/Ellen Soul/g) ?? []).length > 1) problems.push(`brand twice in the title: ${title}`);
+  const brands = (title.match(/Ellen Soul/g) ?? []).length;
+  if (brands > 1) problems.push(`brand twice in the title: ${title}`);
   if (!title) problems.push("no title");
+  else if (brands === 0) problems.push(`no brand in the title: ${title}`);
   if (description.length < 50) problems.push(`description too short (${description.length})`);
   if (!h1) problems.push("no h1 in the HTML");
   if (/noindex/.test(robots)) problems.push("noindex, yet in the sitemap");

@@ -55,6 +55,7 @@ export function pageMetadata({
   title,
   description,
   index = true,
+  childTemplate = false,
 }: {
   lang: Lang;
   /** After the language: "/about", "/studio/numerology". */
@@ -64,12 +65,19 @@ export function pageMetadata({
   description: string;
   /** false: kept out of search (noindex), links still followed. */
   index?: boolean;
+  /**
+   * true in a layout whose child segments set titles of their own (Soul
+   * Studio and its tools). Next hands the title template down one level
+   * only, so such a layout repeats it for them; without it the tools' titles
+   * went out without the brand.
+   */
+  childTemplate?: boolean;
 }): Metadata {
   const url = `${SITE_URL}/${lang}${path}`;
   // The title template does not reach Open Graph, so the brand goes in here.
   const shared = title + BRAND_SUFFIX;
   return {
-    title,
+    title: childTemplate ? { default: title, template: `%s${BRAND_SUFFIX}` } : title,
     description,
     alternates: languageAlternates(lang, path),
     openGraph: {
