@@ -15,7 +15,7 @@ import CelebrationOverlay from '@/components/celebration/CelebrationOverlay';
 import BirthdayAtmosphere from '@/components/celebration/BirthdayAtmosphere';
 import BrowserSignals from '@/components/celebration/BrowserSignals';
 import Snow from '@/components/snow/Snow';
-import { getCachedPublicContent } from '@/lib/public-content';
+import { getCachedPublicContent, getLowestServicePrice } from '@/lib/public-content';
 import { normalizeSnow, snowNow } from '@/lib/snow';
 // Vercel Analytics disabled — PostHog (Phase Б) is our product analytics
 // and Hobby plan's Vercel Analytics has a 1500-event/month cap that's
@@ -38,57 +38,62 @@ const jost = Jost({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  verification: {
-    google: "uOeNH2M5FM74fR_GB7chXlyrt8WdR6RA_fJFnq6l0qM",
-  },
-  title: {
-    default: "Ellen Soul — Таролог онлайн | Розклади таро на відносини",
-    template: "%s | Ellen Soul",
-  },
-  description:
-    "Ellen Soul — таролог-емпат з 5+ роками практики та 500+ консультаціями. Розклади таро на відносини, любов, вибір шляху. Онлайн-консультації від $20.",
-  keywords: [
-    "таролог онлайн",
-    "таро консультація",
-    "розклад таро на відносини",
-    "таро онлайн",
-    "таро на любов",
-    "таролог",
-    "Ellen Soul таро",
-    "таро відносини",
-    "онлайн таро",
-    "розклад таро",
-  ],
-  authors: [{ name: "Ellen Soul" }],
-  creator: "Ellen Soul",
-  robots: { index: true, follow: true },
-  alternates: {
-    canonical: "https://ellen-soul.com",
-  },
-  openGraph: {
-    type: "website",
-    locale: "uk_UA",
-    url: "https://ellen-soul.com",
-    siteName: "Ellen Soul Таро",
-    title: "Ellen Soul — Таролог онлайн | Розклади таро на відносини",
+// "From $X" follows the admin prices, as in every [lang] layout: this text is
+// what pages outside /uk /ru /en (404 etc.) show, and it said $20 at a $30 minimum.
+export async function generateMetadata(): Promise<Metadata> {
+  const from = await getLowestServicePrice();
+  return {
+    verification: {
+      google: "uOeNH2M5FM74fR_GB7chXlyrt8WdR6RA_fJFnq6l0qM",
+    },
+    title: {
+      default: "Ellen Soul — Таролог онлайн | Розклади таро на відносини",
+      template: "%s | Ellen Soul",
+    },
     description:
-      "Таролог-емпат з 5+ роками практики. Розклади на відносини, любов, вибір шляху. Онлайн від $20.",
-    images: [
-      {
-        url: "https://ellen-soul.com/og-image.jpg",
-        width: 1200,
-        height: 630,
-        alt: "Ellen Soul — таролог онлайн",
-      },
+      `Ellen Soul — таролог-емпат з 5+ роками практики та 500+ консультаціями. Розклади таро на відносини, любов, вибір шляху. Онлайн-консультації від ${from}.`,
+    keywords: [
+      "таролог онлайн",
+      "таро консультація",
+      "розклад таро на відносини",
+      "таро онлайн",
+      "таро на любов",
+      "таролог",
+      "Ellen Soul таро",
+      "таро відносини",
+      "онлайн таро",
+      "розклад таро",
     ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Ellen Soul — Таролог онлайн",
-    description: "Розклади таро на відносини, любов та вибір шляху. Онлайн від $20.",
-  },
-};
+    authors: [{ name: "Ellen Soul" }],
+    creator: "Ellen Soul",
+    robots: { index: true, follow: true },
+    alternates: {
+      canonical: "https://ellen-soul.com",
+    },
+    openGraph: {
+      type: "website",
+      locale: "uk_UA",
+      url: "https://ellen-soul.com",
+      siteName: "Ellen Soul Таро",
+      title: "Ellen Soul — Таролог онлайн | Розклади таро на відносини",
+      description:
+        `Таролог-емпат з 5+ роками практики. Розклади на відносини, любов, вибір шляху. Онлайн від ${from}.`,
+      images: [
+        {
+          url: "https://ellen-soul.com/og-image.jpg",
+          width: 1200,
+          height: 630,
+          alt: "Ellen Soul — таролог онлайн",
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: "Ellen Soul — Таролог онлайн",
+      description: `Розклади таро на відносини, любов та вибір шляху. Онлайн від ${from}.`,
+    },
+  };
+}
 
 export default async function RootLayout({
   children,

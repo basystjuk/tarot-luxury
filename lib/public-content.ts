@@ -18,7 +18,7 @@ import { after } from "next/server";
 import { contentDefaults } from "./content-defaults";
 import { getContentStore, parseContentDocument, waitForVersion, withoutPrivateKeys, type ContentStore } from "./content-store";
 import { DEFAULT_TOOLS_ENABLED, toolsOrder } from "./tools-config";
-import { DEFAULT_SERVICES, lowestPrice, type ServiceItem } from "./data/services";
+import { DEFAULT_ORG, DEFAULT_SERVICES, lowestPrice, type OrgItem, type ServiceItem } from "./data/services";
 import { faqFor, type FaqItem } from "./data/faq";
 
 export const CONTENT_CACHE_TAG = "site-content";
@@ -114,6 +114,12 @@ export const getCachedPublicContent = (): Promise<PublicContent> => cachedPublic
 export async function getPublicServices(): Promise<ServiceItem[]> {
   const stored = (await getCachedPublicContent()).services as ServiceItem[] | undefined;
   return Array.isArray(stored) && stored.length > 0 ? stored : DEFAULT_SERVICES;
+}
+
+/** The practical notes under the services (payment, urgent answer, extension) as edited in the admin. */
+export async function getPublicOrg(): Promise<OrgItem[]> {
+  const stored = (await getCachedPublicContent()).org as OrgItem[] | undefined;
+  return Array.isArray(stored) && stored.length > 0 ? stored : DEFAULT_ORG;
 }
 
 /** "From $X" in search descriptions: the cheapest admin price, as the visitor sees it. */

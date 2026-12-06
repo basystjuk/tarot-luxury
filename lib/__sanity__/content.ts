@@ -215,6 +215,42 @@ function seo() {
   eq("JSON-LD: same data after parsing", JSON.parse(out).a, "</script><script>alert(1)</script>");
 }
 
+/**
+ * Prices live only in the admin (lib/data/services.ts is the fallback copy).
+ * A price typed into a page, or a client page that starts from the code list
+ * and fetches the admin one later, put old prices into the HTML that search
+ * engines and AI assistants read: /services said $20/$60/$100 for months while
+ * the admin said $30/$75/$120 (2026-12-06).
+ */
+function pricesOnlyFromAdmin() {
+  const root = process.cwd();
+  const skip = /(^|\/)(node_modules|\.next|\.test-build|__sanity__|banana-tarot)(\/|$)|^app\/admin\/|^lib\/data\/services\.ts$/;
+  const files: string[] = [];
+  const walk = (dir: string) => {
+    for (const e of readdirSync(path.join(root, dir), { withFileTypes: true })) {
+      const rel = dir ? `${dir}/${e.name}` : e.name;
+      if (skip.test(rel)) continue;
+      if (e.isDirectory()) walk(rel);
+      else if (/\.(tsx?|json|md|txt)$/.test(e.name)) files.push(rel);
+    }
+  };
+  for (const dir of ["app", "components", "lib", "hooks", "contexts", "public"]) {
+    try { walk(dir); } catch { /* folder absent */ }
+  }
+  const typed: string[] = [];
+  const clientDefaults: string[] = [];
+  for (const rel of files) {
+    const text = readFileSync(path.join(root, rel), "utf8");
+    text.split("\n").forEach((line, i) => {
+      if (/^\s*(\/\/|\*|\/\*)/.test(line)) return; // comments may quote old prices
+      if (/\$\s?\d{2,}|\d+\s?(USD|грн|долар|доллар|dollars?)\b/i.test(line)) typed.push(`${rel}:${i + 1}`);
+    });
+    if (/^\s*["']use client["']/.test(text) && /\bDEFAULT_(SERVICES|ORG)\b/.test(text)) clientDefaults.push(rel);
+  }
+  eq("prices: none typed outside the admin and its fallback copy", typed, []);
+  eq("prices: no client page starts from the code list", clientDefaults, []);
+}
+
 function prices() {
   eq("lowestPrice: admin order does not matter", lowestPrice([{ price: "$120" }, { price: "$30" }, { price: "$75" }]), "$30");
   eq("lowestPrice: blank and text-only prices skipped", lowestPrice([{ price: "" }, { price: "за домовленістю" }, { price: " $40 " }]), "$40");
@@ -226,6 +262,7 @@ function prices() {
   await contentStore();
   await cdnWait();
   prices();
+  pricesOnlyFromAdmin();
   gallery();
   studio();
   toolOrder();
