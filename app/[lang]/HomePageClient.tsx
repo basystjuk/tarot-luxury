@@ -11,7 +11,7 @@ import ToolsCarousel from "@/components/home/ToolsCarousel";
 import * as Accordion from "@radix-ui/react-accordion";
 import { useLanguage } from '@/hooks/useLanguage';
 import type { StudioToolItem } from "@/lib/data/studio-tools";
-import { DEFAULT_SERVICES, type ServiceItem } from "@/lib/data/services";
+import type { ServiceItem } from "@/lib/data/services";
 
 /**
  * The prices come from the server (page.tsx) as edited in the admin, so the
@@ -34,9 +34,9 @@ export default function HomePageClient({ photoUrl, tools, services: apiServices 
     ? ["5+ years of practice", "Clients from 12 countries"]
     : ["5+ років практики", "Клієнти з 12 країн"];
 
+  // Only the admin price: a service removed there shows no price rather than an old one from the code.
   const priceOf = (id: string) =>
-    apiServices.find((s) => s.id === id)?.price ??
-    DEFAULT_SERVICES.find((s) => s.id === id)?.price ?? "";
+    apiServices.find((s) => s.id === id)?.price ?? "";
 
   const services = isRu ? [
     { icon: "❓", title: "Один вопрос", description: "Детальный анализ одного волнующего вопроса через призму карт таро.", price: priceOf("question"), href: `/${language}/services#question` },

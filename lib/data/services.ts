@@ -37,6 +37,13 @@ export interface OrgItem {
   text_en: string;
 }
 
+/**
+ * Only a fallback: the site shows the services and prices edited in the admin
+ * (Vercel Blob, lib/public-content.ts), on the server. These show up only if
+ * the storage cannot be read. Kept equal to the admin prices of 2026-12-06 so a
+ * storage failure does not bring back old prices. Prices never go anywhere
+ * else in the code: `npm test` fails on a "$NN" in a page or component.
+ */
 export const DEFAULT_SERVICES: ServiceItem[] = [
   {
     id: "question",
@@ -46,7 +53,7 @@ export const DEFAULT_SERVICES: ServiceItem[] = [
     subtitle_uk: "Детальний розбір",
     title_en: "One Question",
     subtitle_en: "Detailed analysis",
-    price: "$20",
+    price: "$30",
     desc_ru: "Детальный анализ одного волнующего вопроса через призму карт таро.",
     desc_uk: "Детальний аналіз одного хвилюючого питання через призму карт таро.",
     desc_en: "Detailed analysis of one burning question through the lens of tarot cards.",
@@ -74,7 +81,7 @@ export const DEFAULT_SERVICES: ServiceItem[] = [
     subtitle_uk: "2 питання",
     title_en: "Relationship Spread Lite",
     subtitle_en: "2 questions",
-    price: "$30",
+    price: "$40",
     desc_ru: "Расклад для прояснения ситуации в отношениях — два ключевых вопроса.",
     desc_uk: "Розклад для прояснення ситуації у відносинах — два ключових питання.",
     desc_en: "A spread to clarify a relationship situation — two key questions.",
@@ -102,7 +109,7 @@ export const DEFAULT_SERVICES: ServiceItem[] = [
     subtitle_uk: "4 питання",
     title_en: "Relationship Spread",
     subtitle_en: "4 questions",
-    price: "$50",
+    price: "$60",
     desc_ru: "Полный анализ отношений: прошлое, настоящее, будущее и скрытые мотивы.",
     desc_uk: "Повний аналіз відносин: минуле, теперішнє, майбутнє та приховані мотиви.",
     desc_en: "Full relationship analysis: past, present, future and hidden motives.",
@@ -133,7 +140,7 @@ export const DEFAULT_SERVICES: ServiceItem[] = [
     subtitle_uk: "6 питань",
     title_en: "Triangle Spread",
     subtitle_en: "6 questions",
-    price: "$60",
+    price: "$75",
     desc_ru: "Комплексный расклад для глубокого понимания ситуации с треугольником отношений.",
     desc_uk: "Комплексний розклад для глибокого розуміння ситуації з трикутником відносин.",
     desc_en: "A comprehensive spread for deep understanding of a love triangle situation.",
@@ -167,7 +174,7 @@ export const DEFAULT_SERVICES: ServiceItem[] = [
     subtitle_uk: "6 питань",
     title_en: "Amour Spread",
     subtitle_en: "6 questions",
-    price: "$60",
+    price: "$75",
     desc_ru: "Специализированный расклад на любовь и отношения — шесть ключевых аспектов.",
     desc_uk: "Спеціалізований розклад на кохання та відносини — шість ключових аспектів.",
     desc_en: "A specialised spread for love and relationships — six key aspects.",
@@ -201,7 +208,7 @@ export const DEFAULT_SERVICES: ServiceItem[] = [
     subtitle_uk: "Комплексний аналіз",
     title_en: "Monthly Forecast",
     subtitle_en: "Comprehensive analysis",
-    price: "$65",
+    price: "$80",
     desc_ru: "Разбор по основным сферам жизни, совет, сюрприз и главная энергия месяца.",
     desc_uk: "Розбір по основних сферах життя, порада, сюрприз та головна енергія місяця.",
     desc_en: "A breakdown across the main areas of life, advice, surprise and the main energy of the month.",
@@ -232,7 +239,7 @@ export const DEFAULT_SERVICES: ServiceItem[] = [
     subtitle_uk: "1 година наживо",
     title_en: "Online Tarot Session",
     subtitle_en: "1 hour live",
-    price: "$100",
+    price: "$120",
     desc_ru: "В течение часа можете задать любое количество вопросов на разные сферы жизни. Общение, после которого становится легче и обретается внутреннее спокойствие.",
     desc_uk: "Протягом години можете ставити будь-яку кількість питань на різні сфери життя. Спілкування, після якого стає легше та знаходиться внутрішній спокій.",
     desc_en: "During one hour you can ask any number of questions across different life areas. A conversation after which you feel lighter and find inner peace.",
@@ -275,9 +282,9 @@ export const DEFAULT_ORG: OrgItem[] = [
   },
   {
     id: "urgent",
-    text_ru: "За срочный ответ в течение часа — дополнительная плата в размере 50% стоимости расклада.",
-    text_uk: "За терміновий ответ протягом години — додаткова плата у розмірі 50% вартості розкладу.",
-    text_en: "For an urgent response within one hour — an additional charge of 50% of the spread cost.",
+    text_ru: "За срочный ответ в течение часа — дополнительная плата в размере 100% стоимости расклада.",
+    text_uk: "За терміновий ответ протягом години — додаткова плата у розмірі 100% вартості розкладу.",
+    text_en: "For an urgent response within one hour — an additional charge of 100% of the spread cost.",
   },
   {
     id: "extension",
