@@ -191,7 +191,7 @@ export function ActivationBlock({ language, payload }: Props) {
             {loading ? <><Loader2 size={14} className="animate-spin" /> {t.loading}</>
                      : <><Sparkles size={14} /> {t.cta}</>}
           </button>
-          {error && <p className="text-sm text-[#9A6E28] mt-3 text-center">{error}</p>}
+          {error && <p role="alert" className="field-error mt-3 text-center">{error}</p>}
         </>
       )}
     </div>

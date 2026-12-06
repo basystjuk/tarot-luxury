@@ -591,7 +591,7 @@ export default function BananaTarot({ geoCountry }: { geoCountry: string | null 
   const attemptsLeft = view ? MAX_ATTEMPTS - view.draws.length : 0;
   const ageNote = tier === "legend" ? ui.legendNote : tier === "mature" ? ui.matureNote : "";
   const saveMsg = save === "saving" ? ui.saving : save === "done" ? ui.saveDone : save === "error" ? ui.saveError : "";
-  const label = "mb-2 block text-xs uppercase tracking-widest text-[#B8883A]";
+  const label = "field-label";
 
   return (
     <>
@@ -699,7 +699,7 @@ export default function BananaTarot({ geoCountry }: { geoCountry: string | null 
                 </div>
               </div>
               {error && (
-                <p id="bt-error" role="alert" className="text-sm text-[#A8432F]">
+                <p id="bt-error" role="alert" className="field-error">
                   {error === "girl" ? ui.errGirlName : error === "guy" ? ui.errGuyName : ui.errGuyAge}
                 </p>
               )}

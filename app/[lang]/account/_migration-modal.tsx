@@ -234,7 +234,7 @@ export function MigrationModal({ language, onImported }: Props) {
               )}
             </ul>
 
-            {error && <p className="text-sm text-[#9A6E28] mb-3">{error}</p>}
+            {error && <p role="alert" className="field-error mb-3">{error}</p>}
 
             <div className="flex items-center gap-3">
               <button

@@ -1,17 +1,22 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Send, CheckCircle } from 'lucide-react';
+import { useState, useEffect, useId } from 'react';
+import { Send } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useProfile } from '@/hooks/useProfile';
 import { fullNameOf, telegramUsernameOf } from '@/lib/account/profile-fields';
 import { DEFAULT_CONTACTS } from '@/lib/content-defaults';
+import FormSuccess from './FormSuccess';
+import { SOCIAL_LINKS } from './SocialIcons';
 
 type ContactMethod = 'telegram' | 'whatsapp' | 'instagram';
 
 interface Props {
   defaultTopic?: string;
-  onSuccess?: () => void;
+  /** The request reached Ellen: the thank-you now stands in the form's place. */
+  onSent?: () => void;
+  /** «Close» under the thank-you (the booking window passes its close). */
+  onDone?: () => void;
 }
 
 function TelegramIcon() {
@@ -78,10 +83,12 @@ const isEmpty = (v: string) => v.length <= 1; // just @ or +
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-export default function BookingFormContent({ defaultTopic, onSuccess }: Props) {
+export default function BookingFormContent({ defaultTopic, onSent, onDone }: Props) {
   const { language } = useLanguage();
   const isRu = language === 'ru';
   const isEn = language === 'en';
+  // The form is on /contacts and in the booking window, at times both at once.
+  const uid = useId();
 
   const TOPICS_FALLBACK = isRu
     ? ['Один вопрос', 'Расклад Амур', 'Онлайн таро сессия', 'Личный запрос']
@@ -235,31 +242,55 @@ export default function BookingFormContent({ defaultTopic, onSuccess }: Props) {
       return;
     }
     setSubmitted(true);
-    onSuccess?.();
+    onSent?.();
   };
 
   if (submitted) {
     return (
-      <div className="flex flex-col items-center text-center py-10">
-        <CheckCircle size={48} className="text-[#B8883A] mb-4" />
-        <h3
-          className="text-2xl text-[#1C1512] mb-3"
-          style={{ fontFamily: 'var(--font-cormorant)', fontWeight: 500 }}
-        >
-          {isRu ? 'Спасибо!' : isEn ? 'Thank you!' : 'Дякую!'}
-        </h3>
-        <p className="text-[#7A6A58] text-sm">
+      <FormSuccess
+        title={isRu ? 'Спасибо!' : isEn ? 'Thank you!' : 'Дякую!'}
+        actions={
+          <>
+            <a
+              href={SOCIAL_LINKS.telegram}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-primary w-full justify-center sm:w-auto"
+            >
+              <TelegramIcon />
+              {isRu ? 'Подписаться на канал' : isEn ? 'Join the channel' : 'Підписатись на канал'}
+            </a>
+            {onDone && (
+              <button
+                type="button"
+                onClick={onDone}
+                className="min-h-11 px-4 text-sm text-[#7A6A58] underline-offset-4 transition-colors hover:text-[#1C1512] hover:underline"
+              >
+                {isRu ? 'Закрыть' : isEn ? 'Close' : 'Закрити'}
+              </button>
+            )}
+          </>
+        }
+      >
+        <p>
           {isRu
-            ? 'Я получила ваше сообщение и свяжусь в течение 24 часов.'
+            ? 'Я получила вашу заявку и свяжусь с вами в течение 24 часов.'
             : isEn
-            ? 'I received your message and will get back to you within 24 hours.'
-            : "Я отримала ваше повідомлення і зв'яжуся протягом 24 годин."}
+            ? 'I have your request and will get back to you within 24 hours.'
+            : 'Я отримала вашу заявку і звʼяжуся з вами протягом 24 годин.'}
         </p>
-      </div>
+        <p className="mt-2">
+          {isRu
+            ? 'Пока ждёте — загляните в мой Telegram-канал.'
+            : isEn
+            ? 'While you wait, have a look at my Telegram channel.'
+            : 'Поки чекаєте — зазирніть у мій Telegram-канал.'}
+        </p>
+      </FormSuccess>
     );
   }
 
-  const btnBase    = 'flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 border';
+  const btnBase    = 'flex min-h-11 items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 border';
   const btnActive  = 'bg-[#B8883A] text-white border-[#B8883A]';
   const btnInactive = 'bg-transparent text-[#7A6A58] border-[rgba(196,169,122,0.4)] hover:border-[#B8883A] hover:text-[#B8883A]';
 
@@ -273,13 +304,15 @@ export default function BookingFormContent({ defaultTopic, onSuccess }: Props) {
 
       {/* Name */}
       <div>
-        <label className="block text-xs text-[#7A6A58] mb-2 tracking-wide">
+        <label htmlFor={`${uid}-name`} className="field-label">
           {isRu ? 'Ваше имя' : isEn ? 'Your name' : "Ваше ім'я"}
         </label>
         <input
+          id={`${uid}-name`}
           type="text"
           required
-          placeholder="Ellen Soul"
+          autoComplete="name"
+          placeholder={isRu ? 'Как к вам обращаться' : isEn ? 'What should I call you' : 'Як до вас звертатись'}
           value={form.name}
           onChange={e => setForm({ ...form, name: e.target.value })}
           className="input-luxury w-full"
@@ -288,17 +321,18 @@ export default function BookingFormContent({ defaultTopic, onSuccess }: Props) {
 
       {/* Contact */}
       <div>
-        <label className="block text-xs text-[#7A6A58] mb-3 tracking-wide">
+        <p id={`${uid}-contact`} className="field-label">
           {isRu ? 'Ваш контакт' : isEn ? 'Your contact' : 'Ваш контакт'}
-        </label>
+        </p>
 
         {/* Method buttons */}
-        <div className="flex gap-2 mb-3 flex-wrap">
+        <div role="group" aria-labelledby={`${uid}-contact`} className="flex gap-2 mb-3 flex-wrap">
           {(['telegram', 'whatsapp', 'instagram'] as ContactMethod[]).map(m => (
             <button
               key={m}
               type="button"
               onClick={() => switchMethod(m)}
+              aria-pressed={contactMethod === m}
               className={`${btnBase} ${contactMethod === m ? btnActive : btnInactive}`}
             >
               {m === 'telegram' && <TelegramIcon />}
@@ -317,6 +351,7 @@ export default function BookingFormContent({ defaultTopic, onSuccess }: Props) {
               inputMode="text"
               placeholder="@username"
               value={tgUsername}
+              aria-label="Telegram @username"
               onChange={e => handleUsernameChange(e.target.value, setTgUsername)}
               className="input-luxury w-full"
             />
@@ -332,6 +367,7 @@ export default function BookingFormContent({ defaultTopic, onSuccess }: Props) {
               inputMode="numeric"
               placeholder="+380..."
               value={tgPhone}
+              aria-label={isRu ? 'Номер телефона в Telegram' : isEn ? 'Telegram phone number' : 'Номер телефону в Telegram'}
               onChange={e => handlePhoneChange(e.target.value, setTgPhone)}
               className="input-luxury w-full"
             />
@@ -345,6 +381,7 @@ export default function BookingFormContent({ defaultTopic, onSuccess }: Props) {
             inputMode="numeric"
             placeholder="+380..."
             value={waPhone}
+            aria-label={isRu ? 'Номер WhatsApp' : isEn ? 'WhatsApp number' : 'Номер WhatsApp'}
             onChange={e => handlePhoneChange(e.target.value, setWaPhone)}
             className="input-luxury w-full"
           />
@@ -357,22 +394,24 @@ export default function BookingFormContent({ defaultTopic, onSuccess }: Props) {
             inputMode="text"
             placeholder="@username"
             value={igHandle}
+            aria-label="Instagram @username"
             onChange={e => handleUsernameChange(e.target.value, setIgHandle)}
             className="input-luxury w-full"
           />
         )}
 
         {contactError && (
-          <p className="text-xs text-red-500 mt-2">{contactError}</p>
+          <p role="alert" className="field-error">{contactError}</p>
         )}
       </div>
 
       {/* Topic */}
       <div>
-        <label className="block text-xs text-[#7A6A58] mb-2 tracking-wide">
+        <label htmlFor={`${uid}-topic`} className="field-label">
           {isRu ? 'Тема запроса' : isEn ? 'Topic' : 'Тема запиту'}
         </label>
         <select
+          id={`${uid}-topic`}
           value={form.topic}
           required
           onChange={e => setForm({ ...form, topic: e.target.value })}
@@ -386,10 +425,11 @@ export default function BookingFormContent({ defaultTopic, onSuccess }: Props) {
 
       {/* Currency */}
       <div>
-        <label className="block text-xs text-[#7A6A58] mb-2 tracking-wide">
-          {isRu ? 'Валюта оплаты' : isEn ? 'Payment currency' : 'Валюта оплати'} *
+        <label htmlFor={`${uid}-currency`} className="field-label">
+          {isRu ? 'Валюта оплаты' : isEn ? 'Payment currency' : 'Валюта оплати'}
         </label>
         <input
+          id={`${uid}-currency`}
           type="text"
           required
           placeholder={isRu ? 'Карта, PayPal, Binance...' : isEn ? 'Card, PayPal, Binance...' : 'Картка, PayPal, Binance...'}
@@ -401,10 +441,12 @@ export default function BookingFormContent({ defaultTopic, onSuccess }: Props) {
 
       {/* Message */}
       <div>
-        <label className="block text-xs text-[#7A6A58] mb-2 tracking-wide">
-          {isRu ? 'Сообщение (необязательно)' : isEn ? 'Message (optional)' : "Повідомлення (необов'язково)"}
+        <label htmlFor={`${uid}-message`} className="field-label">
+          {isRu ? 'Сообщение' : isEn ? 'Message' : 'Повідомлення'}{' '}
+          <span className="field-optional">{isRu ? '(необязательно)' : isEn ? '(optional)' : '(необовʼязково)'}</span>
         </label>
         <textarea
+          id={`${uid}-message`}
           rows={4}
           placeholder={
             isRu ? 'Кратко опишите ситуацию...'

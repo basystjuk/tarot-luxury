@@ -25,18 +25,33 @@
 
 export type NumerologySchool = "slavic-pythagorean" | "western-pythagorean" | "chaldean";
 
-export const SCHOOL_LABELS: Record<NumerologySchool, { uk: string; ru: string; en: string; basis: string }> = {
+type Texts = { uk: string; ru: string; en: string };
+
+/** Name of each school, and the line under the picker on what it counts (shown in the page's language). */
+export const SCHOOL_LABELS: Record<NumerologySchool, Texts & { basis: Texts }> = {
   "slavic-pythagorean":  {
     uk: "Слов'янська (Александров)", ru: "Славянская (Александров)", en: "Slavic (Aleksandrov)",
-    basis: "Школа Pythagorean у кириличній адаптації Александрова. Й — приголосна.",
+    basis: {
+      uk: "Школа Pythagorean у кириличній адаптації Александрова. Й — приголосна.",
+      ru: "Школа Pythagorean в кириллической адаптации Александрова. Й — согласная.",
+      en: "The Pythagorean school in Aleksandrov's Cyrillic adaptation. Й counts as a consonant.",
+    },
   },
   "western-pythagorean": {
     uk: "Західна (Hans Decoz)", ru: "Западная (Hans Decoz)", en: "Western (Hans Decoz)",
-    basis: "Hans Decoz / Yates стандарт. Кирилиця транслітерується у латиницю. Y — голосна за правилами Decoz.",
+    basis: {
+      uk: "Hans Decoz / Yates стандарт. Кирилиця транслітерується у латиницю. Y — голосна за правилами Decoz.",
+      ru: "Стандарт Hans Decoz / Yates. Кириллица транслитерируется в латиницу. Y — гласная по правилам Decoz.",
+      en: "The Hans Decoz / Yates standard. Cyrillic is transliterated into Latin. Y is a vowel under Decoz's rules.",
+    },
   },
   "chaldean": {
     uk: "Халдейська", ru: "Халдейская", en: "Chaldean",
-    basis: "Старовавилонська система, 8 чисел (без 9). Кирилиця транслітерується у латиницю.",
+    basis: {
+      uk: "Старовавилонська система, 8 чисел (без 9). Кирилиця транслітерується у латиницю.",
+      ru: "Древневавилонская система, 8 чисел (без 9). Кириллица транслитерируется в латиницу.",
+      en: "The Old Babylonian system, 8 numbers (no 9). Cyrillic is transliterated into Latin.",
+    },
   },
 };
 

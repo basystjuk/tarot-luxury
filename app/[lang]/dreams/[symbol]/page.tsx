@@ -162,7 +162,7 @@ export default async function SymbolPage({ params }: { params: Promise<{ lang: s
                 : lang === "en" ? "One symbol is only part of the dream. Get a full reading that accounts for every image and emotion."
                 : "Один символ — лише частина сну. Отримайте повне тлумачення з урахуванням усіх образів та емоцій."}
             </p>
-            <Link href={`/${lang}/studio/dreams`} className="btn-primary inline-flex">
+            <Link href={`/${lang}/studio/dreams`} className="btn-primary inline-flex whitespace-normal text-center">
               <Sparkles size={16} /> {t.cta}
             </Link>
           </div>

@@ -67,7 +67,7 @@ export function FieldLabel({
 }) {
   return (
     <div className="mb-2 flex min-h-6 items-center gap-1.5">
-      <label htmlFor={htmlFor} className="text-xs uppercase tracking-widest text-[#9A6E28]">{children}</label>
+      <label htmlFor={htmlFor} className="field-label mb-0">{children}</label>
       {tip && tipLabel && <InfoTip label={tipLabel}>{tip}</InfoTip>}
     </div>
   );
