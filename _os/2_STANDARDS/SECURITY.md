@@ -60,9 +60,16 @@
 | Тестове повідомлення в Telegram | Було без ліміту, тепер 5 на годину. |
 | Мертві маршрути | `/api/telegram` (старий вебхук; бот шле на `/api/telegram/webhook`) і `/api/telegram-videos` прибрано. |
 
+**На проді після випуску (2026-12-06, curl):**
+- `/%2F%2Fevil.example/account/callback` і `?next=https://evil.example` → 307 на `/uk/account/sign-in`.
+- Видалена cookie сесії: `Max-Age=0; SameSite=lax`.
+- POST до `/api/account/profile`: чужий `Origin` → 403 `cross_site`; свій `Origin` і без `Origin` → 401 (немає входу). Читання з чужим `Origin` не блокується.
+- `X-Frame-Options: DENY` і `frame-ancestors 'none'` є на `/uk/account`, `/ru/account/sign-in`, `/admin`; на `/uk` і `/uk/studio/daily-card` їх немає.
+
 **Прийнято (з причиною), план — у BACKLOG:**
 - `site-content.json` у Blob публічний: підказки AI (якщо власниця їх змінювала), час збережень, список браузерів поза статистикою. Персональних даних і секретів немає. Закрити можна лише приватним сховищем Blob, яке створює власник у Vercel (S9).
 - Повна CSP (обмеження скриптів) — спершу режим report-only, бо на сайті PostHog, YouTube, Supabase (S6).
 - Cookie сесії без `Secure`: сайт лише HTTPS з HSTS на 2 роки; ризик — лише перший візит через http у чужій мережі.
 - Хости оптимізації зображень — `ellen-soul.com` і будь-яке сховище Vercel Blob (`*.public.blob.vercel-storage.com`): чуже сховище може витрачати ліміт оптимізації. Звузити до свого — разом із S9.
 - `middleware.ts` у Next 16 називається `proxy.ts` (старе імʼя ще працює) — Q6.
+- POST на неіснуючу адресу на Vercel → 200 зі сторінкою «не знайдено» (GET і HEAD → 404). Код маршрутів не виконується — Q7.
