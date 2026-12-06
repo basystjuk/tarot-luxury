@@ -12,6 +12,7 @@ import {
 } from "../account/profile-fields";
 import { BLOCK_REASON_MAX, blockNoticeHtml, blockNoticePlain, cleanBlockReason } from "../account/block-notice";
 import { isCuspDate } from "../astro/sun-sign";
+import { cleanProfilePatch } from "../account/profile-patch";
 import { ALL_TOOL_IDS, type ToolId } from "../tools-config";
 
 function eq(label: string, actual: unknown, expected: unknown) {
@@ -87,6 +88,32 @@ eq("notice: the admin's preview carries the reason", blockNoticePlain("Спам"
 eq("notice: markup in the reason is escaped for Telegram",
   blockNoticeHtml('<a href="x">тут</a> & ще').includes('&lt;a href="x"&gt;тут&lt;/a&gt; &amp; ще'), true);
 eq("notice: no raw tag from the reason survives", /<a /.test(blockNoticeHtml('<a href="x">тут</a>')), false);
+
+// ── Profile fields a person may change (R5) ───────────────────────────────
+// What the account form sends (app/[lang]/account/_profile-form.tsx).
+const formSave = {
+  display_name: " Олена ", full_name: "Олена Білик", birth_date: "1990-05-17", birth_time: "12:00",
+  birth_time_unknown: true, birth_place: "Київ, Україна", birth_lat: 50.4501, birth_lon: 30.5234,
+  birth_tz: "Europe/Kyiv", natal_moon_lon: 123.4, natal_formula_version: 2,
+};
+// Key order differs between the two; the values are what matters.
+const sortedKeys = (o: object) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)));
+const formResult = cleanProfilePatch(formSave);
+eq("profile: the form's save passes as sent, trimmed",
+  "patch" in formResult ? sortedKeys(formResult.patch) : formResult,
+  sortedKeys({ ...formSave, display_name: "Олена" }));
+eq("profile: cleared fields become null",
+  cleanProfilePatch({ display_name: "  ", birth_place: null, birth_lat: null }),
+  { patch: { display_name: null, birth_place: null, birth_lat: null } });
+eq("profile: fields nobody may change are ignored",
+  cleanProfilePatch({ tz: "Europe/Kyiv", telegram_chat_id: 1, blocked_at: null, email: "x@y" }),
+  { patch: { tz: "Europe/Kyiv" } });
+eq("profile: @ is taken off the Telegram name", cleanProfilePatch({ telegram_username: "@ellen" }), { patch: { telegram_username: "ellen" } });
+eq("profile: a name of a megabyte is refused", cleanProfilePatch({ full_name: "a".repeat(1_000_000) }), { error: "too_long_full_name" });
+eq("profile: an object for a date is refused", cleanProfilePatch({ birth_date: { a: 1 } }), { error: "bad_birth_date" });
+eq("profile: a string for a number is refused", cleanProfilePatch({ birth_lat: "50.45" }), { error: "bad_birth_lat" });
+eq("profile: Infinity is refused", cleanProfilePatch({ natal_moon_lon: Infinity }), { error: "bad_natal_moon_lon" });
+eq("profile: «time unknown» must be true or false", cleanProfilePatch({ birth_time_unknown: "yes" }), { error: "bad_birth_time_unknown" });
 
 if (process.exitCode) console.log("\naccount sanity: FAILED");
 else console.log("\naccount sanity: all ok");

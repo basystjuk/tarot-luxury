@@ -49,8 +49,6 @@ const SIGNS_RU = [
   "Весы", "Скорпион", "Стрелец", "Козерог", "Водолей", "Рыбы",
 ];
 
-const PLANET_KEYS = ["sun","moon","mercury","venus","mars","jupiter","saturn","uranus","neptune","pluto"] as const;
-type PlanetKey = typeof PLANET_KEYS[number];
 const PLANET_GLYPH: Record<string, string> = {
   Sun: "☉", Moon: "☽", Mercury: "☿", Venus: "♀", Mars: "♂",
   Jupiter: "♃", Saturn: "♄", Uranus: "♅", Neptune: "♆", Pluto: "♇",
@@ -620,7 +618,7 @@ export default function NatalChartPage() {
 }
 
 // ── Chart wheel SVG ─────────────────────────────────────────────────────────
-function ChartWheel({ chart, lang, signNames }: {
+function ChartWheel({ chart, lang }: {
   chart: NatalChartData; lang: "uk" | "ru" | "en"; signNames: string[];
 }) {
   const cx = 200, cy = 200;

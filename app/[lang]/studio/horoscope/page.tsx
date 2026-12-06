@@ -21,7 +21,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Sparkles, Loader2, Lock, Hash, MoonStar, Star, AlertCircle } from "lucide-react";
+import { Sparkles, Loader2, Lock, Hash, MoonStar } from "lucide-react";
 import AnimatedSection from "@/components/ui/AnimatedSection";
 import GoldDivider from "@/components/ui/GoldDivider";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -34,7 +34,7 @@ import {
   buildDayReading, formatHM, moonPhaseAt, calcPersonalDay, localDayFor,
   type DayReading, type ConvergenceSignal, type TimeWindow, type SignalSystem,
 } from "@/lib/astro/horoscope";
-import { dateToJD, calcPlanetDeg, SIGN_GLYPHS } from "@/lib/astro/calculations";
+import { calcPlanetDeg, SIGN_GLYPHS } from "@/lib/astro/calculations";
 import { track } from "@/lib/analytics/posthog";
 
 const SIGNS_UA = ["Овен","Телець","Близнюки","Рак","Лев","Діва","Терези","Скорпіон","Стрілець","Козеріг","Водолій","Риби"];
@@ -486,7 +486,7 @@ export default function HoroscopePage() {
 // Sub-components
 // ──────────────────────────────────────────────────────────────────────────
 
-function SignalsCard({ signals, lang, t }: {
+function SignalsCard({ signals, t }: {
   signals: ConvergenceSignal[];
   lang: "uk" | "ru" | "en";
   t: typeof T["uk"];

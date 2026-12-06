@@ -41,7 +41,8 @@ export async function POST() {
     .from("telegram_link_tokens")
     .insert({ token, user_id: user.id });
   if (error) {
-    console.error("token insert failed:", error);
+    // The code only: the database message can quote the token itself.
+    console.error("token insert failed:", error.code);
     return NextResponse.json({ error: "db_error" }, { status: 500 });
   }
 

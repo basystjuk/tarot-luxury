@@ -63,7 +63,7 @@ export default function Footer({ snow, decor }: { snow: SnowAmount | null; decor
               className="text-xs tracking-[0.18em] uppercase text-[#C4A97A]"
               style={{ fontFamily: "var(--font-jost, 'Jost')" }}
             >
-              таро · психологія
+              {t('header.logo.subtitle')}
             </span>
           </div>
           <p className="text-sm leading-relaxed text-white/75 mb-8 max-w-xs">
@@ -109,7 +109,7 @@ export default function Footer({ snow, decor }: { snow: SnowAmount | null; decor
         <div className="h-px bg-white/8 mb-8" />
 
         <div className="flex flex-col items-center gap-3 text-xs text-white/60 text-center">
-          <p>© {new Date().getFullYear()} Ellen Soul. Усі права захищено.</p>
+          <p>© {new Date().getFullYear()} Ellen Soul. {t('footer.rights')}</p>
           <p>Made with 💙💛 Ukraine</p>
         </div>
       </div>

@@ -16,6 +16,8 @@ export const translations = {
     // ── Header ───────────────────────────────────────────────────────────────
     'header.logo.name': 'Ellen Soul',
     'header.logo.subtitle': 'таро · психологія',
+    'header.menu.open': 'Відкрити меню',
+    'header.menu.close': 'Закрити меню',
     'header.cta': 'Записатись',
     'header.account.signIn': 'Увійти в кабінет',
     'header.account.mine': 'Мій кабінет',
@@ -256,7 +258,7 @@ export const translations = {
     'footer.tool4': 'Карта дня',
     'footer.tool5': 'Нумерологія',
     'footer.social.title': 'Соціальні мережі',
-    'footer.copyright': '© 2026 Ellen Soul. Всі права захищені.',
+    'footer.rights': 'Усі права захищено.',
     'footer.privacy': 'Політика конфіденційності',
 
     // ── SEO Meta ────────────────────────────────────────────────────────────
@@ -305,6 +307,8 @@ export const translations = {
     // ── Header ───────────────────────────────────────────────────────────────
     'header.logo.name': 'Ellen Soul',
     'header.logo.subtitle': 'таро · психология',
+    'header.menu.open': 'Открыть меню',
+    'header.menu.close': 'Закрыть меню',
     'header.cta': 'Записаться',
     'header.account.signIn': 'Войти в кабинет',
     'header.account.mine': 'Мой кабинет',
@@ -545,7 +549,7 @@ export const translations = {
     'footer.tool4': 'Карта дня',
     'footer.tool5': 'Нумерология',
     'footer.social.title': 'Социальные сети',
-    'footer.copyright': '© 2026 Ellen Soul. Все права защищены.',
+    'footer.rights': 'Все права защищены.',
     'footer.privacy': 'Политика конфиденциальности',
 
     // ── SEO Meta ────────────────────────────────────────────────────────────
@@ -593,6 +597,8 @@ export const translations = {
     // ── Header ───────────────────────────────────────────────────────────────
     'header.logo.name': 'Ellen Soul',
     'header.logo.subtitle': 'tarot · psychology',
+    'header.menu.open': 'Open menu',
+    'header.menu.close': 'Close menu',
     'header.cta': 'Book a session',
     'header.account.signIn': 'Sign in',
     'header.account.mine': 'My account',
@@ -804,7 +810,7 @@ export const translations = {
     'footer.services.psychology': 'Psychology',
     'footer.services.couples': 'For couples',
     'footer.social.title': 'Social media',
-    'footer.copyright': '© 2026 Ellen Soul. All rights reserved.',
+    'footer.rights': 'All rights reserved.',
     'footer.privacy': 'Privacy policy',
 
     // ── SEO Meta ────────────────────────────────────────────────────────────

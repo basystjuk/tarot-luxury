@@ -43,7 +43,7 @@ export function dateToJD(
 /** Greenwich Sidereal Time in degrees */
 export function calcGST(jd: number): number {
   const T = (jd - 2451545.0) / 36525.0;
-  let gst =
+  const gst =
     280.46061837 +
     360.98564736629 * (jd - 2451545.0) +
     0.000387933 * T * T -
@@ -94,7 +94,7 @@ export function calcAscendant(lst: number, lat: number, e: number): number {
 export function calcMC(lst: number, e: number): number {
   const lstRad = (lst * Math.PI) / 180;
   const eRad = (e * Math.PI) / 180;
-  let mc = (Math.atan2(Math.sin(lstRad), Math.cos(lstRad) * Math.cos(eRad)) * 180) / Math.PI;
+  const mc = (Math.atan2(Math.sin(lstRad), Math.cos(lstRad) * Math.cos(eRad)) * 180) / Math.PI;
   return ((mc % 360) + 360) % 360;
 }
 

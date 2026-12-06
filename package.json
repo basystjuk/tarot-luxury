@@ -11,7 +11,6 @@
     "test:astro": "tsc -p tsconfig.test.json && node .test-build/lib/astro/__invariants__.js"
   },
   "dependencies": {
-    "@next/font": "^14.2.15",
     "@radix-ui/react-accordion": "^1.2.12",
     "@radix-ui/react-dialog": "^1.1.15",
     "@radix-ui/react-scroll-area": "^1.2.10",

@@ -32,7 +32,7 @@
  */
 
 import {
-  dateToJD, calcPlanetDeg, jdToDate,
+  dateToJD, calcPlanetDeg,
 } from "./calculations";
 import { calcPersonalDayFromISO } from "@/lib/numerology/calculators";
 import { localDayParts as sharedLocalDayParts } from "@/lib/time/day";

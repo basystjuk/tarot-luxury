@@ -14,7 +14,7 @@ import { birthDateOf, knownBirthTimeOf } from "@/lib/account/profile-fields";
 import { track } from "@/lib/analytics/posthog";
 import { SIGNS_UA, SIGNS_EN, SIGN_GLYPHS, dateToJD, calcPlanetDeg } from "@/lib/astro/calculations";
 import { computeSynastry, type SynastryResult, type PlanetName, type AspectKind } from "@/lib/astro/synastry";
-import { sunSignForDate, sunSignAtJd } from "@/lib/astro/sun-sign";
+import { sunSignAtJd } from "@/lib/astro/sun-sign";
 import { useZodiacMode } from "@/hooks/useZodiacMode";
 import { signOf } from "@/lib/astro/natal-snapshot";
 import { reduceNum } from "@/lib/numerology/letter-values";

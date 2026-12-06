@@ -12,15 +12,27 @@
  *
  * Env vars:
  *   TELEGRAM_BOT_TOKEN       — from BotFather, never exposed to client
- *   TELEGRAM_CHANNEL_ID      — numeric chat id (-100…) of the channel
- *                              t.me/ellen_soul_taro ("@ellen_soul_taro" also
- *                              works here; @ellen_rouge is Ellen's profile)
+ *   TELEGRAM_CHANNEL_ID      — optional: another channel than
+ *                              t.me/ellen_soul_taro (see channelId below)
  *   TELEGRAM_WEBHOOK_SECRET  — random string we set in the webhook URL +
  *                              verify in the X-Telegram-Bot-Api-Secret-Token
  *                              header on inbound updates
  */
 
 const TG_BASE = "https://api.telegram.org";
+
+/**
+ * The channel t.me/ellen_soul_taro, unless TELEGRAM_CHANNEL_ID names another
+ * (numeric id -100… or @username). Until R5 (2026-12-06) the default sat in
+ * next.config.ts and was @ellen_rouge, Ellen's personal profile, so the
+ * subscription check and leaving the channel on account deletion could not
+ * work. Both also need the bot to be an admin of the channel, allowed to ban.
+ */
+const CHANNEL_DEFAULT = "@ellen_soul_taro";
+
+function channelId(): string {
+  return process.env.TELEGRAM_CHANNEL_ID?.trim() || CHANNEL_DEFAULT;
+}
 
 function token(): string | null {
   return process.env.TELEGRAM_BOT_TOKEN || null;
@@ -74,38 +86,34 @@ export async function sendMessage(chatId: number | string, text: string, opts?: 
 
 /** Check whether a user is a member of a channel (any role except "left"/"kicked"). */
 export async function isChannelMember(userChatId: number | string): Promise<boolean | null> {
-  const channelId = process.env.TELEGRAM_CHANNEL_ID;
-  if (!channelId) return null;
   type ChatMember = { status: "creator" | "administrator" | "member" | "restricted" | "left" | "kicked" };
   const result = await tgFetch<ChatMember>("getChatMember", {
-    chat_id: channelId,
+    chat_id: channelId(),
     user_id: userChatId,
   });
   if (!result) return null;
   return ["creator", "administrator", "member", "restricted"].includes(result.status);
 }
 
-/** Sanity-check the token. Returns the bot username if OK. */
 /**
  * Takes a person out of the channel at their own request (deleting the
  * account, owner 2026-12-05). Telegram has no "remove" for channel members:
  * the bot bans and at once lifts the ban, which leaves them out of the channel
- * and free to come back. Needs TELEGRAM_CHANNEL_ID and the bot as a channel
- * admin allowed to ban; otherwise "unavailable", and the person leaves by
- * hand. Lifting the ban is retried: a ban left in place would keep them out.
+ * and free to come back. Needs the bot as a channel admin allowed to ban;
+ * otherwise "unavailable", and the person leaves by hand. Lifting the ban
+ * is retried: a ban left in place would keep them out.
  */
 export async function removeFromChannel(
   userChatId: number | string,
 ): Promise<"removed" | "not_member" | "unavailable"> {
-  const channelId = process.env.TELEGRAM_CHANNEL_ID;
-  if (!channelId) return "unavailable";
+  const channel = channelId();
   const member = await isChannelMember(userChatId);
   if (member === null) return "unavailable";
   if (!member) return "not_member";
-  const banned = await tgFetch<boolean>("banChatMember", { chat_id: channelId, user_id: userChatId });
+  const banned = await tgFetch<boolean>("banChatMember", { chat_id: channel, user_id: userChatId });
   if (!banned) return "unavailable";
   for (let attempt = 0; attempt < 3; attempt++) {
-    if (await tgFetch<boolean>("unbanChatMember", { chat_id: channelId, user_id: userChatId, only_if_banned: true })) {
+    if (await tgFetch<boolean>("unbanChatMember", { chat_id: channel, user_id: userChatId, only_if_banned: true })) {
       return "removed";
     }
   }
@@ -114,6 +122,7 @@ export async function removeFromChannel(
   return "removed";
 }
 
+/** Sanity-check the token. Returns the bot username if OK. */
 export async function getMe(): Promise<string | null> {
   type Me = { username?: string };
   const result = await tgFetch<Me>("getMe", {});

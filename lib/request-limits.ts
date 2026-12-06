@@ -32,20 +32,8 @@ export async function readJsonBody<T = any>(req: Request, maxBytes: number = AI_
   }
 }
 
-/**
- * The request comes from a page of this site. Browsers send Origin with every
- * POST; without it, Sec-Fetch-Site must not say cross-site. For actions that
- * cannot be undone, on top of the SameSite cookies.
- */
-export function isSameOrigin(req: Request): boolean {
-  const origin = req.headers.get("origin");
-  if (!origin) return req.headers.get("sec-fetch-site") !== "cross-site";
-  try {
-    return new URL(origin).host === new URL(req.url).host;
-  } catch {
-    return false;
-  }
-}
+// The same-site check lives in ./same-origin, which the middleware loads too.
+export { isSameOrigin } from "./same-origin";
 
 /** A trimmed string of at most `max` characters; anything else becomes "". */
 export function cleanText(value: unknown, max: number): string {

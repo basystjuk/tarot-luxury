@@ -14,7 +14,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Sparkles, Loader2, Lock, ChevronRight } from "lucide-react";
+import { Sparkles, Loader2, Lock } from "lucide-react";
 import { useProfile } from "@/hooks/useProfile";
 
 interface Props {

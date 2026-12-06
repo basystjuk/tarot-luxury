@@ -25,14 +25,6 @@ function xmlEscape(s: string): string {
     .replace(/'/g, "&apos;");
 }
 
-function isoDuration(seconds: number | null | undefined): string {
-  if (!seconds || seconds <= 0) return "PT0S";
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = seconds % 60;
-  return `PT${h ? `${h}H` : ""}${m ? `${m}M` : ""}${s}S`;
-}
-
 export async function GET() {
   const supa = await getSupabaseServer();
   let videos: Array<{

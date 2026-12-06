@@ -18,6 +18,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { blockedResponse } from "@/lib/account/blocked";
+import { readJsonBody } from "@/lib/request-limits";
 import { validReading } from "@/app/[lang]/studio/daily-card/_history";
 
 interface ImportPayload {
@@ -53,12 +54,10 @@ export async function POST(req: NextRequest) {
   const blocked = await blockedResponse(supa, user.id);
   if (blocked) return blocked;
 
-  let body: ImportPayload;
-  try { body = (await req.json()) as ImportPayload; }
-  catch { return NextResponse.json({ error: "bad_json" }, { status: 400 }); }
-  if (!body || typeof body !== "object") {
-    return NextResponse.json({ error: "bad_body" }, { status: 400 });
-  }
+  // Thirty days of readings are some tens of kilobytes.
+  const read = await readJsonBody<ImportPayload>(req, 256 * 1024);
+  if (read.deny) return read.deny;
+  const body = read.data;
 
   const summary = { tarot_inserted: 0, natal_applied: false, errors: [] as string[] };
 

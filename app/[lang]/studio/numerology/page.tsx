@@ -7,7 +7,6 @@ import {
   CollapseSection,
   LifePathHero,
   AiIntroPanel,
-  ExtendedRow,
   PlaneBars,
   PersonalDaysCalendar,
 } from "./_components";
@@ -595,51 +594,6 @@ function getEntry(map: MeaningMap | Record<number, NumEntry>, n: number): NumEnt
   return (map as Record<number, NumEntry>)[n] ?? { keyword: "✦", meaning: "" };
 }
 
-function NumberBadge({ num, keyword, label }: { num: number; keyword: string; label: string }) {
-  return (
-    <div className="flex flex-col items-center gap-2">
-      <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[#D4A853] to-[#9A6E28] flex items-center justify-center shadow-[0_6px_24px_rgba(180,140,60,0.3)]">
-        <span className="text-3xl text-white" style={{ fontFamily: "var(--font-cormorant)", fontWeight: 500 }}>{num}</span>
-      </div>
-      <p className="text-xs font-medium text-[#B8883A] tracking-wide text-center">{keyword}</p>
-      <p className="text-[10px] text-[#9A8A78] text-center max-w-[80px] leading-tight">{label}</p>
-    </div>
-  );
-}
-
-function NumberCard({ label, num, keyword, meaning, karmicKeyword, karmicMeaning, karmicNum }: {
-  label: string; num: number; keyword: string; meaning: string;
-  karmicKeyword?: string; karmicMeaning?: string; karmicNum?: number | null;
-}) {
-  return (
-    <div className="card-luxury">
-      <div className="flex items-center gap-3 mb-3">
-        <div className="w-9 h-9 rounded-full bg-[rgba(212,168,83,0.15)] flex items-center justify-center flex-shrink-0">
-          <span className="text-[#D4A853] text-base" style={{ fontFamily: "var(--font-cormorant)", fontWeight: 500 }}>{num}</span>
-        </div>
-        <div>
-          <p className="text-[10px] text-[#C4A97A] tracking-widest uppercase">{label}</p>
-          <p className="text-lg text-[#1C1512]" style={{ fontFamily: "var(--font-cormorant)", fontWeight: 500 }}>{keyword}</p>
-        </div>
-      </div>
-      {karmicNum && karmicKeyword && (
-        <div className="inline-flex items-center gap-1.5 mt-1 mb-2 px-2.5 py-1 rounded-full bg-[rgba(212,168,83,0.12)] border border-[rgba(212,168,83,0.3)]">
-          <span className="text-[#D4A853] text-xs">⚑</span>
-          <span className="text-xs text-[#B8883A]" style={{fontFamily:"var(--font-cormorant)"}}>
-            {karmicKeyword} · {karmicNum}
-          </span>
-        </div>
-      )}
-      <p className="text-[#7A6A58] text-sm leading-relaxed">{meaning}</p>
-      {karmicNum && karmicMeaning && (
-        <p className="text-xs text-[#C4A97A] leading-relaxed mt-3 pt-3 border-t border-[rgba(196,169,122,0.15)] italic" style={{fontFamily:"var(--font-cormorant)"}}>
-          {karmicMeaning}
-        </p>
-      )}
-    </div>
-  );
-}
-
 // ─── Phase 3: progressive-reveal result view ────────────────────────────────
 // Hero (Life Path) is shown first with the AI intro above it; the four detail
 // sections expand on demand via native <details> elements.
@@ -708,7 +662,6 @@ function NumerologyResultView({
 
   function formatWindow(p: Pinnacle | Challenge): string {
     const from = ts(language, "ageFrom");
-    const until = ts(language, "ageUntil");
     if (p.endAge === null) return `${from} ${p.startAge}`;
     return `${p.startAge}–${p.endAge} ${ts(language, "ageWindow")}`;
   }
@@ -1444,7 +1397,7 @@ export default function NumerologyPage() {
     personalMonth?: number;
     personalDay?: number;
   } | null>(null);
-  const [synthesis, setSynthesis] = useState<string | null>(null);
+  const [, setSynthesis] = useState<string | null>(null);
   const [synthIntro, setSynthIntro] = useState<string | null>(null);
   const [synthPortrait, setSynthPortrait] = useState<string | null>(null);
   const [loadingSynth, setLoadingSynth] = useState(false);

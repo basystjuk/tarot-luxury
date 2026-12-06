@@ -11,6 +11,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { NOTIF_PREF_KEYS, type NotifPrefKey } from "@/lib/notifications/prefs";
 import { blockedResponse } from "@/lib/account/blocked";
+import { readJsonBody } from "@/lib/request-limits";
 
 const KEYS = new Set<string>(NOTIF_PREF_KEYS);
 
@@ -35,9 +36,9 @@ export async function POST(req: NextRequest) {
   const { data: { user } } = await supa.auth.getUser();
   if (!user) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
 
-  let body: unknown;
-  try { body = await req.json(); } catch { return NextResponse.json({ error: "bad_json" }, { status: 400 }); }
-  if (!body || typeof body !== "object") return NextResponse.json({ error: "bad_body" }, { status: 400 });
+  const read = await readJsonBody<Record<string, unknown>>(req, 4 * 1024);
+  if (read.deny) return read.deny;
+  const body = read.data;
 
   const blocked = await blockedResponse(supa, user.id);
   if (blocked) return blocked;
@@ -56,7 +57,7 @@ export async function POST(req: NextRequest) {
     .select("*")
     .maybeSingle();
   if (error) {
-    console.error("prefs upsert error:", error);
+    console.error("prefs upsert error:", error.code);
     return NextResponse.json({ error: "db_error" }, { status: 500 });
   }
   return NextResponse.json({ prefs: data });
