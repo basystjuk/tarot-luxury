@@ -36,14 +36,16 @@ eq("every tool named is a real tool",
   Object.values(PREF_TOOL).every((tool) => tool === null || ALL_TOOL_IDS.includes(tool)), true);
 
 const only = (...on: ToolId[]) => (id: ToolId) => on.includes(id);
-eq("today (Card of the Day and Banana on): Ellen's messages and the weekly card",
-  NOTIF_PREF_KEYS.filter((k) => prefIsLive(k, only("daily-card", "banana-tarot"))), ["ellen_news", "weekly_card"]);
+eq("today (Card of the Day and Banana on): Ellen's messages, the weekly card, the daily card",
+  NOTIF_PREF_KEYS.filter((k) => prefIsLive(k, only("daily-card", "banana-tarot"))), ["ellen_news", "weekly_card", "daily_card"]);
 eq("every tool off: only Ellen's messages", NOTIF_PREF_KEYS.filter((k) => prefIsLive(k, only())), ["ellen_news"]);
 eq("Moon Guide on: eclipses, New/Full Moon, Lunar Return",
   NOTIF_PREF_KEYS.filter((k) => prefIsLive(k, only("moon-phase"))),
   ["ellen_news", "eclipse_alerts", "moon_phase_peaks", "lunar_return"]);
-eq("the daily card waits for the owner's text, even with the tool on",
-  prefIsLive("daily_card", () => true) || !NOT_SENT_YET.has("daily_card"), false);
+eq("nothing waits for the owner's text: the daily card was approved 2026-12-06", NOT_SENT_YET.size, 0);
+eq("the daily card goes with its tool",
+  [prefIsLive("daily_card", only("daily-card")), prefIsLive("daily_card", only("moon-phase"))], [true, false]);
+eq("the daily card is off until the person switches it on", PREF_DEFAULTS.daily_card, false);
 
 eq("no row: the database defaults", prefsFromRow(null), PREF_DEFAULTS);
 eq("a row: its values, junk ignored",
