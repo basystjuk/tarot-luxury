@@ -5,15 +5,18 @@
  * Row is auto-created by trigger when profile is born — we just upsert
  * on POST as a safety net for old profiles that pre-date Phase Д.
  * A blocked account cannot change them (migration 0009).
+ *
+ * Besides the switches, POST saves the hour and the language of the messages
+ * (notify_hour, notify_lang; migration 0010, task C20). Before 0010 is
+ * applied the database has no such columns: the answer is 409 not_ready and
+ * the account page does not offer them (it sees no such fields in GET).
  */
 
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
-import { NOTIF_PREF_KEYS, type NotifPrefKey } from "@/lib/notifications/prefs";
+import { cleanPrefsPatch } from "@/lib/notifications/prefs";
 import { blockedResponse } from "@/lib/account/blocked";
 import { readJsonBody } from "@/lib/request-limits";
-
-const KEYS = new Set<string>(NOTIF_PREF_KEYS);
 
 export async function GET() {
   const supa = await getSupabaseServer();
@@ -43,12 +46,7 @@ export async function POST(req: NextRequest) {
   const blocked = await blockedResponse(supa, user.id);
   if (blocked) return blocked;
 
-  const patch: Partial<Record<NotifPrefKey, boolean>> = {};
-  for (const [k, v] of Object.entries(body)) {
-    if (KEYS.has(k) && typeof v === "boolean") {
-      patch[k as NotifPrefKey] = v;
-    }
-  }
+  const patch = cleanPrefsPatch(body);
 
   // Upsert — safe for old profiles missing a prefs row.
   const { data, error } = await supa
@@ -57,6 +55,10 @@ export async function POST(req: NextRequest) {
     .select("*")
     .maybeSingle();
   if (error) {
+    // A column the database does not have: 0010 not applied yet.
+    if (error.code === "PGRST204" || error.code === "42703") {
+      return NextResponse.json({ error: "not_ready" }, { status: 409 });
+    }
     console.error("prefs upsert error:", error.code);
     return NextResponse.json({ error: "db_error" }, { status: 500 });
   }

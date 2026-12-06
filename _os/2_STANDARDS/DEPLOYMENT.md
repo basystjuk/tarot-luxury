@@ -15,7 +15,7 @@
 Прод-env — лише через Vercel dashboard (Settings → Environment Variables); нова змінна → додати в `.env.example` (без значення) тим самим PR.
 
 ## Crons
-`vercel.json`: notifications 04:00 UTC · youtube-sync 01:30 UTC. Новий cron = запис туди + Bearer-guard + рядок тут. Перевірка після деплою: Vercel → Crons → останній запуск успішний.
+`vercel.json`: notifications 07:00 UTC (запасний запуск) · youtube-sync 01:30 UTC. Щогодинний запуск notifications — GitHub Actions `.github/workflows/notifications-hourly.yml` (секрет репозиторію `CRON_SECRET` = значення з Vercel). Перевірка: GitHub → Actions → Notifications hourly → останній запуск зелений, у журналі `HTTP 200`. Новий cron = запис туди + Bearer-guard + рядок тут. Перевірка після деплою: Vercel → Crons → останній запуск успішний.
 
 ## Відкат
 Зламали прод → Vercel dashboard → Deployments → попередній робочий → «Promote to Production» (миттєво). БД-міграції відкатом НЕ зникають — для них писати компенсуючу міграцію.

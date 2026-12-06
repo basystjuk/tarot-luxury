@@ -108,6 +108,11 @@ export interface CabinetTexts {
   tz_default_note: string;
   tz_use_browser: string;
   tz_now: string;
+  /** The hour and the language of the bot's messages (task C20). */
+  send_hour_title: string;
+  send_hour_tip: string;
+  send_lang_title: string;
+  send_lang_tip: string;
 
   del_title: string;
   del_where: string;
@@ -249,10 +254,14 @@ const uk: CabinetTexts = {
   prefs_saved: "Збережено",
   prefs_err: "Не вдалось зберегти. Спробуй ще раз.",
   tz_title: "Часовий пояс",
-  tz_tip: "У цьому поясі показуємо час у повідомленнях — затемнення, Новий Місяць, вікна удачі.",
+  tz_tip: "У цьому поясі показуємо час у повідомленнях (затемнення, Новий Місяць, вікна удачі) і рахуємо годину, коли їх надсилати.",
   tz_default_note: "За замовчуванням — Київ",
   tz_use_browser: "Взяти з пристрою",
   tz_now: "Зараз у тебе",
+  send_hour_title: "Час повідомлень",
+  send_hour_tip: "О цій годині за твоїм часовим поясом (нижче) бот надсилає повідомлення, увімкнені вище: карту дня, гороскоп, Місяць. Іноді вони приходять трохи пізніше. За замовчуванням — 09:00.",
+  send_lang_title: "Мова повідомлень",
+  send_lang_tip: "Цією мовою бот пише тобі в Telegram, і посилання з повідомлень відкривають сайт цією ж мовою.",
 
   del_title: "Видалення профілю",
   del_where: "Що ми зберігаємо: пошту для входу, дані профілю, журнал карт дня, налаштування сповіщень і звʼязок із Telegram. Усе це лежить у базі даних сайту. Бачиш ці дані ти, а Ellen — в адмінці.",
@@ -398,10 +407,14 @@ const ru: CabinetTexts = {
   prefs_saved: "Сохранено",
   prefs_err: "Не удалось сохранить. Попробуй ещё раз.",
   tz_title: "Часовой пояс",
-  tz_tip: "В этом поясе показываем время в сообщениях — затмения, Новая Луна, окна удачи.",
+  tz_tip: "В этом поясе показываем время в сообщениях (затмения, Новая Луна, окна удачи) и считаем час, когда их присылать.",
   tz_default_note: "По умолчанию — Киев",
   tz_use_browser: "Взять с устройства",
   tz_now: "Сейчас у тебя",
+  send_hour_title: "Время сообщений",
+  send_hour_tip: "В этот час по твоему часовому поясу (ниже) бот присылает сообщения, включённые выше: карту дня, гороскоп, Луну. Иногда они приходят чуть позже. По умолчанию — 09:00.",
+  send_lang_title: "Язык сообщений",
+  send_lang_tip: "На этом языке бот пишет тебе в Telegram, и ссылки из сообщений открывают сайт на этом же языке.",
 
   del_title: "Удаление профиля",
   del_where: "Что мы храним: почту для входа, данные профиля, журнал карт дня, настройки уведомлений и связь с Telegram. Всё это лежит в базе данных сайта. Видишь эти данные ты, а Ellen — в админке.",
@@ -547,10 +560,14 @@ const en: CabinetTexts = {
   prefs_saved: "Saved",
   prefs_err: "Could not save. Please try again.",
   tz_title: "Time zone",
-  tz_tip: "Times in the messages (eclipses, New Moon, windows of luck) are shown in this zone.",
+  tz_tip: "Times in the messages (eclipses, New Moon, windows of luck) are shown in this zone, and the hour they are sent is counted in it.",
   tz_default_note: "Default — Kyiv",
   tz_use_browser: "Use my device's zone",
   tz_now: "Your time now",
+  send_hour_title: "Message time",
+  send_hour_tip: "At this hour in your time zone (below) the bot sends the messages switched on above: the card of the day, the horoscope, the Moon. Now and then they come a little later. Default — 09:00.",
+  send_lang_title: "Message language",
+  send_lang_tip: "The bot writes to you in Telegram in this language, and the links in its messages open the site in the same language.",
 
   del_title: "Delete profile",
   del_where: "What we keep: your sign-in email, your profile, your card-of-the-day journal, notification settings and the Telegram link. It all lives in the site's database. You see this data, and Ellen sees it in the admin panel.",

@@ -1,0 +1,47 @@
+# Starts the Telegram notifications job every hour (task C20).
+#
+# Vercel Hobby runs a cron only once a day (vercel.json keeps that run as a
+# backup at 07:00 UTC), but people choose their own hour in the cabinet, so
+# the job has to run hourly. GitHub runs this for free; the job itself
+# decides who is due this hour (lib/notifications/schedule.ts).
+#
+# Needs the repository secret CRON_SECRET, the same value as CRON_SECRET in
+# Vercel. Until it is added the run only notes that and stops without an
+# error, so GitHub does not mail a failure every hour. A wrong value gets 401
+# from the site and the run fails, which GitHub shows in the Actions tab.
+#
+# GitHub may start a scheduled run late or skip one when busy; the job sends
+# in a 3-hour window from each person's hour, so a late run still catches up.
+# GitHub turns off schedules in a repository with no commits for 60 days.
+name: Notifications hourly
+
+on:
+  schedule:
+    - cron: "5 * * * *"
+  workflow_dispatch: {}
+
+permissions: {}
+
+concurrency:
+  group: notifications-hourly
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call the notifications job
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::warning::The repository secret CRON_SECRET is not set yet: nothing called."
+            exit 0
+          fi
+          code=$(curl -sS -o response.json -w '%{http_code}' --max-time 90 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            https://ellen-soul.com/api/cron/notifications)
+          echo "HTTP $code"
+          cat response.json; echo
+          [ "$code" = "200" ]
