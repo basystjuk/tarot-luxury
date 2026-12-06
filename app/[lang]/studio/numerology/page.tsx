@@ -1337,7 +1337,7 @@ function PortraitPanel({
           <p className="text-sm text-[#9A8A78]">
             {isRu ? "Не удалось загрузить портрет." : isEn ? "Could not load portrait." : "Не вдалось завантажити портрет."}
           </p>
-          <button onClick={onRetrySynth} className="btn-outline text-sm px-4 py-2">
+          <button onClick={onRetrySynth} className="btn-outline min-h-11 text-sm px-4 py-2">
             {isRu ? "Повторить" : isEn ? "Retry" : "Повторити"}
           </button>
         </div>
@@ -1701,24 +1701,15 @@ export default function NumerologyPage() {
               </h2>
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div>
-                  <label className="block text-xs text-[#7A6A58] mb-2 tracking-wide">
-                    {isRu ? "Полное имя (как в документах)" : isEn ? "Full name (as on birth certificate)" : "Повне ім'я (як у свідоцтві)"}
-                  </label>
-                  <span className="text-[10px] text-[#C4A97A] italic font-normal block mb-2">
-                    {t("ПІБ повністю — для числа Долі, Душі, Балансу","ФИО полностью — для числа Судьбы, Души, Баланса","Full name — for Destiny, Soul, Balance")}
-                  </span>
-                  {/* Three columns at sm+; each label has fixed min-height so
-                      the inputs stay aligned even when one label wraps. The
-                      optional-note goes on its own line to avoid pushing the
-                      uppercase title onto two lines. */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
+                  {/* Three columns from sm; the inputs line up at the bottom
+                      when a label takes two lines. */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:items-end">
                     <div className="flex flex-col">
-                      <div className="mb-1.5">
-                        <span className="text-[10px] text-[#9A8A78] tracking-wide uppercase block whitespace-nowrap text-center">
-                          {isRu ? "Фамилия" : isEn ? "Last name" : "Прізвище"}
-                        </span>
-                      </div>
-                      <input type="text" required
+                      <label htmlFor="num-last" className="field-label">
+                        {isRu ? "Фамилия" : isEn ? "Last name" : "Прізвище"}
+                      </label>
+                      <input id="num-last" type="text" required
+                        aria-describedby="num-name-hint"
                         autoComplete="family-name"
                         placeholder={isRu ? "Иванова" : isEn ? "Smith" : "Іваненко"}
                         value={form.lastName}
@@ -1726,12 +1717,11 @@ export default function NumerologyPage() {
                         className="input-luxury" />
                     </div>
                     <div className="flex flex-col">
-                      <div className="mb-1.5">
-                        <span className="text-[10px] text-[#9A8A78] tracking-wide uppercase block whitespace-nowrap text-center">
-                          {isRu ? "Имя" : isEn ? "First name" : "Ім'я"}
-                        </span>
-                      </div>
-                      <input type="text" required
+                      <label htmlFor="num-first" className="field-label">
+                        {isRu ? "Имя" : isEn ? "First name" : "Ім'я"}
+                      </label>
+                      <input id="num-first" type="text" required
+                        aria-describedby="num-name-hint"
                         autoComplete="given-name"
                         placeholder={isRu ? "Анна" : isEn ? "Anna" : "Анна"}
                         value={form.firstName}
@@ -1739,12 +1729,12 @@ export default function NumerologyPage() {
                         className="input-luxury" />
                     </div>
                     <div className="flex flex-col">
-                      <div className="mb-1.5">
-                        <span className="text-[10px] text-[#9A8A78] tracking-wide uppercase block whitespace-nowrap text-center">
-                          {isRu ? "Отчество" : isEn ? "Middle name" : "По-батькові"}
-                        </span>
-                      </div>
-                      <input type="text"
+                      <label htmlFor="num-middle" className="field-label">
+                        {isRu ? "Отчество" : isEn ? "Middle name" : "По-батькові"}{" "}
+                        <span className="field-optional">{isRu ? "(необязательно)" : isEn ? "(optional)" : "(необовʼязково)"}</span>
+                      </label>
+                      <input id="num-middle" type="text"
+                        aria-describedby="num-name-hint"
                         autoComplete="additional-name"
                         placeholder={isRu ? "Сергеевна" : isEn ? "—" : "Сергіївна"}
                         value={form.middleName}
@@ -1752,17 +1742,23 @@ export default function NumerologyPage() {
                         className="input-luxury" />
                     </div>
                   </div>
+                  <p id="num-name-hint" className="field-hint">
+                    {t("Як у свідоцтві про народження — для чисел Долі, Душі й Балансу",
+                       "Как в свидетельстве о рождении — для чисел Судьбы, Души и Баланса",
+                       "As on your birth certificate — for the Destiny, Soul and Balance numbers")}
+                  </p>
                 </div>
                 <div className="grid grid-cols-3 gap-3 sm:gap-4 items-start">
                   {[
                     { key: "day",   label: isRu ? "День"  : isEn ? "Day"   : "День",   hint: t("1–31","1–31","1–31"),      ph: "14",   maxLen: 2 },
                     { key: "month", label: isRu ? "Месяц" : isEn ? "Month" : "Місяць", hint: t("1–12","1–12","1–12"),      ph: "3",    maxLen: 2 },
-                    { key: "year",  label: isRu ? "Год"   : isEn ? "Year"  : "Рік",    hint: t("1900–2025","1900–2025","1900–2025"), ph: "1990", maxLen: 4 },
+                    { key: "year",  label: isRu ? "Год"   : isEn ? "Year"  : "Рік",    hint: `1900–${new Date().getFullYear()}`, ph: "1990", maxLen: 4 },
                   ].map(f => (
                     <div key={f.key} className="flex flex-col">
-                      <label className="block text-xs text-[#7A6A58] mb-1 tracking-wide">{f.label}</label>
-                      <span className="text-[10px] text-[#C4A97A] italic font-normal block mb-2 min-h-[14px]">{f.hint}</span>
+                      <label htmlFor={`num-${f.key}`} className="field-label">{f.label}</label>
                       <input
+                        id={`num-${f.key}`}
+                        aria-describedby={`num-${f.key}-hint`}
                         type="text"
                         inputMode="numeric"
                         pattern="[0-9]*"
@@ -1773,6 +1769,7 @@ export default function NumerologyPage() {
                         onChange={(e) => setForm({ ...form, [f.key]: e.target.value.replace(/[^0-9]/g, "") })}
                         className="input-luxury"
                       />
+                      <span id={`num-${f.key}-hint`} className="field-hint">{f.hint}</span>
                     </div>
                   ))}
                 </div>
@@ -1782,10 +1779,10 @@ export default function NumerologyPage() {
                     Western = transliterate cyrillic → latin, then Decoz Pythagorean.
                     Chaldean = transliterate + Babylonian sound-grouping (8 numbers). */}
                 <div className="pt-1">
-                  <p className="text-[10px] text-[#C4A97A] tracking-widest uppercase mb-2">
+                  <p id="num-school" className="field-label">
                     {isRu ? "Школа расчёта" : isEn ? "Calculation school" : "Школа розрахунку"}
                   </p>
-                  <div role="tablist" aria-label="school" className="flex flex-wrap p-1 rounded-2xl bg-[rgba(196,169,122,0.08)] border border-[rgba(196,169,122,0.2)]">
+                  <div role="tablist" aria-labelledby="num-school" className="flex flex-wrap p-1 rounded-2xl bg-[rgba(196,169,122,0.08)] border border-[rgba(196,169,122,0.2)]">
                     {([
                       { id: "slavic-pythagorean" as NumerologySchool, glyph: "А" },
                       { id: "western-pythagorean" as NumerologySchool, glyph: "W" },
@@ -1810,8 +1807,8 @@ export default function NumerologyPage() {
                       );
                     })}
                   </div>
-                  <p className="text-[11px] text-[#9A8A78] italic mt-2 leading-snug">
-                    {SCHOOL_LABELS[school].basis}
+                  <p className="field-hint">
+                    {SCHOOL_LABELS[school].basis[language === "ru" ? "ru" : language === "en" ? "en" : "uk"]}
                   </p>
                 </div>
 

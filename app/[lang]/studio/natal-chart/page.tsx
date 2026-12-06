@@ -487,22 +487,22 @@ export default function NatalChartPage() {
               ) : (
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-xs text-[#B8883A] tracking-widest uppercase mb-2">{t.name}</label>
-                    <input type="text" value={name} onChange={e => setName(e.target.value)}
+                    <label htmlFor="chart-name" className="field-label">{t.name}</label>
+                    <input id="chart-name" type="text" value={name} onChange={e => setName(e.target.value)}
                            placeholder={t.name_ph}
                            className="input-luxury w-full" maxLength={80} />
                   </div>
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs text-[#B8883A] tracking-widest uppercase mb-2">{t.date}</label>
-                      <input type="date" value={birthDate}
+                      <label htmlFor="chart-date" className="field-label">{t.date}</label>
+                      <input id="chart-date" type="date" value={birthDate}
                              onChange={e => setBirthDate(e.target.value)}
                              min="1900-01-01" max={new Date().toISOString().slice(0, 10)}
                              className="input-luxury w-full" />
                     </div>
                     <div>
-                      <label className="block text-xs text-[#B8883A] tracking-widest uppercase mb-2">{t.time}</label>
-                      <input type="time" value={timeKnown ? birthTime : "12:00"}
+                      <label htmlFor="chart-time" className="field-label">{t.time}</label>
+                      <input id="chart-time" type="time" value={timeKnown ? birthTime : "12:00"}
                              onChange={e => setBirthTime(e.target.value)}
                              disabled={!timeKnown}
                              className="input-luxury w-full disabled:opacity-50" />
@@ -512,14 +512,14 @@ export default function NatalChartPage() {
                                className="accent-[#B8883A]" />
                         <span className="text-[12px] text-[#7A6A58]">{t.time_unknown}</span>
                       </label>
-                      {timeKnown && <p className="text-[11px] text-[#9A8A78] italic mt-1.5 leading-snug">{t.time_hint}</p>}
+                      {timeKnown && <p className="field-hint">{t.time_hint}</p>}
                     </div>
                   </div>
                   <div ref={containerRef}>
-                    <label className="block text-xs text-[#B8883A] tracking-widest uppercase mb-2">{t.place}</label>
+                    <label htmlFor="chart-place" className="field-label">{t.place}</label>
                     <div className="relative">
                       <MapPin size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#C4A97A]" />
-                      <input type="text" value={placeQuery}
+                      <input id="chart-place" type="text" value={placeQuery}
                              onChange={e => { setPlaceQuery(e.target.value); setPicked(null); }}
                              onFocus={() => suggestions.length > 0 && setOpen(true)}
                              placeholder={t.place_ph}

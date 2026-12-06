@@ -207,7 +207,7 @@ function TimeZone({ t, initialTz, blocked }: { t: CabinetTexts; initialTz: strin
     <div data-no-snow className="border-t border-[#C4A97A]/15 pt-4">
       <div className="mb-2 flex items-center gap-1.5">
         <Globe aria-hidden size={13} className="text-[#9A6E28]" />
-        <label htmlFor={id} className="text-xs uppercase tracking-widest text-[#9A6E28]">{t.tz_title}</label>
+        <label htmlFor={id} className="field-label mb-0">{t.tz_title}</label>
         <InfoTip label={t.tip_label(t.tz_title)}>{t.tz_tip}</InfoTip>
         <span className="ml-auto text-xs" aria-live="polite">
           {status === "saving" && <span className="text-[#7A6A58]">{t.prefs_saving}</span>}

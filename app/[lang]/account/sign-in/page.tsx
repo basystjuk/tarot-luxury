@@ -16,6 +16,7 @@
 import { useState } from "react";
 import { Mail, Loader2 } from "lucide-react";
 import AnimatedSection from "@/components/ui/AnimatedSection";
+import FormSuccess from "@/components/ui/FormSuccess";
 import GoldDivider from "@/components/ui/GoldDivider";
 import { useLanguage } from "@/hooks/useLanguage";
 import { getSupabaseBrowser, isSupabaseConfigured } from "@/lib/supabase/client";
@@ -144,20 +145,16 @@ export default function SignInPage() {
           <AnimatedSection>
             <div className="card-luxury">
               {sent ? (
-                <div className="text-center space-y-3">
-                  <div className="text-4xl mb-1">📨</div>
-                  <h2 className="text-2xl text-[#1C1512]" style={{ fontFamily: "var(--font-cormorant)", fontWeight: 500 }}>
-                    {t.sent_title}
-                  </h2>
-                  <p className="text-sm text-[#5C4530]">
-                    {t.sent_body} <strong className="text-[#B8883A]">{sent}</strong>
+                <FormSuccess as="h2" icon={<Mail size={24} strokeWidth={1.75} />} title={t.sent_title}>
+                  <p>
+                    {t.sent_body} <strong className="font-medium text-[#1C1512] break-all">{sent}</strong>
                   </p>
-                  <p className="text-xs text-[#7A6A58] italic leading-relaxed">{t.sent_hint}</p>
-                </div>
+                  <p className="mt-3 text-xs text-[#7A6A58] leading-relaxed">{t.sent_hint}</p>
+                </FormSuccess>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div>
-                    <label htmlFor="email" className="block text-xs text-[#B8883A] tracking-widest uppercase mb-2">
+                    <label htmlFor="email" className="field-label">
                       {t.emailLabel}
                     </label>
                     <div className="relative">
@@ -174,7 +171,7 @@ export default function SignInPage() {
                       />
                     </div>
                   </div>
-                  {error && <p className="text-sm text-[#9A6E28]">{error}</p>}
+                  {error && <p role="alert" className="field-error">{error}</p>}
                   <button
                     type="submit"
                     disabled={loading}

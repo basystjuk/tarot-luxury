@@ -4,7 +4,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Heart, Sparkles } from "lucide-react";
 import AnimatedSection from "@/components/ui/AnimatedSection";
 import GoldDivider from "@/components/ui/GoldDivider";
@@ -284,17 +284,17 @@ function PersonFields({
   language: string;
 }) {
   const t = (uk: string, ru: string, en: string) => language === "ru" ? ru : language === "en" ? en : uk;
+  const uid = useId();
   return (
     <div className="space-y-4">
       <p className="text-xs text-[#C4A97A] tracking-widest uppercase">{title}</p>
       <div>
-        <label className="block text-xs text-[#7A6A58] mb-2 tracking-wide">
+        <label htmlFor={`${uid}-name`} className="field-label">
           {t("Повне ім'я", "Полное имя", "Full name")}
-          <span className="text-[10px] text-[#C4A97A] italic font-normal">
-            {t(" · ПІБ повністю для числа долі і душі"," · ФИО полностью для числа судьбы и души"," · full name for destiny and soul")}
-          </span>
         </label>
         <input
+          id={`${uid}-name`}
+          aria-describedby={`${uid}-name-hint`}
           type="text"
           required
           placeholder={t("Ім'я По-батькові Прізвище", "Имя Отчество Фамилия", "First Middle Last")}
@@ -302,6 +302,9 @@ function PersonFields({
           onChange={e => setPerson({ ...person, name: e.target.value })}
           className="input-luxury"
         />
+        <p id={`${uid}-name-hint`} className="field-hint">
+          {t("ПІБ повністю — для числа долі і душі", "ФИО полностью — для числа судьбы и души", "Your full name, for the destiny and soul numbers")}
+        </p>
       </div>
       <div className="grid grid-cols-3 gap-3 sm:gap-4 items-start">
         {[
@@ -310,8 +313,9 @@ function PersonFields({
           { key:"year",  label: t("Рік","Год","Year"),       ph:"1990", maxLen:4 },
         ].map(f => (
           <div key={f.key} className="flex flex-col">
-            <label className="block text-xs text-[#7A6A58] mb-2 tracking-wide min-h-[1.25rem]">{f.label}</label>
+            <label htmlFor={`${uid}-${f.key}`} className="field-label">{f.label}</label>
             <input
+              id={`${uid}-${f.key}`}
               type="text"
               inputMode="numeric"
               pattern="[0-9]*"
@@ -328,8 +332,9 @@ function PersonFields({
       {useExactTime && (
         <div className="grid grid-cols-2 gap-3 sm:gap-4 items-start">
           <div className="flex flex-col">
-            <label className="block text-xs text-[#7A6A58] mb-2 tracking-wide">{t("Години","Часы","Hour")}</label>
+            <label htmlFor={`${uid}-hour`} className="field-label">{t("Години","Часы","Hour")}</label>
             <input
+              id={`${uid}-hour`}
               type="text" inputMode="numeric" pattern="[0-9]*" maxLength={2}
               placeholder="14"
               value={person.hour}
@@ -338,8 +343,9 @@ function PersonFields({
             />
           </div>
           <div className="flex flex-col">
-            <label className="block text-xs text-[#7A6A58] mb-2 tracking-wide">{t("Хвилини","Минуты","Minutes")}</label>
+            <label htmlFor={`${uid}-minute`} className="field-label">{t("Хвилини","Минуты","Minutes")}</label>
             <input
+              id={`${uid}-minute`}
               type="text" inputMode="numeric" pattern="[0-9]*" maxLength={2}
               placeholder="30"
               value={person.minute}
@@ -1204,7 +1210,7 @@ export default function CompatibilityPage() {
                         {aiErrorMsg ?? t("Не вдалось отримати аналіз. Спробуйте ще раз.","Не удалось получить анализ. Попробуйте снова.","Could not get analysis. Please try again.")}
                       </p>
                       {!aiErrorMsg && (
-                        <button onClick={handleAi} className="btn-outline text-sm px-4 py-2">
+                        <button onClick={handleAi} className="btn-outline min-h-11 text-sm px-4 py-2">
                           {t("Повторити","Повторить","Retry")}
                         </button>
                       )}

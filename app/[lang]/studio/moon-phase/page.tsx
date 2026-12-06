@@ -1101,8 +1101,9 @@ export default function MoonPhasePage() {
                         { key:"year",  label: isRu ? "Год"   : isEn ? "Year"  : "Рік",    ph: today.getFullYear().toString(),          maxLen: 4 },
                       ].map(f => (
                         <div key={f.key} className="flex flex-col">
-                          <label className="block text-xs text-[#7A6A58] mb-2 tracking-wide">{f.label}</label>
+                          <label htmlFor={`moon-${f.key}`} className="field-label">{f.label}</label>
                           <input
+                            id={`moon-${f.key}`}
                             type="text"
                             inputMode="numeric"
                             pattern="[0-9]*"
@@ -1137,10 +1138,11 @@ export default function MoonPhasePage() {
                     {useExactTime && (
                       <div className="grid grid-cols-2 gap-3 sm:gap-4 items-start">
                         <div className="flex flex-col">
-                          <label className="block text-xs text-[#7A6A58] mb-2 tracking-wide">
+                          <label htmlFor="moon-hour" className="field-label">
                             {isRu ? "Часы" : isEn ? "Hour" : "Година"}
                           </label>
                           <input
+                            id="moon-hour"
                             type="text" inputMode="numeric" pattern="[0-9]*" maxLength={2}
                             placeholder="14"
                             value={form.hour}
@@ -1149,10 +1151,11 @@ export default function MoonPhasePage() {
                           />
                         </div>
                         <div className="flex flex-col">
-                          <label className="block text-xs text-[#7A6A58] mb-2 tracking-wide">
+                          <label htmlFor="moon-minute" className="field-label">
                             {isRu ? "Минуты" : isEn ? "Minutes" : "Хвилини"}
                           </label>
                           <input
+                            id="moon-minute"
                             type="text" inputMode="numeric" pattern="[0-9]*" maxLength={2}
                             placeholder="30"
                             value={form.minute}
@@ -1690,7 +1693,7 @@ export default function MoonPhasePage() {
                     <button
                       onClick={handleAi}
                       disabled={aiLoading}
-                      className="btn-primary flex items-center gap-2 mx-auto disabled:opacity-60"
+                      className="btn-primary flex w-fit items-center gap-2 mx-auto disabled:opacity-60"
                     >
                       <Sparkles size={16} />
                       {aiLoading

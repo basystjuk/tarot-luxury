@@ -514,10 +514,11 @@ export default function DailyCardPage() {
                   <p className="text-[#7A6A58] text-sm text-center tracking-wide italic">{t("hint")}</p>
 
                   <div>
-                    <label className="block text-xs text-[#B8883A] tracking-widest uppercase mb-2">
+                    <label htmlFor="dc-question" className="field-label">
                       {t("qLabel")}
                     </label>
                     <textarea
+                      id="dc-question"
                       value={question}
                       onChange={e => setQuestion(e.target.value.slice(0, 240))}
                       placeholder={t("qPh")}
@@ -532,7 +533,7 @@ export default function DailyCardPage() {
                       <label htmlFor="withReversed" className="text-sm text-[#5C4530] cursor-pointer block">
                         {t("reversedLbl")}
                       </label>
-                      <p className="text-[11px] text-[#9A8A78] italic leading-snug mt-1">{t("reversedHint")}</p>
+                      <p className="field-hint mt-1">{t("reversedHint")}</p>
                     </div>
                     <button
                       type="button"
@@ -727,7 +728,7 @@ export default function DailyCardPage() {
                         >
                           {clarifyLoading ? (isRu ? "Думаю…" : isEn ? "Thinking…" : "Думаю…") : t("clarifySend")}
                         </button>
-                        {clarifyError && <p className="text-sm text-[#9A6E28] text-center">{clarifyError}</p>}
+                        {clarifyError && <p role="alert" className="field-error text-center">{clarifyError}</p>}
                       </>
                     ) : (
                       <div className="space-y-3">

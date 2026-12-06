@@ -14,7 +14,7 @@
  * read fresh state via `loadNatal()`.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Check, MapPin, Loader2, X } from "lucide-react";
 import {
   type GeoCandidate, type NatalProfile,
@@ -89,6 +89,7 @@ const T = {
 
 export function NatalForm({ language, onSaved }: Props) {
   const t = T[language === "ru" ? "ru" : language === "en" ? "en" : "uk"];
+  const uid = useId();
 
   // Phase В: when signed in, prefer the cloud profile over localStorage.
   // The profile arrives async via useProfile(); we mirror it into the
@@ -354,10 +355,11 @@ export function NatalForm({ language, onSaved }: Props) {
       {/* Date + Time */}
       <div className="grid sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs text-[#B8883A] tracking-widest uppercase mb-2">
+          <label htmlFor={`${uid}-date`} className="field-label">
             {t.date}
           </label>
           <input
+            id={`${uid}-date`}
             type="date"
             value={birthDate}
             onChange={e => setBirthDate(e.target.value)}
@@ -367,22 +369,24 @@ export function NatalForm({ language, onSaved }: Props) {
           />
         </div>
         <div>
-          <label className="block text-xs text-[#B8883A] tracking-widest uppercase mb-2">
+          <label htmlFor={`${uid}-time`} className="field-label">
             {t.time}
           </label>
           <input
+            id={`${uid}-time`}
+            aria-describedby={`${uid}-time-hint`}
             type="time"
             value={birthTime}
             onChange={e => setBirthTime(e.target.value)}
             className="input-luxury w-full"
           />
-          <p className="text-[11px] text-[#9A8A78] italic mt-1.5 leading-snug">{t.timeHint}</p>
+          <p id={`${uid}-time-hint`} className="field-hint">{t.timeHint}</p>
         </div>
       </div>
 
       {/* Place autocomplete */}
       <div ref={containerRef}>
-        <label className="block text-xs text-[#B8883A] tracking-widest uppercase mb-2">
+        <label htmlFor={`${uid}-place`} className="field-label">
           {t.place}
         </label>
         <div className="relative">
@@ -390,6 +394,7 @@ export function NatalForm({ language, onSaved }: Props) {
             <MapPin size={16} />
           </div>
           <input
+            id={`${uid}-place`}
             type="text"
             value={placeQuery}
             onChange={e => {
@@ -442,7 +447,7 @@ export function NatalForm({ language, onSaved }: Props) {
         )}
       </div>
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="field-error">{error}</p>}
 
       {/* Privacy line */}
       <p className="text-[11px] text-[#9A8A78] italic leading-snug border-t border-[rgba(196,169,122,0.15)] pt-3">

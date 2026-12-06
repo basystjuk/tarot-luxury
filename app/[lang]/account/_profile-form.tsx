@@ -235,7 +235,7 @@ export function ProfileForm({
                    aria-describedby={timeUnknown ? "cab-time-note" : undefined}
                    className="input-luxury min-h-[3.25rem] disabled:opacity-55 disabled:cursor-not-allowed" />
             {timeUnknown && (
-              <p id="cab-time-note" className="mt-1.5 text-xs text-[#7A6A58]">{t.time_unknown_note}</p>
+              <p id="cab-time-note" className="field-hint">{t.time_unknown_note}</p>
             )}
             <div className="mt-2 flex items-center gap-1.5">
               <label className="-ml-1 inline-flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg px-1 text-sm text-[#5C4530]">
@@ -292,10 +292,10 @@ export function ProfileForm({
             )}
           </div>
           {!picked && placeQuery.trim().length >= 2 && !searching && (
-            <p className="mt-1.5 text-xs text-[#9A6E28]">{t.place_pick_hint}</p>
+            <p className="field-hint">{t.place_pick_hint}</p>
           )}
           {picked && tz && (
-            <p className="mt-1.5 text-xs text-[#7A6A58]">
+            <p className="field-hint">
               {t.tz_birth}: <span className="text-[#5C4530]">{tz.replace(/_/g, " ")}</span>
             </p>
           )}
