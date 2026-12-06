@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import type { Metadata } from 'next';
 import { type Language, getTranslation } from '@/lib/i18n/translations';
+import { pageMetadata } from '@/lib/seo/page-meta';
 import FaqSchema from '@/components/seo/FaqSchema';
-import { faqFor, type FaqItem } from '@/lib/data/faq';
-import { getCachedPublicContent } from '@/lib/public-content';
+import { getPublicFaq } from '@/lib/public-content';
 import Breadcrumbs from '@/components/seo/Breadcrumbs';
 
 const VALID_LANGS = ['uk', 'ru', 'en'] as const;
@@ -21,19 +21,12 @@ export async function generateMetadata({
   const { lang: rawLang } = await params;
   const lang: Language = VALID_LANGS.includes(rawLang as Language) ? (rawLang as Language) : 'uk';
 
-  return {
+  return pageMetadata({
+    lang,
+    path: '/faq',
     title: getTranslation(lang, 'meta.faq.title'),
     description: getTranslation(lang, 'meta.faq.desc'),
-    alternates: {
-      canonical: `${SITE_URL}/${lang}/faq`,
-      languages: {
-        uk: `${SITE_URL}/uk/faq`,
-        ru: `${SITE_URL}/ru/faq`,
-        en: `${SITE_URL}/en/faq`,
-        'x-default': `${SITE_URL}/uk/faq`,
-      },
-    },
-  };
+  });
 }
 
 export default async function FaqLayout({
@@ -48,9 +41,7 @@ export default async function FaqLayout({
   const faq = lang === 'ru' ? 'Вопросы и ответы' : lang === 'en' ? 'FAQ' : 'Питання та відповіді';
   // Same FAQ the page shows (admin-edited), so the markup never diverges
   // from visible content.
-  const content = await getCachedPublicContent();
-  const stored = content[`faq_${lang}`] as FaqItem[] | undefined;
-  const faqs = Array.isArray(stored) && stored.length > 0 ? stored : faqFor(lang);
+  const faqs = await getPublicFaq(lang);
   return (
     <>
       <FaqSchema faqs={faqs} />

@@ -217,9 +217,16 @@ export default function HoroscopePage() {
   // labels are rendered in whatever the visitor picked.
   const [zodiac] = useZodiacMode();
 
+  // The day is read on the visitor's clock and in their time zone, which the
+  // server does not know: it renders in UTC. So the clock is read after mount
+  // and the reading is built then (R4, 2026-12-06); until that, the page from
+  // the server holds an empty card.
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => { setNow(new Date()); }, []);
+
   // ── Engine compute ──────────────────────────────────────────────────────
-  const reading = useMemo<DayReading>(() => {
-    const now = new Date();
+  const reading = useMemo<DayReading | null>(() => {
+    if (!now) return null;
     const tzOffset = -now.getTimezoneOffset() / 60;
     const natalSnapshot = profile ? computeNatalSnapshot({
       birth_date: profile.birth_date ?? "",
@@ -249,13 +256,10 @@ export default function HoroscopePage() {
       } : undefined,
       firstName: firstNameOf(profile) || undefined,
     });
-  }, [profile, lang]);
+  }, [now, profile, lang]);
 
   // Moon snapshot for the hero card
-  // Read the clock in an effect — Date.now() during render is impure and
-  // makes the server and the first client render disagree.
-  const [nowJd, setNowJd] = useState<number | null>(null);
-  useEffect(() => { setNowJd(Date.now() / 86_400_000 + 2440587.5); }, []);
+  const nowJd = now ? now.getTime() / 86_400_000 + 2440587.5 : null;
   const moonInfo = useMemo(() => {
     if (nowJd == null) return null;
     const moonLon = calcPlanetDeg(1, nowJd);
@@ -269,6 +273,7 @@ export default function HoroscopePage() {
   const [portraitError, setPortraitError] = useState<"none" | "auth" | "rate" | "other">("none");
 
   async function handlePortrait() {
+    if (!reading) return;
     setPortraitLoading(true);
     setPortraitError("none");
     try {
@@ -310,12 +315,12 @@ export default function HoroscopePage() {
 
   // ── Render ──────────────────────────────────────────────────────────────
   const todayLabel = useMemo(() => {
-    const now = new Date();
+    if (!now) return "";
     const locale = lang === "ru" ? "ru-RU" : lang === "en" ? "en-US" : "uk-UA";
     return now.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" });
-  }, [lang]);
+  }, [now, lang]);
 
-  const qualityColor = {
+  const qualityColor = reading && {
     flowing:   { bg: "rgba(122,170,108,0.10)", border: "rgba(122,170,108,0.3)", text: "#3F6A35" },
     mixed:     { bg: "rgba(212,168,83,0.10)",  border: "rgba(212,168,83,0.35)", text: "#9A6E28" },
     turbulent: { bg: "rgba(154,110,40,0.12)",  border: "rgba(154,110,40,0.35)", text: "#7A3E18" },
@@ -323,9 +328,9 @@ export default function HoroscopePage() {
   }[reading.quality];
 
   // Why the day is what it is + whether we're in personalised or general mode.
-  const { sup, chl } = signalCounts(reading.signals);
-  const hasAstroSignals = reading.signals.some(s => s.system === "astro");
-  const whyLine = `${t.why[reading.quality]} — ${sup} ${t.why_support} / ${chl} ${t.why_press}.`;
+  const { sup, chl } = reading ? signalCounts(reading.signals) : { sup: 0, chl: 0 };
+  const hasAstroSignals = !!reading?.signals.some(s => s.system === "astro");
+  const whyLine = reading ? `${t.why[reading.quality]} — ${sup} ${t.why_support} / ${chl} ${t.why_press}.` : "";
 
   return (
     <>
@@ -347,7 +352,10 @@ export default function HoroscopePage() {
 
       <section className="section-padding bg-[#FDFBF7]">
         <div className="max-w-3xl lg:max-w-5xl mx-auto px-6 space-y-6">
-          {/* ── Hero — quality-coloured theme ── */}
+          {/* ── Hero — quality-coloured theme (an empty card until mount) ── */}
+          {!reading || !qualityColor ? (
+            <div className="card-luxury min-h-[11rem]" aria-hidden="true" />
+          ) : (
           <AnimatedSection>
             <div className="card-luxury" style={{ background: qualityColor.bg, borderColor: qualityColor.border }}>
               <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
@@ -391,6 +399,7 @@ export default function HoroscopePage() {
               </div>
             </div>
           </AnimatedSection>
+          )}
 
           {/* ── No natal hint ── */}
           {!profile?.birth_date && (
@@ -402,6 +411,7 @@ export default function HoroscopePage() {
             </div>
           )}
 
+          {reading && (<>
           {/* ── Signals ── */}
           <SignalsCard signals={reading.signals} lang={lang} t={t} />
 
@@ -455,6 +465,7 @@ export default function HoroscopePage() {
               )}
             </div>
           )}
+          </>)}
 
           {/* ── AI portrait ── */}
           <PortraitBlock

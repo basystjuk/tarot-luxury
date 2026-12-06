@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Metadata } from 'next';
 import { type Language, getTranslation } from '@/lib/i18n/translations';
+import { pageMetadata } from '@/lib/seo/page-meta';
 import Breadcrumbs from '@/components/seo/Breadcrumbs';
 
 const VALID_LANGS = ['uk', 'ru', 'en'] as const;
@@ -18,19 +19,12 @@ export async function generateMetadata({
   const { lang: rawLang } = await params;
   const lang: Language = VALID_LANGS.includes(rawLang as Language) ? (rawLang as Language) : 'uk';
 
-  return {
+  return pageMetadata({
+    lang,
+    path: '/blog',
     title: getTranslation(lang, 'meta.blog.title'),
     description: getTranslation(lang, 'meta.blog.desc'),
-    alternates: {
-      canonical: `${SITE_URL}/${lang}/blog`,
-      languages: {
-        uk: `${SITE_URL}/uk/blog`,
-        ru: `${SITE_URL}/ru/blog`,
-        en: `${SITE_URL}/en/blog`,
-        'x-default': `${SITE_URL}/uk/blog`,
-      },
-    },
-  };
+  });
 }
 
 export default async function BlogLayout({

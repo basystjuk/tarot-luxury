@@ -14,7 +14,7 @@
  * palette, fitting the subject and matching premium peers (Co-Star, Moonly).
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Sparkles, Loader2, Lock, Moon, BookHeart, Trash2 } from "lucide-react";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -139,6 +139,14 @@ const T = {
 
 interface AiReading extends JournalReading { moon?: string }
 
+/** The visitor's day of the year, read in the browser (the server has no visitor's clock). */
+const noUpdates = () => () => {};
+function dayOfYear(): number {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), 0, 0);
+  return Math.floor((now.getTime() - start.getTime()) / 86_400_000);
+}
+
 export default function DreamsPage() {
   const { language } = useLanguage();
   const lang: Lang = language === "ru" ? "ru" : language === "en" ? "en" : "uk";
@@ -155,13 +163,11 @@ export default function DreamsPage() {
 
   useEffect(() => { setJournal(loadJournal()); }, []);
 
-  // Symbol of the day — deterministic by day-of-year.
-  const dreamOfDay = useMemo(() => {
-    const now = new Date();
-    const start = new Date(now.getFullYear(), 0, 0);
-    const doy = Math.floor((now.getTime() - start.getTime()) / 86_400_000);
-    return DREAM_SYMBOLS[doy % DREAM_SYMBOLS.length];
-  }, []);
+  // Symbol of the day — deterministic by the visitor's day of the year. Null on
+  // the server and while hydrating: the server renders in UTC, so a pick there
+  // could name another day's symbol (R4, 2026-12-06).
+  const doy = useSyncExternalStore(noUpdates, dayOfYear, () => null);
+  const dreamOfDay = doy == null ? null : DREAM_SYMBOLS[doy % DREAM_SYMBOLS.length];
 
   async function handleAnalyze() {
     const dream = text.trim();
@@ -348,12 +354,14 @@ export default function DreamsPage() {
             </h2>
 
             {/* Symbol of the day */}
+            {dreamOfDay && (
             <Link href={`/${lang}/dreams/${dreamOfDay.slug}`}
               className="block rounded-2xl border border-[rgba(232,217,176,0.18)] bg-[rgba(255,255,255,0.04)] p-4 mb-4 hover:border-[rgba(232,217,176,0.4)] transition-colors">
               <p className="text-[10px] tracking-widest uppercase text-[#9089b3] mb-1">{t.dreamOfDay}</p>
               <p className="text-lg text-[#F0DBA0]">{dreamOfDay.emoji} {symbolName(dreamOfDay, lang)}</p>
               <p className="text-sm text-[#C9C0E0] mt-1 line-clamp-2">{dreamOfDay.psychology[lang]}</p>
             </Link>
+            )}
 
             {/* Frequent / recurring */}
             {freq.length > 0 && (

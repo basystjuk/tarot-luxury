@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import ToolGate from "@/components/tools/ToolGate";
-
-const SITE_URL = "https://ellen-soul.com";
+import { asLang, pageMetadata } from "@/lib/seo/page-meta";
+import { toolIsOn } from "@/lib/seo/tool-meta";
 
 const META = {
   uk: {
@@ -19,20 +19,12 @@ const META = {
 } as const;
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
-  const { lang: raw } = await params;
-  const lang = raw === "ru" ? "ru" : raw === "en" ? "en" : "uk";
-  const url = `${SITE_URL}/${lang}/studio/banana-tarot`;
+  const lang = asLang((await params).lang);
   const { title, description } = META[lang];
-  return {
-    title,
-    description,
-    // Розважальний тул 18+: не індексуємо, доки власник не вирішить щодо SEO (і не в sitemap).
-    robots: { index: false, follow: true },
-    alternates: { canonical: url },
-    openGraph: { title, description, url, type: "website" },
-  };
+  // Розважальний тул 18+: не індексуємо, доки власник не вирішить щодо SEO (і не в sitemap).
+  return pageMetadata({ lang, path: "/studio/banana-tarot", title, description, index: false });
 }
 
-export default function BananaTarotLayout({ children }: { children: React.ReactNode }) {
-  return <ToolGate id="banana-tarot">{children}</ToolGate>;
+export default async function BananaTarotLayout({ children }: { children: React.ReactNode }) {
+  return <ToolGate id="banana-tarot" on={await toolIsOn("banana-tarot")}>{children}</ToolGate>;
 }

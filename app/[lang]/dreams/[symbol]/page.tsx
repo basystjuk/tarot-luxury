@@ -17,6 +17,7 @@ import Breadcrumbs from "@/components/seo/Breadcrumbs";
 import FaqSchema, { type FaqEntry } from "@/components/seo/FaqSchema";
 import { DREAM_SYMBOLS, SYMBOL_BY_SLUG, symbolName, ARCHETYPE_LABELS, type DreamSymbol } from "@/lib/dreams/symbols";
 import { jsonLd } from "@/lib/seo/json-ld";
+import { pageMetadata } from "@/lib/seo/page-meta";
 
 const SITE = "https://ellen-soul.com";
 const LANGS = ["uk", "ru", "en"] as const;
@@ -73,17 +74,13 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   if (!s) return {};
   const t = T[lang];
   const name = symbolName(s, lang);
-  return {
-    title: `${t.metaPrefix} ${name.toLowerCase()} ${s.emoji} — ${t.tag} | Ellen Soul`,
+  // The layout's template adds the brand: it was in here too ("| Ellen Soul | Ellen Soul").
+  return pageMetadata({
+    lang,
+    path: `/dreams/${symbol}`,
+    title: `${t.metaPrefix} ${name.toLowerCase()} ${s.emoji} — ${t.tag}`,
     description: `${t.metaPrefix} ${name.toLowerCase()}: ${t.metaSuffix}`,
-    alternates: {
-      canonical: `${SITE}/${lang}/dreams/${symbol}`,
-      languages: {
-        uk: `${SITE}/uk/dreams/${symbol}`, ru: `${SITE}/ru/dreams/${symbol}`,
-        en: `${SITE}/en/dreams/${symbol}`, "x-default": `${SITE}/uk/dreams/${symbol}`,
-      },
-    },
-  };
+  });
 }
 
 export default async function SymbolPage({ params }: { params: Promise<{ lang: string; symbol: string }> }) {

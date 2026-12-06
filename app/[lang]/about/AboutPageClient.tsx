@@ -87,16 +87,24 @@ function Lightbox({ items, index, onClose, onNav }: {
   );
 }
 
-export default function AboutPageClient({ photoUrl }: { photoUrl: string }) {
+/** The story texts edited in the admin («Про мене»); a missing one falls back to the code text. */
+export type AboutTexts = Partial<Record<`${"story_title" | "story_text" | "quote"}_${"uk" | "ru" | "en"}`, string>>;
+
+/**
+ * The story comes from the server (page.tsx), so it is in the HTML that
+ * search engines read (R4, 2026-12-06); it used to load here in the browser.
+ */
+export default function AboutPageClient({ photoUrl, about }: { photoUrl: string; about: AboutTexts | null }) {
   const { language } = useLanguage();
   const isRu = language === 'ru';
   const isEn = language === 'en';
   const { openBooking } = useModal();
   const galleryItems = useGallery();
 
-  const [apiStoryTitle, setApiStoryTitle] = useState<string | null>(null);
-  const [apiStoryText, setApiStoryText] = useState<string | null>(null);
-  const [apiQuote, setApiQuote] = useState<string | null>(null);
+  const lang = isRu ? "ru" : isEn ? "en" : "uk";
+  const apiStoryTitle = about?.[`story_title_${lang}`] ?? null;
+  const apiStoryText = about?.[`story_text_${lang}`] ?? null;
+  const apiQuote = about?.[`quote_${lang}`] ?? null;
 
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
@@ -104,17 +112,6 @@ export default function AboutPageClient({ photoUrl }: { photoUrl: string }) {
     if (lightboxIdx === null) return;
     setLightboxIdx((lightboxIdx + dir + galleryItems.length) % galleryItems.length);
   }, [lightboxIdx, galleryItems.length]);
-
-  useEffect(() => {
-    fetch("/api/content").then(r => r.json()).then(d => {
-      if (d.about) {
-        const a = d.about;
-        setApiStoryTitle(isRu ? a.story_title_ru : isEn ? a.story_title_en : a.story_title_uk);
-        setApiStoryText(isRu ? a.story_text_ru : isEn ? a.story_text_en : a.story_text_uk);
-        setApiQuote(isRu ? a.quote_ru : isEn ? a.quote_en : a.quote_uk);
-      }
-    }).catch(() => {});
-  }, [isRu, isEn]);
 
   const values = isRu ? [
     { title: "Безопасность и конфиденциальность", desc: "Всё, что вы рассказываете во время сессии, остаётся между нами. Я создаю пространство, где вы можете быть честны с собой." },

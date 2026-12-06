@@ -21,9 +21,10 @@ function fmtDuration(s: number | null | undefined): string {
   const m = Math.floor(s / 60), sec = s % 60;
   return `${m}:${String(sec).padStart(2, "0")}`;
 }
+/** In Kyiv time, so the server (UTC) and every browser name the same day. */
 function fmtDate(iso: string, lang: "uk" | "ru" | "en"): string {
   const locale = lang === "ru" ? "ru-RU" : lang === "en" ? "en-GB" : "uk-UA";
-  return new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" });
+  return new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Kyiv" });
 }
 
 export default function VideoCard({
