@@ -5,7 +5,8 @@
  *
  * Pure functions with relative imports only, so `npm test` can check them
  * (lib/__sanity__/account.ts). The Ukrainian texts are the ones the job sent
- * before; the Russian and English ones say the same thing.
+ * before; the Russian and English ones say the same thing, approved by the
+ * owner on 2026-12-06 («тексти ок», CLAUDE.md rule 8).
  */
 
 import { SIGNS_EN, SIGNS_RU, SIGNS_UA, SIGN_GLYPHS, type Eclipse } from "../astro/calculations";
