@@ -22,6 +22,8 @@ export async function generateMetadata({
     path: '/studio',
     title: getTranslation(lang, 'meta.studio.title'),
     description: getTranslation(lang, 'meta.studio.desc'),
+    // The tools below set their own titles; the brand reaches them from here.
+    childTemplate: true,
   });
 }
 
