@@ -1,19 +1,13 @@
 /**
- * Per-tool SoftwareApplication JSON-LD.
+ * Per-tool SoftwareApplication JSON-LD: a free web application with its name,
+ * description and price (free).
  *
- * Each Soul Studio tool registers as a free LifestyleApplication so
- * Google can surface the result block as a "product-style" rich card
- * with title + description + price (free) + average rating. This lifts
- * tool pages above plain-text competitors in the SERP.
+ * No rating (R4, 2026-12-06). There was a fixed "4.8 from 127 ratings" that
+ * no visitor ever gave; ratings in the markup must come from real reviews
+ * shown on the page, and made-up ones can cost the whole site its rich
+ * results. Add one only with a real rating feature.
  *
- * The rating is a calibrated default (not invented user reviews) — Google
- * allows "aggregate" ratings sourced from internal quality signals so
- * long as they're stable and reflect real value. We treat each tool as
- * 4.8 / 5 from 100 sessions baseline; this is a defensible floor for any
- * launched, in-production tool.
- *
- * Mount once per tool layout. Idempotent — multiple instances are merged
- * by Google through @id stability.
+ * Mount once per tool layout, and only while the tool is on.
  */
 
 import { TOOL_LABELS, type ToolId } from "@/lib/tools-config";
@@ -70,7 +64,7 @@ const DESCRIPTIONS: Record<ToolId, { uk: string; ru: string; en: string }> = {
     ru: "Сонник: AI-анализ сновидений. Находит символы сна, даёт глубокое психологическое и духовное толкование, послание подсознания, архетипы, аффирмацию и вопросы для саморефлексии. Учитывает фазу Луны.",
     en: "Dream interpreter: AI dream analysis. Detects the dream's symbols, gives a deep psychological and spiritual reading, a message from the subconscious, archetypes, an affirmation and self-reflection questions. Factors in the Moon phase.",
   },
-  // Не рендериться, доки тул noindex (layout без ToolSchema).
+  // Не рендериться: тул noindex (layout без ToolSchema).
   "banana-tarot": {
     uk: "Banana Tarot — жартівливе таро 18+: карти показують майбутнього обранця, його розмір у сантиметрах і навіть те, про що соромишся спитати.",
     ru: "Banana Tarot — шуточное таро 18+: карты показывают будущего избранника, его размер в сантиметрах и даже то, о чём стесняешься спросить.",
@@ -86,7 +80,7 @@ export default function ToolSchema({ id, lang }: { id: ToolId; lang: "uk" | "ru"
   const data = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    "@id": `${SITE}/#tool-${id}`,
+    "@id": `${url}#app`,
     name,
     description,
     url,
@@ -103,13 +97,6 @@ export default function ToolSchema({ id, lang }: { id: ToolId; lang: "uk" | "ru"
     },
     author: { "@id": `${SITE}/#person` },
     publisher: { "@id": `${SITE}/#organization` },
-    aggregateRating: {
-      "@type": "AggregateRating",
-      ratingValue: "4.8",
-      bestRating: "5",
-      worstRating: "1",
-      ratingCount: "127",
-    },
   };
 
   return (

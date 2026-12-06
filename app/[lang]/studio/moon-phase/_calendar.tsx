@@ -18,7 +18,7 @@
  * sign of the day) and is cheap enough to do client-side for 28–31 cells.
  */
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { SIGN_GLYPHS } from "@/lib/astro/calculations";
 import { TermHint } from "@/components/ui/TermHint";
@@ -53,20 +53,40 @@ const LOCALE: Record<string, string> = {
   en: "en-US",
 };
 
+/** The visitor's date as "y-m-d" (month 0-based), read in the browser only. */
+const noUpdates = () => () => {};
+function localDayKey(): string {
+  const t = new Date();
+  return `${t.getFullYear()}-${t.getMonth()}-${t.getDate()}`;
+}
+
 export function MoonCalendar({ language, calc, phaseNameOf, onSelectDate }: MoonCalendarProps) {
   const isRu = language === "ru";
   const isEn = language === "en";
 
-  const today = useMemo(() => new Date(), []);
-  const [view, setView] = useState({ y: today.getFullYear(), m: today.getMonth() }); // m: 0-based
+  // Today in the visitor's time zone. Null on the server and while hydrating:
+  // the server renders in UTC, so the month and the "today" ring picked there
+  // could be another day's, and React does not patch attributes on hydration
+  // (R4, 2026-12-06). The grid fills in once the browser knows the date.
+  const dayKey = useSyncExternalStore(noUpdates, localDayKey, () => null);
+  const today = useMemo(() => {
+    if (!dayKey) return null;
+    const [y, m, d] = dayKey.split("-").map(Number);
+    return { y, m, d };
+  }, [dayKey]);
+  // The month being browsed (m: 0-based); null — today's month.
+  const [picked, setPicked] = useState<{ y: number; m: number } | null>(null);
+  const view = useMemo(() => picked ?? (today && { y: today.y, m: today.m }), [picked, today]);
 
   const monthLabel = useMemo(() => {
+    if (!view) return isRu ? "Лунный календарь" : isEn ? "Moon calendar" : "Місячний календар";
     const fmt = new Intl.DateTimeFormat(LOCALE[language] || LOCALE.uk, { month: "long", year: "numeric" });
     return fmt.format(new Date(view.y, view.m, 1));
-  }, [view, language]);
+  }, [view, language, isRu, isEn]);
 
   // Build the 7-column grid for the visible month with Monday-first weeks.
   const cells = useMemo(() => {
+    if (!view) return [];
     const firstDay = new Date(view.y, view.m, 1);
     const lastDay  = new Date(view.y, view.m + 1, 0);
     const startWeekday = (firstDay.getDay() + 6) % 7; // 0 = Mon
@@ -77,10 +97,7 @@ export function MoonCalendar({ language, calc, phaseNameOf, onSelectDate }: Moon
     for (let d = 1; d <= daysInMonth; d++) {
       // Local noon → stable per-day phase without timezone ambiguity.
       const data = calc(view.y, view.m + 1, d, 12, 0, 0);
-      const isToday =
-        today.getFullYear() === view.y &&
-        today.getMonth() === view.m &&
-        today.getDate() === d;
+      const isToday = today?.y === view.y && today.m === view.m && today.d === d;
       out.push({ day: d, data, isToday });
     }
     // Pad to a full final row so the grid stays rectangular.
@@ -88,9 +105,15 @@ export function MoonCalendar({ language, calc, phaseNameOf, onSelectDate }: Moon
     return out;
   }, [view, today, calc]);
 
-  const prev = () => setView(v => v.m === 0 ? { y: v.y - 1, m: 11 } : { y: v.y, m: v.m - 1 });
-  const next = () => setView(v => v.m === 11 ? { y: v.y + 1, m: 0 } : { y: v.y, m: v.m + 1 });
-  const goToday = () => setView({ y: today.getFullYear(), m: today.getMonth() });
+  // Months are browsed from the one on screen.
+  const shift = (delta: number) => {
+    if (!view) return;
+    const t = view.y * 12 + view.m + delta;
+    setPicked({ y: Math.floor(t / 12), m: t % 12 });
+  };
+  const prev = () => shift(-1);
+  const next = () => shift(1);
+  const goToday = () => setPicked(null);
 
   const weekdayLabels = WEEKDAYS[language] || WEEKDAYS.uk;
   const navBtn = "w-9 h-9 rounded-full border border-[rgba(196,169,122,0.3)] text-[#7A6A58] hover:bg-[rgba(196,169,122,0.08)] hover:text-[#B8883A] transition-colors flex items-center justify-center";
@@ -124,7 +147,7 @@ export function MoonCalendar({ language, calc, phaseNameOf, onSelectDate }: Moon
         ))}
       </div>
 
-      <div className="grid grid-cols-7 gap-1">
+      <div className={`grid grid-cols-7 gap-1 ${view ? "" : "aspect-[7/5]"}`}>
         {cells.map((c, i) => {
           if (c === null) return <div key={i} aria-hidden="true" />;
           const isFull = c.data.phaseKey === "full";
@@ -135,7 +158,7 @@ export function MoonCalendar({ language, calc, phaseNameOf, onSelectDate }: Moon
               key={i}
               type="button"
               title={title}
-              onClick={() => onSelectDate(view.y, view.m + 1, c.day)}
+              onClick={() => { if (view) onSelectDate(view.y, view.m + 1, c.day); }}
               className={`aspect-square rounded-lg flex flex-col items-center justify-center gap-0.5 transition-all border ${
                 c.isToday
                   ? "border-[#B8883A] bg-[rgba(212,168,83,0.12)] shadow-sm"

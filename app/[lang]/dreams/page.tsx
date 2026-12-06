@@ -12,6 +12,7 @@ import AnimatedSection from "@/components/ui/AnimatedSection";
 import GoldDivider from "@/components/ui/GoldDivider";
 import Breadcrumbs from "@/components/seo/Breadcrumbs";
 import { DREAM_SYMBOLS, symbolName } from "@/lib/dreams/symbols";
+import { pageMetadata } from "@/lib/seo/page-meta";
 
 const SITE = "https://ellen-soul.com";
 const LANGS = ["uk", "ru", "en"] as const;
@@ -48,14 +49,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const { lang: raw } = await params;
   const lang = (LANGS.includes(raw as never) ? raw : "uk") as "uk" | "ru" | "en";
   const t = T[lang];
-  return {
-    title: `${t.title} — Ellen Soul`,
-    description: t.sub,
-    alternates: {
-      canonical: `${SITE}/${lang}/dreams`,
-      languages: { uk: `${SITE}/uk/dreams`, ru: `${SITE}/ru/dreams`, en: `${SITE}/en/dreams`, "x-default": `${SITE}/uk/dreams` },
-    },
-  };
+  // The layout's template adds the brand: it was in here too ("— Ellen Soul | Ellen Soul").
+  return pageMetadata({ lang, path: "/dreams", title: t.title, description: t.sub });
 }
 
 export default async function DreamsIndex({ params }: { params: Promise<{ lang: string }> }) {

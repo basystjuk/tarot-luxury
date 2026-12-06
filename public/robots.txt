@@ -1,5 +1,5 @@
 # Ellen Soul — robots policy
-# Last revised: 2026-12-05
+# Last revised: 2026-12-06
 
 User-agent: *
 Allow: /
@@ -22,6 +22,7 @@ Disallow: /*/account/sign-out
 Sitemap: https://ellen-soul.com/sitemap.xml
 Sitemap: https://ellen-soul.com/sitemap-videos.xml
 
-# Polite crawl rate for aggressive bots (Yandex respects this)
-User-agent: Yandex
-Crawl-delay: 1
+# No separate group per crawler: a crawler obeys only the group that names it,
+# so a "User-agent: Yandex" group with just Crawl-delay let Yandex ignore every
+# Disallow above (removed 2026-12-06, R4). Yandex no longer reads Crawl-delay;
+# its crawl rate is set in Yandex Webmaster.

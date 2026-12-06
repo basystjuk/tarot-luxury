@@ -744,15 +744,12 @@ export default function MoonPhasePage() {
   const obsLat = natalProfile?.lat;
   const obsLon = natalProfile?.lon;
 
-  // Auto-calculate today on first render — use current hour/minute for live data
-  const [initialized, setInitialized] = useState(false);
-  if (!initialized) {
-    setInitialized(true);
-    setResult(calcMoonPhase(today.getFullYear(), today.getMonth() + 1, today.getDate(), today.getHours(), today.getMinutes(), tzHours, obsLat, obsLon));
-  }
-
-  // Keep "today" mode live: recompute whenever the mode flips back to today,
-  // and refresh once a minute so the badge stays current on long-open tabs.
+  // "Today" reads the sky on the visitor's clock and in their time zone, which
+  // the server does not know: it renders in UTC. So the first calculation runs
+  // here, after mount (R4, 2026-12-06); made during render, it gave the
+  // server's sky, not the visitor's, once the page came from the server.
+  // Recomputed whenever the mode flips back to today, and once a minute so the
+  // badge stays current on long-open tabs.
   useEffect(() => {
     if (mode !== "today") return;
     const refresh = () => {
@@ -884,13 +881,13 @@ export default function MoonPhasePage() {
       } else if (data.error === "rate_limit") {
         setAiRateLimited(true);
         setAiError(
-          isRu ? "Ліміт 1 послання на добу. Повертайтесь завтра 🌙"
+          isRu ? "Лимит — 1 послание в сутки. Возвращайтесь завтра 🌙"
           : isEn ? "1 message per day limit reached. Come back tomorrow 🌙"
           : "Ліміт 1 послання на добу. Повертайтесь завтра 🌙"
         );
       } else if (data.error) {
         setAiError(
-          isRu ? "Щось пішло не так. Спробуйте пізніше."
+          isRu ? "Что-то пошло не так. Попробуйте позже."
           : isEn ? "Something went wrong. Please try again later."
           : "Щось пішло не так. Спробуйте пізніше."
         );
@@ -1000,7 +997,7 @@ export default function MoonPhasePage() {
               className="text-[clamp(2.5rem,5vw,4.5rem)] text-[#1C1512] mb-6 leading-[1.06]"
               style={{ fontFamily: "var(--font-cormorant)", fontWeight: 400 }}
             >
-              {isRu ? "Місячний провідник" : isEn ? "Moon Guide" : "Місячний провідник"}
+              {isRu ? "Лунный проводник" : isEn ? "Moon Guide" : "Місячний провідник"}
             </h1>
             <p className="text-xl text-[#7A6A58] leading-relaxed">
               {isRu
@@ -1493,16 +1490,16 @@ export default function MoonPhasePage() {
                           <div className="flex-1">
                             <p className="text-sm font-medium" style={{ color: result.quality === "good" ? "#3F6A35" : result.quality === "caution" ? "#9A6E28" : "#7A3E18" }}>
                               {result.quality === "good"
-                                ? (isRu ? "Сприятливо для дій" : isEn ? "Favourable for action" : "Сприятливо для дій")
+                                ? (isRu ? "Благоприятно для действий" : isEn ? "Favourable for action" : "Сприятливо для дій")
                                 : result.quality === "caution"
-                                ? (isRu ? "Утримайся від важливого" : isEn ? "Hold off on anything important" : "Утримайся від важливого")
-                                : (isRu ? "Не починай нічого нового" : isEn ? "Don't start anything new" : "Не починай нічого нового")}
+                                ? (isRu ? "Воздержись от важного" : isEn ? "Hold off on anything important" : "Утримайся від важливого")
+                                : (isRu ? "Не начинай ничего нового" : isEn ? "Don't start anything new" : "Не починай нічого нового")}
                             </p>
                             <p className="text-xs text-[#7A6A58] mt-1 leading-relaxed">
                               {result.quality === "good"
                                 ? (isRu ? "Чистое окно — можно подписывать, начинать, договариваться." : isEn ? "Clear window — sign, launch, negotiate as needed." : "Чисте вікно — можна підписувати, починати, домовлятися.")
                                 : result.quality === "caution"
-                                ? (isRu ? "VoC — рішення цього вікна рідко закріплюються. Краще рутина чи відпочинок." : isEn ? "VoC — decisions made in this window rarely stick. Routine or rest is better." : "VoC — рішення цього вікна рідко закріплюються. Краще рутина чи відпочинок.")
+                                ? (isRu ? "VoC — решения этого окна редко закрепляются. Лучше рутина или отдых." : isEn ? "VoC — decisions made in this window rarely stick. Routine or rest is better." : "VoC — рішення цього вікна рідко закріплюються. Краще рутина чи відпочинок.")
                                 : (result.eclipseType
                                     ? (isRu ? "День затмения — не запускай ничего нового, наблюдай." : isEn ? "Eclipse day — don't launch anything new, observe." : "День затемнення — не запускай нічого нового, спостерігай.")
                                     : (isRu ? "Тёмная Луна — пауза перед новым циклом, отдых." : isEn ? "Dark Moon — pause before a new cycle, rest." : "Темний Місяць — пауза перед новим циклом, відпочинок."))}

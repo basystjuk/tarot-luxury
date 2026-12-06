@@ -1,18 +1,27 @@
+import type { ReactNode } from "react";
 import ToolGate from "@/components/tools/ToolGate";
 import ToolSchema from "@/components/seo/ToolSchema";
+import { asLang } from "@/lib/seo/page-meta";
+import { toolIsOn, toolMetadata } from "@/lib/seo/tool-meta";
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+  return toolMetadata("numerology", (await params).lang);
+}
 
 export default async function ToolLayout({
   children, params,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
   params: Promise<{ lang: string }>;
 }) {
-  const { lang } = await params;
-  const l = lang === "ru" ? "ru" : lang === "en" ? "en" : "uk";
+  const lang = asLang((await params).lang);
+  // Decided on the server (R4): a tool that is on comes in the page's HTML,
+  // which is what search engines read, instead of a spinner and a request.
+  const on = await toolIsOn("numerology");
   return (
     <>
-      <ToolSchema id="numerology" lang={l} />
-      <ToolGate id="numerology">{children}</ToolGate>
+      {on && <ToolSchema id="numerology" lang={lang} />}
+      <ToolGate id="numerology" on={on}>{children}</ToolGate>
     </>
   );
 }

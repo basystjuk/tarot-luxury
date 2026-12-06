@@ -260,7 +260,7 @@ export const translations = {
     'footer.privacy': 'Політика конфіденційності',
 
     // ── SEO Meta ────────────────────────────────────────────────────────────
-    'meta.about.title': 'Про мене — Ellen Soul, таролог-емпат',
+    'meta.about.title': 'Про мене — таролог-емпат Ellen',
     'meta.about.desc': 'Дізнайтесь більше про Ellen Soul — таролога з 5+ роками практики, 500+ консультаціями. Онлайн сесії таро на відносини, любов, вибір шляху.',
     'meta.services.title': 'Послуги та ціни — Розклади таро онлайн',
     'meta.services.desc': 'Розклади таро від {price}: одне питання, Амур на стосунки, повноцінна онлайн-сесія. Детальний опис та ціни.',
@@ -272,6 +272,23 @@ export const translations = {
     'meta.faq.desc': 'Відповіді на часті запитання про онлайн-консультації таро з Ellen Soul: як проходить, що підготувати, скільки коштує.',
     'meta.studio.title': 'Soul Studio — Безкоштовні таро-інструменти онлайн',
     'meta.studio.desc': 'Безкоштовні інструменти: карта дня, нумерологія, натальна карта, сумісність знаків, місячна фаза. Відкрийте Soul Studio.',
+    // Tool pages (R4): search title without the brand, description up to ~160 characters.
+    'meta.tool.daily-card.title': 'Карта дня Таро онлайн — безкоштовно',
+    'meta.tool.daily-card.desc': 'Витягніть карту Таро на сьогодні: персональне тлумачення, порада й афірмація на день. Безкоштовно, з перевернутими картами (колода Райдера–Вейта).',
+    'meta.tool.numerology.title': 'Нумерологія за датою народження та ім\'ям',
+    'meta.tool.numerology.desc': 'Безкоштовний нумерологічний портрет за датою народження та повним ім\'ям: 18 чисел, цикли життя, найкращі дати місяця. Три школи розрахунку.',
+    'meta.tool.compatibility.title': 'Сумісність пари за датою народження',
+    'meta.tool.compatibility.desc': 'Сумісність двох людей за датою народження та ім\'ям: синастрія, композит, нумерологія пари й загальний бал від 0 до 100%. Безкоштовно.',
+    'meta.tool.moon-phase.title': 'Фаза Місяця сьогодні й на будь-яку дату',
+    'meta.tool.moon-phase.desc': 'Точна фаза Місяця, знак і градус на будь-яку дату, Місяць без курсу, вузли й Ліліт, місячний календар та особисте місячне послання.',
+    'meta.tool.natal-chart.title': 'Натальна карта онлайн — безкоштовний розрахунок',
+    'meta.tool.natal-chart.desc': 'Розрахуйте натальну карту онлайн: положення 10 планет, доми Плацідус, аспекти й колесо карти, а також психологічний AI-портрет. Безкоштовно.',
+    'meta.tool.horoscope.title': 'Персональний гороскоп на сьогодні',
+    'meta.tool.horoscope.desc': 'Гороскоп за вашою натальною картою, а не «всім овнам однаково»: транзити, нумерологія й Місяць в одній темі дня, вікна удачі з точністю до хвилини.',
+    'meta.tool.year-forecast.title': 'Прогноз на рік: соляр і прогресії',
+    'meta.tool.year-forecast.desc': 'Астрологічний прогноз на рік за датою народження: соляр задає тему року, прогресивний Місяць — вашу емоційну пору. З колесом сонячного повернення.',
+    'meta.tool.dreams.title': 'Сонник онлайн — тлумачення снів з AI',
+    'meta.tool.dreams.desc': 'Опишіть свій сон — AI-сонник знайде його символи й дасть психологічне та духовне тлумачення, послання підсвідомості й афірмацію з урахуванням фази Місяця.',
 
   },
 
@@ -532,7 +549,7 @@ export const translations = {
     'footer.privacy': 'Политика конфиденциальности',
 
     // ── SEO Meta ────────────────────────────────────────────────────────────
-    'meta.about.title': 'Обо мне — Ellen Soul, таролог-эмпат',
+    'meta.about.title': 'Обо мне — таролог-эмпат Ellen',
     'meta.about.desc': 'Узнайте больше об Ellen Soul — тарологе с 5+ годами практики и 500+ консультациями. Онлайн сессии таро на отношения, любовь, выбор пути.',
     'meta.services.title': 'Услуги и цены — Расклады таро онлайн',
     'meta.services.desc': 'Расклады таро от {price}: один вопрос, Амур на отношения, полноценная онлайн-сессия. Подробное описание и цены.',
@@ -544,6 +561,23 @@ export const translations = {
     'meta.faq.desc': 'Ответы на частые вопросы об онлайн-консультациях таро с Ellen Soul: как проходит, что подготовить, сколько стоит.',
     'meta.studio.title': 'Soul Studio — Бесплатные таро-инструменты онлайн',
     'meta.studio.desc': 'Бесплатные инструменты: карта дня, нумерология, натальная карта, совместимость знаков, лунная фаза. Откройте Soul Studio.',
+    // Tool pages (R4): search title without the brand, description up to ~160 characters.
+    'meta.tool.daily-card.title': 'Карта дня Таро онлайн — бесплатно',
+    'meta.tool.daily-card.desc': 'Вытяните карту Таро на сегодня: персональное толкование, совет и аффирмация на день. Бесплатно, с перевёрнутыми картами (колода Райдера–Уэйта).',
+    'meta.tool.numerology.title': 'Нумерология по дате рождения и имени',
+    'meta.tool.numerology.desc': 'Бесплатный нумерологический портрет по дате рождения и полному имени: 18 чисел, циклы жизни, лучшие даты месяца. Три школы расчёта.',
+    'meta.tool.compatibility.title': 'Совместимость пары по дате рождения',
+    'meta.tool.compatibility.desc': 'Совместимость двух людей по дате рождения и имени: синастрия, композит, нумерология пары и общий балл от 0 до 100%. Бесплатно.',
+    'meta.tool.moon-phase.title': 'Фаза Луны сегодня и на любую дату',
+    'meta.tool.moon-phase.desc': 'Точная фаза Луны, знак и градус на любую дату, Луна без курса, узлы и Лилит, лунный календарь и личное лунное послание.',
+    'meta.tool.natal-chart.title': 'Натальная карта онлайн — бесплатный расчёт',
+    'meta.tool.natal-chart.desc': 'Рассчитайте натальную карту онлайн: положение 10 планет, дома Плацидус, аспекты и колесо карты, а также психологический AI-портрет. Бесплатно.',
+    'meta.tool.horoscope.title': 'Персональный гороскоп на сегодня',
+    'meta.tool.horoscope.desc': 'Гороскоп по вашей натальной карте, а не «всем овнам одинаково»: транзиты, нумерология и Луна в одной теме дня, окна удачи с точностью до минуты.',
+    'meta.tool.year-forecast.title': 'Прогноз на год: соляр и прогрессии',
+    'meta.tool.year-forecast.desc': 'Астрологический прогноз на год по дате рождения: соляр задаёт тему года, прогрессивная Луна — вашу эмоциональную пору. С колесом солнечного возвращения.',
+    'meta.tool.dreams.title': 'Сонник онлайн — толкование снов с AI',
+    'meta.tool.dreams.desc': 'Опишите свой сон — AI-сонник найдёт его символы и даст психологическое и духовное толкование, послание подсознания и аффирмацию с учётом фазы Луны.',
   },
 
   en: {
@@ -774,7 +808,7 @@ export const translations = {
     'footer.privacy': 'Privacy policy',
 
     // ── SEO Meta ────────────────────────────────────────────────────────────
-    'meta.about.title': 'About Me — Ellen Soul, Empath Tarot Reader',
+    'meta.about.title': 'About Ellen — Empath Tarot Reader',
     'meta.about.desc': 'Learn more about Ellen Soul — a tarot reader with 5+ years of practice and 500+ consultations. Online tarot sessions for relationships, love, and life choices.',
     'meta.services.title': 'Services & Prices — Online Tarot Readings',
     'meta.services.desc': 'Tarot readings from {price}: one question, Amour relationship spread, full online session. Detailed descriptions and prices.',
@@ -786,6 +820,23 @@ export const translations = {
     'meta.faq.desc': 'Answers to common questions about online tarot consultations with Ellen Soul: how it works, what to prepare, and pricing.',
     'meta.studio.title': 'Soul Studio — Free Online Tarot Tools',
     'meta.studio.desc': 'Free tools: daily card, numerology, natal chart, sign compatibility, moon phase. Open Soul Studio.',
+    // Tool pages (R4): search title without the brand, description up to ~160 characters.
+    'meta.tool.daily-card.title': 'Tarot Card of the Day — Free Online',
+    'meta.tool.daily-card.desc': 'Draw your Tarot card for today: a personal reading, advice and an affirmation for the day. Free, with reversed cards (Rider–Waite–Smith deck).',
+    'meta.tool.numerology.title': 'Numerology by Birth Date and Name',
+    'meta.tool.numerology.desc': 'A free numerology portrait from your birth date and full name: 18 numbers, life cycles and the best dates of the month. Three calculation schools.',
+    'meta.tool.compatibility.title': 'Couple Compatibility by Date of Birth',
+    'meta.tool.compatibility.desc': 'Compatibility of two people by birth date and name: synastry, composite chart, couple numerology and an overall score from 0 to 100%. Free.',
+    'meta.tool.moon-phase.title': 'Moon Phase Today and for Any Date',
+    'meta.tool.moon-phase.desc': 'The exact Moon phase, sign and degree for any date, void-of-course Moon, nodes and Lilith, a lunar calendar and a personal lunar message.',
+    'meta.tool.natal-chart.title': 'Free Natal Chart Calculator Online',
+    'meta.tool.natal-chart.desc': 'Calculate your natal chart online: 10 planets, Placidus houses, aspects and the chart wheel, plus a psychological AI portrait. Free.',
+    'meta.tool.horoscope.title': 'Personal Horoscope for Today',
+    'meta.tool.horoscope.desc': 'A horoscope from your own natal chart, not one for every Aries: transits, numerology and the Moon in one theme of the day, and windows of luck to the minute.',
+    'meta.tool.year-forecast.title': 'Year Forecast: Solar Return and Progressions',
+    'meta.tool.year-forecast.desc': 'An astrological forecast for your year: the Solar Return sets its theme, the progressed Moon your emotional season. With a solar return wheel.',
+    'meta.tool.dreams.title': 'Dream Interpreter Online — AI Dream Meaning',
+    'meta.tool.dreams.desc': 'Describe your dream: the AI dream interpreter finds its symbols and gives a psychological and spiritual reading, a message and an affirmation, with the Moon phase.',
   },
 } as const;
 

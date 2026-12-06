@@ -18,6 +18,8 @@ import { after } from "next/server";
 import { contentDefaults } from "./content-defaults";
 import { getContentStore, parseContentDocument, waitForVersion, withoutPrivateKeys, type ContentStore } from "./content-store";
 import { DEFAULT_TOOLS_ENABLED, toolsOrder } from "./tools-config";
+import { DEFAULT_SERVICES, lowestPrice, type ServiceItem } from "./data/services";
+import { faqFor, type FaqItem } from "./data/faq";
 
 export const CONTENT_CACHE_TAG = "site-content";
 
@@ -107,3 +109,20 @@ const cachedPublicContent = unstable_cache(readPublicContent, ["public-site-cont
 });
 
 export const getCachedPublicContent = (): Promise<PublicContent> => cachedPublicContent().catch(defaultsAfter);
+
+/** Services as edited in the admin (what /services shows); the code list is only a fallback. */
+export async function getPublicServices(): Promise<ServiceItem[]> {
+  const stored = (await getCachedPublicContent()).services as ServiceItem[] | undefined;
+  return Array.isArray(stored) && stored.length > 0 ? stored : DEFAULT_SERVICES;
+}
+
+/** "From $X" in search descriptions: the cheapest admin price, as the visitor sees it. */
+export async function getLowestServicePrice(): Promise<string> {
+  return lowestPrice(await getPublicServices()) ?? lowestPrice(DEFAULT_SERVICES) ?? "";
+}
+
+/** The FAQ as edited in the admin, in one language; the code list if it has none. */
+export async function getPublicFaq(lang: "uk" | "ru" | "en"): Promise<FaqItem[]> {
+  const stored = (await getCachedPublicContent())[`faq_${lang}`] as FaqItem[] | undefined;
+  return Array.isArray(stored) && stored.length > 0 ? stored : faqFor(lang);
+}

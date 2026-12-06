@@ -14,39 +14,20 @@ import { useLanguage } from '@/hooks/useLanguage';
 import type { StudioToolItem } from "@/lib/data/studio-tools";
 import { DEFAULT_SERVICES, type ServiceItem } from "@/lib/data/services";
 
-export default function HomePageClient({ photoUrl, tools }: { photoUrl: string; tools: StudioToolItem[] }) {
+/**
+ * The prices come from the server (page.tsx) as edited in the admin, so the
+ * HTML that search engines read holds them (R4, 2026-12-06). They used to load
+ * here in the browser: until then the page showed the code defaults, the $20
+ * price among them.
+ */
+export default function HomePageClient({ photoUrl, tools, services: apiServices }: {
+  photoUrl: string;
+  tools: StudioToolItem[];
+  services: ServiceItem[];
+}) {
   const { language } = useLanguage();
   const isRu = language === 'ru';
   const isEn = language === 'en';
-
-  const [apiAbout, setApiAbout] = React.useState<{
-    story_text_uk: string; story_text_ru: string; story_text_en: string;
-    quote_uk: string; quote_ru: string; quote_en: string;
-  } | null>(null);
-  // Prices come from the admin (services list); code defaults until it loads.
-  const [apiServices, setApiServices] = React.useState<ServiceItem[]>(DEFAULT_SERVICES);
-
-  React.useEffect(() => {
-    fetch("/api/content")
-      .then(r => r.json())
-      .then(d => {
-        if (d.about) setApiAbout(d.about);
-        if (Array.isArray(d.services) && d.services.length) setApiServices(d.services);
-      })
-      .catch(() => {});
-  }, []);
-
-  const bioText = apiAbout
-    ? (isRu ? apiAbout.story_text_ru : isEn ? apiAbout.story_text_en : apiAbout.story_text_uk)
-    : isRu
-    ? "Практикую Таро больше 5 лет. Для меня Таро — это не «волшебная пилюля», а разговор. С вами, с вашей ситуацией, с тем, что вы в глубине уже знаете. Главное направление — любовь и отношения."
-    : isEn
-    ? "I have been practising Tarot for over 5 years. Tarot is not a magic pill — it is a conversation with you and your situation. My main focus is love and relationships."
-    : "Практикую Таро більше 5 років. Для мене Таро — це не «чарівна таблетка», а розмова. З вами, з вашою ситуацією, з тим, що ви в глибині вже знаєте. Головний напрям — любов і стосунки.";
-
-  const quoteText = apiAbout
-    ? (isRu ? apiAbout.quote_ru : isEn ? apiAbout.quote_en : apiAbout.quote_uk)
-    : isRu ? "Таро расклады с душой." : isEn ? "Tarot readings with soul." : "Таро розклади з душею.";
 
   const trustItems = isRu
     ? ["5+ лет практики", "Клиенты из 12 стран"]
