@@ -13,6 +13,8 @@ import type { ToolId } from "../tools-config";
 export interface Measure {
   event: string;
   where?: string;
+  /** Друга подія, що теж рахується за цю (АБО). */
+  or?: Measure;
 }
 
 /** Чого скільки: властивість події та підписи до її значень. */

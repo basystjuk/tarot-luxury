@@ -76,8 +76,20 @@ export function realVisitors(devices: string[]): string {
 
 // ── Запити. У текст потрапляють лише числа з перевірених дат і рядки з опису тула ──
 
-const cond = (m: Measure) => `(event = '${m.event}'${m.where ? ` AND ${m.where}` : ""})`;
-const viewOf = (tool: ToolId): Measure => ({ event: "tool_viewed", where: `properties.tool = '${tool}'` });
+const cond = (m: Measure): string => {
+  const own = `(event = '${m.event}'${m.where ? ` AND ${m.where}` : ""})`;
+  return m.or ? `(${own} OR ${cond(m.or)})` : own;
+};
+/**
+ * «Відкрили» = подія tool_viewed АБО перегляд сторінки тула. З 2026-12-06 до
+ * виправлення 2026-12-07 tool_viewed губився при прямому заході на тул
+ * (PostHog ще не був запущений), а $pageview доходив — так ці дні не нулі.
+ */
+const viewOf = (tool: ToolId): Measure => ({
+  event: "tool_viewed",
+  where: `properties.tool = '${tool}'`,
+  or: { event: "$pageview", where: `properties.$pathname IN (${["uk", "ru", "en"].map((l) => `'/${l}/studio/${tool}'`).join(", ")})` },
+});
 
 const LANG = "multiIf(properties.$pathname LIKE '/ru/%', 'ru', properties.$pathname LIKE '/en/%', 'en', 'uk')";
 const LANG_LABELS = { uk: "Українська", ru: "Російська", en: "Англійська" };

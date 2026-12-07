@@ -127,7 +127,7 @@ const TODAY = "2026-12-04";
     {
       totals: [
         fill("banana-tarot", {
-          "(event = 'tool_viewed' AND properties.tool = 'banana-tarot')": [40, 30],
+          "((event = 'tool_viewed' AND properties.tool = 'banana-tarot') OR (event = '$pageview' AND properties.$pathname IN ('/uk/studio/banana-tarot', '/ru/studio/banana-tarot', '/en/studio/banana-tarot')))": [40, 30],
           "(event = 'banana_drawn' AND toInt(properties.attempt) = 1)": [25, 9],
           "(event = 'banana_drawn')": [40, 9],
           "(event = 'banana_save')": [4, 3],
@@ -150,6 +150,9 @@ const TODAY = "2026-12-04";
   ok("days without visits are zeros", same(banana.series.rows.map((r) => r.bucket), ["2026-12-02", "2026-12-03", "2026-12-04"]) && banana.series.rows[1].values.every((v) => v === 0) && banana.series.rows[0].values[0] === 13);
   ok("columns match the values", banana.series.columns.length === 5 && banana.series.rows.every((r) => r.values.length === 5));
   ok("breakdowns are named and sorted", same(banana.sections[0].groups[0].rows, [{ label: "Українська", value: 20 }, { label: "Російська", value: 5 }]) && same(banana.sections[1].groups[0].rows, [{ label: "Україна", value: 12 }, { label: "Невідомо", value: 1 }]));
+
+  // A direct visit lost tool_viewed (2026-12-06..07): the tool page's $pageview counts as "opened" too.
+  ok("opened counts the tool page view", statsQueries("dreams", range, now, []).totals.includes("(event = '$pageview' AND properties.$pathname IN ('/uk/studio/dreams', '/ru/studio/dreams', '/en/studio/dreams'))"));
 
   for (const tool of ALL_TOOL_IDS) {
     const empty = shapeStats(tool, range, { totals: [], perDevice: [], series: [], breakdown: [] }, now);
