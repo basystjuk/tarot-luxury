@@ -21,7 +21,8 @@ import {
   type ButtonHTMLAttributes,
   type ReactNode,
 } from "react";
-import { ArrowUpRight, ChevronDown, ChevronUp, CircleCheck, Info, Loader2, Trash2, TriangleAlert, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, ChevronUp, CircleCheck, Info, Loader2, Trash2, TriangleAlert, X, type LucideIcon } from "lucide-react";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 // ── Button ────────────────────────────────────────────────────────────────
@@ -449,6 +450,48 @@ export function SwitchRow({
       </div>
       <Switch checked={checked} onChange={onChange} label={label} disabled={disabled} />
     </div>
+  );
+}
+
+// ── Section tabs ──────────────────────────────────────────────────────────
+
+export interface SectionTab {
+  id: string;
+  href: string;
+  label: string;
+  icon?: LucideIcon;
+}
+
+/**
+ * Pages of one admin section as tabs. They are links, so every tab has its own
+ * address (bookmarks, back button); the section's layout keeps what is shared.
+ */
+export function SectionTabs({ label, tabs, current }: { label: string; tabs: SectionTab[]; current: string | null }) {
+  return (
+    <nav aria-label={label} className="mb-6">
+      <ul className="flex gap-1 rounded-xl border border-[var(--sand-200)] bg-[var(--cream-100)] p-1 sm:inline-flex">
+        {tabs.map((t) => {
+          const active = t.id === current;
+          const Icon = t.icon;
+          return (
+            <li key={t.id} className="min-w-0 flex-1 sm:flex-none">
+              <Link
+                href={t.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-center text-sm font-medium leading-tight transition-colors sm:min-h-9 sm:px-4",
+                  "focus-visible:outline-2 focus-visible:outline-[var(--gold-400)]",
+                  active ? "bg-white text-[var(--warm-900)] shadow-sm" : "text-[var(--muted)] hover:text-[var(--warm-900)]",
+                )}
+              >
+                {Icon && <Icon size={16} className="hidden shrink-0 sm:block" aria-hidden />}
+                {t.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }
 

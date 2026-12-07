@@ -91,7 +91,7 @@ export default function ToolsPage() {
                           <a href={`/uk/studio/${id}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:underline">
                             /studio/{id} <ArrowUpRight size={12} aria-hidden />
                           </a>
-                          <Link href={`/admin/stats?tool=${id}`} className="hover:underline">
+                          <Link href={`/admin/stats/tools?tool=${id}`} className="hover:underline">
                             Статистика
                           </Link>
                         </span>

@@ -243,7 +243,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             </p>
             <ul>
               {group.items.map((item) => {
-                const active = item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
+                const active = item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.match ?? item.href);
                 const errors = item.section ? errorCount[item.section] ?? 0 : 0;
                 return (
                   <li key={item.href}>

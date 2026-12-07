@@ -2,7 +2,7 @@
  * Sanity checks for the admin statistics (periods, queries, shaping) — run with `npm test`.
  */
 
-import { readFileSync, readdirSync } from "fs";
+import { existsSync, readFileSync, readdirSync } from "fs";
 import { join } from "path";
 import {
   STATS_SINCE, addDays, bucketsOf, dayStartUnix, daysIn, lastDays, parseRange, shiftRange, unitOf, type StatsRange,
@@ -255,3 +255,19 @@ const TODAY = "2026-12-04";
   ok("a left-out browser sends nothing", (ph.match(/if \(off\(\)\) return;/g) ?? []).length === 4 && ph.includes("if (!key || statsOffHere()) return;"));
 }
 
+// 9. One "Статистика" section in the admin (owner 2026-12-07): tabs with their own pages, old addresses lead into it
+{
+  const root = process.cwd();
+  const read = (path: string) => readText(join(root, path), "utf8");
+  const section = read("components/admin/stats-section.tsx");
+  const tabs = [...section.matchAll(/\{ id: "([a-z-]+)", href: "\/admin\/stats\/([a-z-]+)"/g)];
+  ok("every statistics tab has its own page", tabs.length >= 2 && tabs.every(([, id, path]) => id === path && existsSync(join(root, `app/admin/stats/${id}/page.tsx`))));
+  const nav = read("components/admin/nav.ts");
+  ok("one menu item leads into the section", (nav.match(/"\/admin\/stats/g) ?? []).length === 2 && !nav.includes("/admin/visits") && nav.includes('match: "/admin/stats"'));
+  ok(
+    "old addresses lead into the tabs",
+    read("app/admin/visits/page.tsx").includes('redirect(safe ? `/admin/stats/site?page=') &&
+      read("app/admin/banana-stats/page.tsx").includes('redirect("/admin/stats/tools?tool=banana-tarot")') &&
+      read("app/admin/stats/page.tsx").includes("`/admin/stats/tools?tool=${known}`"),
+  );
+}
