@@ -40,7 +40,10 @@ export interface ToolStatsSpec {
   tiles?: { label: string; of: Measure; hint?: string | { label: string; of: Measure } }[];
   actions?: { label: string; of: Measure }[];
   sections?: { title: string; groups: Breakdown[] }[];
-  /** Додаткові колонки таблиці по днях. */
+  /**
+   * Додаткові колонки графіка й таблиці. Назва — як у плитки з тим самим числом (або слово з її
+   * підказки, як «Витягувань»): власник звіряє їх між собою. Перевіряє `npm test`.
+   */
   columns?: { label: string; of: Measure }[];
 }
 
@@ -111,8 +114,8 @@ export const TOOL_STATS: Record<ToolId, ToolStatsSpec> = {
       },
     ],
     columns: [
-      { label: "Тлумачень AI", of: cardAi },
-      { label: "Збережень", of: cardSaved },
+      { label: "Особистих тлумачень", of: cardAi },
+      { label: "Збережено картинок", of: cardSaved },
     ],
   },
 
@@ -299,7 +302,7 @@ export const TOOL_STATS: Record<ToolId, ToolStatsSpec> = {
     ],
     columns: [
       { label: "Витягувань", of: bananaDraws },
-      { label: "Збережень", of: bananaSaved },
+      { label: "Збережено картинок", of: bananaSaved },
     ],
   },
 };

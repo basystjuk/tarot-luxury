@@ -12,11 +12,12 @@ import { BarChart3, X } from "lucide-react";
 import { adminFetch, responseError } from "@/components/admin/admin-fetch";
 import { formatDateTime } from "@/components/admin/format";
 import { PeriodPicker } from "@/components/admin/period-picker";
-import { SeriesCard, StatBars, StatTile } from "@/components/admin/stats";
+import { SeriesCard, StatBars, StatTile, pct } from "@/components/admin/stats";
 import { useStatsSection, useStatsTab } from "@/components/admin/stats-section";
 import { Button, Card, Notice, SelectField, Skeleton } from "@/components/admin/ui";
 import { pageLabel, parsePage } from "@/lib/analytics/site-pages";
 import type { PageRow, SiteStats } from "@/lib/analytics/site-stats";
+import { percents } from "@/lib/analytics/stats-period";
 import { ALL_TOOL_IDS } from "@/lib/tools-config";
 import { cn } from "@/lib/utils";
 
@@ -163,7 +164,7 @@ export default function SiteStatsPage({ searchParams }: { searchParams: Promise<
           <SeriesCard
             unit={stats.unit}
             series={stats.series}
-            description="На графіку — перегляди сторінок. «Відвідувачі» — скільки різних браузерів, «Візити» — скільки разів заходили (новий візит — після 30 хвилин без дій)."
+            description="Кнопки вибирають, що показати на графіку; число на кнопці — за весь період, як у плитках. «Відвідувачі» — скільки різних браузерів, «Візити» — скільки разів заходили (новий візит — після 30 хвилин без дій)."
           />
 
           <Pages pages={stats.pages} current={page} onPick={pickPage} />
@@ -201,6 +202,8 @@ export default function SiteStatsPage({ searchParams }: { searchParams: Promise<
 function Pages({ pages, current, onPick }: { pages: PageRow[]; current: string | null; onPick: (path: string) => void }) {
   const [all, setAll] = useState(false);
   const total = pages.reduce((t, p) => t + p.views, 0);
+  // Від усіх сторінок, тож у повному списку разом рівно 100%.
+  const shares = percents(pages.map((p) => p.views), total);
   const shown = all ? pages : pages.slice(0, PAGE_ROWS);
 
   return (
@@ -218,7 +221,7 @@ function Pages({ pages, current, onPick }: { pages: PageRow[]; current: string |
               </tr>
             </thead>
             <tbody className="tabular-nums">
-              {shown.map((p) => (
+              {shown.map((p, i) => (
                 <tr
                   key={p.path}
                   className={cn("border-b border-[var(--sand-100)] last:border-0", p.path === current && "bg-[var(--sand-100)]")}
@@ -236,7 +239,7 @@ function Pages({ pages, current, onPick }: { pages: PageRow[]; current: string |
                   </td>
                   <td className="py-2 pl-3 text-right align-middle">
                     <span className="font-medium">{fmt(p.views)}</span>{" "}
-                    <span className="inline-block w-9 text-xs text-[var(--muted)]">{total ? `${Math.round((p.views / total) * 100)}%` : "—"}</span>
+                    <span className="inline-block w-9 text-xs text-[var(--muted)]">{pct(shares[i])}</span>
                   </td>
                   <td className="py-2 pl-3 text-right align-middle">{fmt(p.visitors)}</td>
                 </tr>

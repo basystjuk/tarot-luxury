@@ -72,6 +72,9 @@ export default function ToolStatsPage({ searchParams }: { searchParams: Promise<
   const result = loaded?.result;
   // Інший період — старі числа лишаються приглушеними; інший інструмент — чужих чисел не показуємо.
   const stats = result && "stats" in result && result.stats.tool === tool ? result.stats : null;
+  // Ту саму дію можна зробити кілька разів (розгорнути, зберегти), тож буває понад 100% від головної.
+  const actions = stats?.actions;
+  const beyond = actions ? actions.rows.some((r) => r.value > actions.total) : false;
 
   return (
     <>
@@ -154,7 +157,7 @@ export default function ToolStatsPage({ searchParams }: { searchParams: Promise<
           <SeriesCard
             unit={stats.unit}
             series={stats.series}
-            description={`На графіку — кількість ${stats.of}. «Скористались» і «Відкрили» — скільки пристроїв.`}
+            description={`Кнопки вибирають, що показати на графіку; число на кнопці — за весь період, як у плитках. «${stats.series.columns[stats.series.columns.length - 2]}» і «Відкрили» — скільки пристроїв, решта — скільки разів.`}
           />
 
           {/* Колонки, а не сітка: картки дуже різні за висотою. */}
@@ -163,7 +166,10 @@ export default function ToolStatsPage({ searchParams }: { searchParams: Promise<
               <StatBars rows={stats.perDevice.rows} total={stats.perDevice.total} />
             </Card>
             {stats.actions && (
-              <Card title="Що роблять" description={`Відсоток — від кількості ${stats.of}.`}>
+              <Card
+                title="Що роблять"
+                description={`Відсоток — від кількості ${stats.of}.${beyond ? " Одну дію можна зробити кілька разів, тож буває й понад 100%." : ""}`}
+              >
                 <StatBars rows={stats.actions.rows} total={stats.actions.total} />
               </Card>
             )}

@@ -7,13 +7,14 @@
  */
 
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
-import type { StatsUnit } from "@/lib/analytics/stats-period";
+import { percents, unevenColumns, type StatsSeries, type StatsUnit } from "@/lib/analytics/stats-period";
 import { cn } from "@/lib/utils";
-import { formatDays } from "./format";
-import { Button, Card } from "./ui";
+import { formatDays, plural } from "./format";
+import { Button, Card, buttonVariants } from "./ui";
 
 const fmt = (n: number) => n.toLocaleString("uk-UA");
-const share = (n: number, total: number) => (total ? `${Math.round((n / total) * 100)}%` : "—");
+/** Відсоток для екрана: з `percents`, «—» коли ділити нема на що. */
+export const pct = (p: number) => (Number.isNaN(p) ? "—" : `${p}%`);
 
 const Empty = () => <p className="text-sm text-[var(--muted)]">Ще немає даних за цей період.</p>;
 
@@ -29,18 +30,19 @@ export function StatTile({ label, value, hint }: { label: string; value: number;
   );
 }
 
-/** Горизонтальні смуги з числом і часткою від `total`. */
+/** Горизонтальні смуги з числом і часткою від `total` (частини одного цілого дають рівно 100%). */
 export function StatBars({ rows, total }: { rows: { label: string; value: number }[]; total: number }) {
   const max = Math.max(...rows.map((r) => r.value), 0);
   if (max === 0) return <Empty />;
+  const shares = percents(rows.map((r) => r.value), total);
   return (
     // Розкладка за шириною картки, а не екрана: у вузькій колонці смуга йде під назвою, а не стискається.
     <ul className="@container space-y-3">
-      {rows.map((r) => (
+      {rows.map((r, i) => (
         <li key={r.label} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5 text-sm @md:grid-cols-[11rem_1fr_auto]">
           <span className="leading-snug text-[var(--warm-600)]">{r.label}</span>
           <span className="min-w-20 text-right tabular-nums @md:order-last">
-            {fmt(r.value)} <span className="inline-block w-9 text-xs text-[var(--muted)]">{share(r.value, total)}</span>
+            {fmt(r.value)} <span className="inline-block w-9 text-xs text-[var(--muted)]">{pct(shares[i])}</span>
           </span>
           <span className="col-span-2 h-2.5 rounded-[4px] bg-[var(--sand-100)] @md:col-span-1" aria-hidden>
             {r.value > 0 && (
@@ -68,11 +70,15 @@ export interface ColumnPoint {
   values: number[];
 }
 
-/** Стовпчики в часі для першої колонки; решта колонок — у підказці. */
-export function ColumnChart({ columns, points }: { columns: string[]; points: ColumnPoint[] }) {
+/** Стовпчики в часі для вибраної колонки (`pick`); усі колонки — у підказці. */
+export function ColumnChart({ columns, points, pick = 0 }: { columns: string[]; points: ColumnPoint[]; pick?: number }) {
   const [at, setAt] = useState<number | null>(null);
-  const max = Math.max(...points.map((p) => p.values[0]), 0);
-  if (max === 0) return <Empty />;
+  const max = Math.max(...points.map((p) => p.values[pick] ?? 0), 0);
+  if (max === 0) {
+    // «Немає даних» — лише коли нулі всюди: інакше графік суперечив би плиткам і таблиці.
+    if (!points.some((p) => p.values.some((v) => v > 0))) return <Empty />;
+    return <p className="text-sm text-[var(--muted)]">«{columns[pick]}» за цей період — 0.</p>;
+  }
 
   const ticks = ticksFor(max);
   const top = ticks[ticks.length - 1];
@@ -95,7 +101,7 @@ export function ColumnChart({ columns, points }: { columns: string[]; points: Co
     setAt((i) => (i === null ? points.length - 1 : Math.min(points.length - 1, Math.max(0, i + step))));
   };
 
-  const peak = points.reduce((a, b) => (b.values[0] > a.values[0] ? b : a));
+  const peak = points.reduce((a, b) => (b.values[pick] > a.values[pick] ? b : a));
   return (
     <div className="grid grid-cols-[auto_1fr] gap-x-2 text-xs text-[var(--muted)]">
       <div className="relative h-44 min-w-5 tabular-nums sm:h-52" aria-hidden>
@@ -110,7 +116,7 @@ export function ColumnChart({ columns, points }: { columns: string[]; points: Co
       <div
         role="group"
         tabIndex={0}
-        aria-label={`${columns[0]}: найбільше ${fmt(peak.values[0])}, ${peak.title}. Стрілками можна пройти всі стовпчики, а всі числа є в таблиці нижче.`}
+        aria-label={`${columns[pick]}: найбільше ${fmt(peak.values[pick])}, ${peak.title}. Стрілками можна пройти всі стовпчики, а всі числа є в таблиці нижче.`}
         className="relative h-44 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--gold-400)] sm:h-52"
         onPointerMove={onPointer}
         onPointerDown={onPointer}
@@ -130,10 +136,10 @@ export function ColumnChart({ columns, points }: { columns: string[]; points: Co
         <div className="absolute inset-0 flex items-end" aria-hidden>
           {points.map((p, i) => (
             <span key={i} className="flex h-full flex-1 items-end justify-center">
-              {p.values[0] > 0 && (
+              {p.values[pick] > 0 && (
                 <span
                   className="min-h-0.5 max-w-6 rounded-t-[4px] bg-[var(--gold-500)]"
-                  style={{ height: `${(p.values[0] / top) * 100}%`, width: points.length > 45 ? "calc(100% - 1px)" : "calc(100% - 2px)" }}
+                  style={{ height: `${(p.values[pick] / top) * 100}%`, width: points.length > 45 ? "calc(100% - 1px)" : "calc(100% - 2px)" }}
                 />
               )}
             </span>
@@ -148,7 +154,7 @@ export function ColumnChart({ columns, points }: { columns: string[]; points: Co
             >
               <p className="mb-1 text-[var(--muted)]">{active.title}</p>
               {columns.map((c, i) => (
-                <p key={c} className={cn("flex items-baseline gap-1.5", i === 0 ? "text-sm text-[var(--warm-900)]" : "text-[var(--warm-600)]")}>
+                <p key={c} className={cn("flex items-baseline gap-1.5", i === pick ? "text-sm text-[var(--warm-900)]" : "text-[var(--warm-600)]")}>
                   <span className="font-semibold tabular-nums">{fmt(active.values[i])}</span> {c}
                 </p>
               ))}
@@ -205,28 +211,54 @@ const SERIES: Record<StatsUnit, { title: string; first: string; labels: (bucket:
 };
 
 const ROWS = 7;
+/** Скільки рядків таблиці згорнуто: «ще 5 днів». */
+const HIDDEN: Record<StatsUnit, [string, string, string]> = {
+  hour: ["година", "години", "годин"],
+  day: ["день", "дні", "днів"],
+  month: ["місяць", "місяці", "місяців"],
+};
 
-/** Графік за період і таблиця з тими самими числами (графік — перша колонка). */
-export function SeriesCard({
-  unit,
-  series,
-  description,
-}: {
-  unit: StatsUnit;
-  series: { columns: string[]; rows: { bucket: string; values: number[] }[] };
-  description: string;
-}) {
+/** Хто є в кожному рядку, а в «Разом» — один раз: «хто був у різні дні, рахується в кожному з них». */
+const REPEATS: Record<StatsUnit, { when: string; each: string }> = {
+  hour: { when: "у різні години", each: "в кожній" },
+  day: { when: "у різні дні", each: "в кожному" },
+  month: { when: "у різні місяці", each: "в кожному" },
+};
+const names = (list: string[]) => (list.length < 2 ? list.join("") : `${list.slice(0, -1).join(", ")} і ${list[list.length - 1]}`);
+
+/**
+ * Графік за період і таблиця з тими самими числами. Кнопки над графіком вибирають, яку колонку
+ * він показує, і несуть число за весь період — те саме, що в плитці й у рядку «Разом».
+ */
+export function SeriesCard({ unit, series, description }: { unit: StatsUnit; series: StatsSeries; description: string }) {
   const [all, setAll] = useState(false);
+  // Назва, а не номер: в іншого інструмента інші колонки, і тоді графік знову показує головну.
+  const [picked, setPicked] = useState<string | null>(null);
+  const pick = Math.max(0, picked === null ? 0 : series.columns.indexOf(picked));
   const { title, first, labels } = SERIES[unit];
   const points = series.rows.map((r) => ({ ...labels(r.bucket), values: r.values }));
   // Порожні рядки в таблиці лише заважають: на графіку їх і так видно.
   const filled = points.filter((p) => p.values.some((v) => v > 0));
   const rows = unit === "hour" ? filled : filled.reverse();
   const shown = all ? rows : rows.slice(0, ROWS);
+  const uneven = unevenColumns(series).map((i) => `«${series.columns[i]}»`);
 
   return (
     <Card title={title} description={description}>
-      <ColumnChart columns={series.columns} points={points} />
+      <div role="group" aria-label="Що показати на графіку" className="mb-5 flex flex-wrap gap-1.5">
+        {series.columns.map((c, i) => (
+          <button
+            key={c}
+            type="button"
+            aria-pressed={i === pick}
+            onClick={() => setPicked(c)}
+            className={buttonVariants({ variant: i === pick ? "primary" : "secondary", size: "sm" })}
+          >
+            {c} · <span className="tabular-nums">{fmt(series.totals[i] ?? 0)}</span>
+          </button>
+        ))}
+      </div>
+      <ColumnChart columns={series.columns} points={points} pick={pick} />
       {rows.length > 0 && (
         <div className="mt-6 overflow-x-auto">
           <table className="w-full text-sm">
@@ -245,13 +277,33 @@ export function SeriesCard({
                 <tr key={p.title} className="border-b border-[var(--sand-100)] last:border-0">
                   <td className="whitespace-nowrap py-2 pr-4 text-[var(--warm-600)]">{p.row}</td>
                   {p.values.map((v, i) => (
-                    <td key={i} className={cn("py-2 pl-3 text-right", i === 0 && "font-medium")}>
+                    <td key={i} className={cn("py-2 pl-3 text-right", i === pick && "font-medium")}>
                       {fmt(v)}
                     </td>
                   ))}
                 </tr>
               ))}
+              {/* Без цього рядка видимі рядки не дають «Разом», і таблиця ніби сама собі суперечить. */}
+              {shown.length < rows.length && (
+                <tr>
+                  <td colSpan={series.columns.length + 1} className="py-2 text-xs text-[var(--muted)]">
+                    Ще {plural(rows.length - shown.length, ...HIDDEN[unit])} не показано; «Разом» — за весь період.
+                  </td>
+                </tr>
+              )}
             </tbody>
+            <tfoot className="tabular-nums">
+              <tr className="border-t border-[var(--sand-400)]">
+                <th scope="row" className="py-2 pr-4 text-left font-medium text-[var(--warm-900)]">
+                  Разом
+                </th>
+                {series.totals.map((v, i) => (
+                  <td key={i} className="py-2 pl-3 text-right font-semibold text-[var(--warm-900)]">
+                    {fmt(v)}
+                  </td>
+                ))}
+              </tr>
+            </tfoot>
           </table>
         </div>
       )}
@@ -259,6 +311,11 @@ export function SeriesCard({
         <Button variant="ghost" size="sm" className="mt-2" onClick={() => setAll(!all)}>
           {all ? "Згорнути" : `Показати всі (${rows.length})`}
         </Button>
+      )}
+      {rows.length > 0 && uneven.length > 0 && (
+        <p className="mt-3 text-xs leading-relaxed text-[var(--muted)]">
+          {names(uneven)} не додаються: хто був {REPEATS[unit].when}, рахується {REPEATS[unit].each} з них, а в «Разом» — один раз.
+        </p>
       )}
     </Card>
   );
