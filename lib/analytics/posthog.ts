@@ -95,11 +95,24 @@ export function initPostHog(): void {
   initialised = true;
 }
 
-/** Track an event. Safe to call before init (call queues until ready). */
+/**
+ * React runs a child's effect before its parent's, so a tool page that is
+ * already in the server HTML can fire `tool_viewed` before PostHogProvider has
+ * called initPostHog(). posthog-js drops a capture before init, which is how
+ * direct visits to a tool went missing from the admin statistics (2026-12-07).
+ * Every send starts the init itself (idempotent); the admin stays untracked.
+ */
+function ready(): void {
+  if (window.location.pathname.startsWith("/admin")) return;
+  initPostHog();
+}
+
+/** Track an event. Safe to call before the provider's effect has run: it starts PostHog itself. */
 export function track(event: string, props?: Record<string, unknown>): void {
   if (typeof window === "undefined") return;
   if (off()) return;
   try {
+    ready();
     posthog.capture(event, props);
   } catch { /* never let analytics break the app */ }
 }
@@ -109,6 +122,7 @@ export function trackPageview(url: string): void {
   if (typeof window === "undefined") return;
   if (off()) return;
   try {
+    ready();
     posthog.capture("$pageview", { $current_url: url });
   } catch { /* */ }
 }
