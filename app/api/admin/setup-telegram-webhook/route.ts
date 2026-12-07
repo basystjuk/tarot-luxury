@@ -18,6 +18,9 @@ import { isAdminOrCronRequest, isPreviewReadOnly } from "@/lib/admin-auth";
 
 export const maxDuration = 15;
 
+/** The update types the webhook handles (app/api/telegram/webhook). */
+const ALLOWED_UPDATES = ["message", "callback_query"];
+
 interface SetupResult {
   configured: boolean;
   webhook_url?: string;
@@ -53,7 +56,8 @@ export async function POST(req: NextRequest): Promise<NextResponse<SetupResult>>
         url: webhook_url,
         secret_token: secret ?? undefined,
         drop_pending_updates: true,
-        allowed_updates: ["message"],
+        // callback_query: the «Увійти на сайт» button of sign-in with Telegram.
+        allowed_updates: ALLOWED_UPDATES,
       }),
     });
     const setJson = await setRes.json();

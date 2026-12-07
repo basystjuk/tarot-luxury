@@ -41,6 +41,9 @@ export interface CabinetTexts {
   section_about: string;
   email: string;
   email_tip: string;
+  /** In place of the email for an account made by signing in with Telegram. */
+  signin_tg: string;
+  signin_tg_tip: string;
   display_name: string;
   display_name_ph: string;
   display_name_tip: string;
@@ -175,6 +178,8 @@ const uk: CabinetTexts = {
   section_about: "Про тебе",
   email: "Пошта",
   email_tip: "Пошта, з якою ти входиш. Її бачиш лише ти та Ellen; на сайті вона ніде не показується.",
+  signin_tg: "Вхід",
+  signin_tg_tip: "Ти входиш через Telegram: на сторінці входу натисни «Увійти через Telegram». Пошта для цього не потрібна.",
   display_name: "Як до тебе звертатись",
   display_name_ph: "Олена",
   display_name_tip: "Як сайт до тебе звертається: літера на кнопці кабінету, імʼя у «Твоїй особистій погоді», натальній карті, гороскопі й Banana Tarot, привітання в Telegram у день народження.",
@@ -328,6 +333,8 @@ const ru: CabinetTexts = {
   section_about: "О тебе",
   email: "Почта",
   email_tip: "Почта, с которой ты входишь. Её видишь только ты и Ellen; на сайте она нигде не показывается.",
+  signin_tg: "Вход",
+  signin_tg_tip: "Ты входишь через Telegram: на странице входа нажми «Войти через Telegram». Почта для этого не нужна.",
   display_name: "Как к тебе обращаться",
   display_name_ph: "Елена",
   display_name_tip: "Как сайт к тебе обращается: буква на кнопке кабинета, имя в «Твоей личной погоде», натальной карте, гороскопе и Banana Tarot, поздравление в Telegram в день рождения.",
@@ -481,6 +488,8 @@ const en: CabinetTexts = {
   section_about: "About you",
   email: "Email",
   email_tip: "The email you sign in with. Only you and Ellen see it; it is never shown on the site.",
+  signin_tg: "Sign-in",
+  signin_tg_tip: "You sign in with Telegram: on the sign-in page, tap “Sign in with Telegram”. No email is needed.",
   display_name: "What to call you",
   display_name_ph: "Olena",
   display_name_tip: "How the site addresses you: the letter on the account button, and your name in “Your personal weather”, the natal chart, the horoscope, Banana Tarot and the birthday greeting on Telegram.",

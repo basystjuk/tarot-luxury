@@ -15,11 +15,12 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Loader2, Mail, MapPin, Sparkles, UserRound } from "lucide-react";
+import { Check, Loader2, Mail, MapPin, Send, Sparkles, UserRound } from "lucide-react";
 import { searchCity, coordsToIana, computeNatalMoonLon, type GeoCandidate } from "@/app/[lang]/studio/moon-phase/_natal";
 import { invalidateProfileCache, type Profile } from "@/hooks/useProfile";
 import { EPHEMERIS_VERSION } from "@/lib/astro/version";
 import { InfoTip } from "@/components/ui/InfoTip";
+import { isTelegramLoginEmail } from "@/lib/auth/telegram-login-shared";
 import { cn } from "@/lib/utils";
 import { CabinetCard, FieldLabel } from "./_ui";
 import type { CabinetTexts } from "./_texts";
@@ -197,14 +198,28 @@ export function ProfileForm({
     <form onSubmit={handleSave} className="space-y-6">
       {/* ── About you ── */}
       <CabinetCard title={t.section_about} icon={<UserRound size={17} />}>
-        <div>
-          <FieldLabel htmlFor="cab-email" tip={t.email_tip} tipLabel={tip(t.email)}>{t.email}</FieldLabel>
-          <div className="relative">
-            <Mail aria-hidden size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#C4A97A]" />
-            <input id="cab-email" type="email" value={email} readOnly
-                   className="input-luxury pl-10 text-[#7A6A58] bg-[#F5F0E8]/60 cursor-default" />
+        {isTelegramLoginEmail(email) ? (
+          // Signed up with Telegram: the account's address is a placeholder
+          // that receives no mail (lib/auth/telegram-login-shared.ts).
+          <div>
+            <FieldLabel htmlFor="cab-email" tip={t.signin_tg_tip} tipLabel={tip(t.signin_tg)}>{t.signin_tg}</FieldLabel>
+            <div className="relative">
+              <Send aria-hidden size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#C4A97A]" />
+              <input id="cab-email" type="text" readOnly
+                     value={profile?.telegram_username ? `Telegram · @${profile.telegram_username}` : "Telegram"}
+                     className="input-luxury pl-10 text-[#7A6A58] bg-[#F5F0E8]/60 cursor-default" />
+            </div>
           </div>
-        </div>
+        ) : (
+          <div>
+            <FieldLabel htmlFor="cab-email" tip={t.email_tip} tipLabel={tip(t.email)}>{t.email}</FieldLabel>
+            <div className="relative">
+              <Mail aria-hidden size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#C4A97A]" />
+              <input id="cab-email" type="email" value={email} readOnly
+                     className="input-luxury pl-10 text-[#7A6A58] bg-[#F5F0E8]/60 cursor-default" />
+            </div>
+          </div>
+        )}
 
         <div className="grid gap-5 sm:grid-cols-2">
           <div>

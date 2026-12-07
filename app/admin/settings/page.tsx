@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { CircleCheck, Download, TriangleAlert, Upload } from "lucide-react";
 import { adminFetch, downloadJson, responseError } from "@/components/admin/admin-fetch";
 import { AiStatusCard } from "@/components/admin/ai-status";
+import { SignInStatusCard } from "@/components/admin/sign-in-status";
 import { useAdminContent } from "@/components/admin/content-context";
 import { formatAgo, formatDateTime } from "@/components/admin/format";
 import { Button, Card, Notice, PageHeader, Skeleton, useConfirm, useToast } from "@/components/admin/ui";
@@ -120,6 +121,8 @@ export default function SettingsPage() {
 
         <div className="space-y-4 lg:space-y-6">
           <AiStatusCard />
+
+          <SignInStatusCard />
 
           <Card title="Контент">
             {!sys ? (

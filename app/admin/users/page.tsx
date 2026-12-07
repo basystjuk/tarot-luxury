@@ -16,6 +16,7 @@ import { BLOCK_REASON_MAX, blockNoticePlain, cleanBlockReason } from "@/lib/acco
 import type { NotifPrefKey } from "@/lib/notifications/prefs";
 import { CABINET_TEXTS } from "@/app/[lang]/account/_texts";
 import { cn } from "@/lib/utils";
+import { isTelegramLoginEmail, shownEmail } from "@/lib/auth/telegram-login-shared";
 
 interface UserRow {
   id: string;
@@ -50,7 +51,11 @@ const MSG_MAX = 4000;
 const SIGNS = ["♈", "♉", "♊", "♋", "♌", "♍", "♎", "♏", "♐", "♑", "♒", "♓"];
 const moonSign = (lon: number | null) =>
   lon == null ? "—" : `${SIGNS[Math.floor((((lon % 360) + 360) % 360) / 30)]} ${Math.floor((((lon % 30) + 30) % 30))}°`;
-const nameOf = (u: UserRow) => u.display_name || u.full_name || u.email || "Без імені";
+/** An account made by signing in with Telegram has a placeholder address: Telegram instead. */
+const loginOf = (u: UserRow): string | null =>
+  isTelegramLoginEmail(u.email) ? (u.telegram_username ? `Telegram · @${u.telegram_username}` : "Вхід через Telegram") : u.email;
+const nameOf = (u: UserRow) =>
+  u.display_name || u.full_name || shownEmail(u.email) || (u.telegram_username ? `@${u.telegram_username}` : "Без імені");
 /** Settings by the names the person sees on the account page. */
 const PREFS = CABINET_TEXTS.uk.prefs;
 const prefLabel = (key: string) => (key in PREFS ? PREFS[key as NotifPrefKey].label : key);
@@ -154,7 +159,7 @@ function AccessCard({ user, onChanged, onDeleted }: { user: UserRow; onChanged: 
       description: (
         <div className="space-y-2">
           <p>
-            Буде видалено: вхід{user.email ? ` (${user.email})` : ""}, профіль і натальні дані, журнал карт дня, налаштування
+            Буде видалено: вхід{loginOf(user) ? ` (${loginOf(user)})` : ""}, профіль і натальні дані, журнал карт дня, налаштування
             й журнал сповіщень. Бот більше не писатиме.
           </p>
           <p>Скасувати не можна. Людині нічого не надсилається.</p>
@@ -320,7 +325,7 @@ function Detail({ id, onBack, onChanged, onDeleted }: { id: string; onBack: () =
   return (
     <div className="space-y-4">
       {back}
-      <Card title={nameOf(p)} description={p.email ?? undefined}
+      <Card title={nameOf(p)} description={loginOf(p) ?? undefined}
             actions={p.blocked_at ? <Badge tone="danger">Заблоковано</Badge> : undefined}>
         <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
           {[
@@ -479,7 +484,7 @@ export default function UsersPage() {
                     >
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium">{nameOf(u)}</span>
-                        <span className="block truncate text-xs text-[var(--muted)]">{u.email}</span>
+                        <span className="block truncate text-xs text-[var(--muted)]">{loginOf(u)}</span>
                       </span>
                       <span className="flex shrink-0 flex-col items-end gap-1">
                         {u.blocked_at && <Badge tone="danger">Блок</Badge>}

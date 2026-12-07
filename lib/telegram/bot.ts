@@ -3,6 +3,7 @@
  *
  * Thin wrappers around the Bot API methods we actually use:
  *   - sendMessage
+ *   - editMessageText, answerCallbackQuery (the sign-in button)
  *   - getChatMember (channel subscription check)
  *   - getMe (sanity check)
  *
@@ -80,6 +81,40 @@ export async function sendMessage(chatId: number | string, text: string, opts?: 
     parse_mode: opts?.parse_mode ?? "HTML",
     disable_web_page_preview: opts?.disable_web_page_preview ?? true,
     ...(opts?.reply_markup ? { reply_markup: opts.reply_markup } : {}),
+  });
+  return result !== null;
+}
+
+/**
+ * Replaces the text of a message the bot sent, and its buttons (none unless
+ * given). Used when a sign-in is confirmed: the button must not stay.
+ */
+export async function editMessageText(
+  chatId: number | string,
+  messageId: number,
+  text: string,
+): Promise<boolean> {
+  const result = await tgFetch("editMessageText", {
+    chat_id: chatId,
+    message_id: messageId,
+    text,
+    parse_mode: "HTML",
+    link_preview_options: { is_disabled: true },
+  });
+  return result !== null;
+}
+
+/**
+ * Every press of an inline button must be answered, or Telegram shows it
+ * loading. `text` is a short notice; `alert` shows it as a window.
+ */
+export async function answerCallbackQuery(
+  callbackQueryId: string,
+  opts?: { text?: string; alert?: boolean },
+): Promise<boolean> {
+  const result = await tgFetch("answerCallbackQuery", {
+    callback_query_id: callbackQueryId,
+    ...(opts?.text ? { text: opts.text, show_alert: opts.alert ?? false } : {}),
   });
   return result !== null;
 }
