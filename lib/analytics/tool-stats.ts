@@ -81,14 +81,20 @@ const cond = (m: Measure): string => {
   return m.or ? `(${own} OR ${cond(m.or)})` : own;
 };
 /**
- * «Відкрили» = подія tool_viewed АБО перегляд сторінки тула. З 2026-12-06 до
- * виправлення 2026-12-07 tool_viewed губився при прямому заході на тул
- * (PostHog ще не був запущений), а $pageview доходив — так ці дні не нулі.
+ * «Відкрили» = подія tool_viewed. Від релізу R4 (2026-12-06, 09:43 UTC) до деплою
+ * виправлення (2026-12-07, 20:13 UTC) вона губилась при прямому заході на тул
+ * (PostHog ще не був запущений), а $pageview доходив, тож у цьому вікні (із запасом)
+ * рахуємо й перегляд сторінки тула. Поза вікном — лише tool_viewed: інакше заглушка
+ * «Скоро» вимкненого тула теж була б «відкрили».
  */
+export const TOOL_VIEW_GAP = { from: 1796549400, to: 1796675400 } as const; // 2026-12-06 09:30 — 2026-12-07 20:30 UTC
 const viewOf = (tool: ToolId): Measure => ({
   event: "tool_viewed",
   where: `properties.tool = '${tool}'`,
-  or: { event: "$pageview", where: `properties.$pathname IN (${["uk", "ru", "en"].map((l) => `'/${l}/studio/${tool}'`).join(", ")})` },
+  or: {
+    event: "$pageview",
+    where: `properties.$pathname IN (${["uk", "ru", "en"].map((l) => `'/${l}/studio/${tool}'`).join(", ")}) AND toUnixTimestamp(timestamp) >= ${TOOL_VIEW_GAP.from} AND toUnixTimestamp(timestamp) < ${TOOL_VIEW_GAP.to}`,
+  },
 });
 
 const LANG = "multiIf(properties.$pathname LIKE '/ru/%', 'ru', properties.$pathname LIKE '/en/%', 'en', 'uk')";

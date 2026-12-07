@@ -1,6 +1,5 @@
 import {
   BarChart3,
-  ChartLine,
   Bell,
   Brain,
   CircleHelp,
@@ -25,6 +24,8 @@ import type { ContentSection } from "@/lib/content-validation";
 
 export interface NavItem {
   href: string;
+  /** Path prefix that marks the item active, when it is wider than href (a section with tabs). */
+  match?: string;
   label: string;
   icon: LucideIcon;
   /** Validation section whose issues show as a badge on this item. */
@@ -43,7 +44,7 @@ export const NAV: NavGroup[] = [
     label: "Огляд",
     items: [
       { href: "/admin", label: "Головний екран", icon: LayoutDashboard },
-      { href: "/admin/visits", label: "Відвідування сайту", icon: ChartLine },
+      { href: "/admin/stats/site", match: "/admin/stats", label: "Статистика", icon: BarChart3 },
     ],
   },
   {
@@ -61,7 +62,6 @@ export const NAV: NavGroup[] = [
     label: "Інструменти",
     items: [
       { href: "/admin/tools", label: "Інструменти і порядок", icon: ToggleRight },
-      { href: "/admin/stats", label: "Статистика інструментів", icon: BarChart3 },
       { href: "/admin/prompts", label: "AI-промти", icon: Brain, section: "prompts" },
       { href: "/admin/videos", label: "Відео", icon: Clapperboard },
     ],

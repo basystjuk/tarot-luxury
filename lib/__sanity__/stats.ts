@@ -2,12 +2,12 @@
  * Sanity checks for the admin statistics (periods, queries, shaping) — run with `npm test`.
  */
 
-import { readFileSync, readdirSync } from "fs";
+import { existsSync, readFileSync, readdirSync } from "fs";
 import { join } from "path";
 import {
   STATS_SINCE, addDays, bucketsOf, dayStartUnix, daysIn, lastDays, parseRange, shiftRange, unitOf, type StatsRange,
 } from "../analytics/stats-period";
-import { TEST_DEVICES, excludedDevices, shapeStats, statsQueries } from "../analytics/tool-stats";
+import { TEST_DEVICES, TOOL_VIEW_GAP, excludedDevices, shapeStats, statsQueries } from "../analytics/tool-stats";
 import { TOOL_STATS, type Measure } from "../analytics/tool-stats-specs";
 import { pageLabel, parsePage, sourceLabel } from "../analytics/site-pages";
 import { shapeSiteStats, siteQueries } from "../analytics/site-stats";
@@ -115,6 +115,7 @@ const TODAY = "2026-12-04";
 
 // 6. Shaping
 {
+  const GAP = `toUnixTimestamp(timestamp) >= ${TOOL_VIEW_GAP.from} AND toUnixTimestamp(timestamp) < ${TOOL_VIEW_GAP.to}`;
   const now = new Date("2026-12-04T15:00:00Z");
   const range: StatsRange = { from: "2026-12-02", to: "2026-12-04" };
   const fill = (tool: (typeof ALL_TOOL_IDS)[number], values: Record<string, [number, number]>) =>
@@ -127,7 +128,7 @@ const TODAY = "2026-12-04";
     {
       totals: [
         fill("banana-tarot", {
-          "((event = 'tool_viewed' AND properties.tool = 'banana-tarot') OR (event = '$pageview' AND properties.$pathname IN ('/uk/studio/banana-tarot', '/ru/studio/banana-tarot', '/en/studio/banana-tarot')))": [40, 30],
+          [`((event = 'tool_viewed' AND properties.tool = 'banana-tarot') OR (event = '$pageview' AND properties.$pathname IN ('/uk/studio/banana-tarot', '/ru/studio/banana-tarot', '/en/studio/banana-tarot') AND ${GAP}))`]: [40, 30],
           "(event = 'banana_drawn' AND toInt(properties.attempt) = 1)": [25, 9],
           "(event = 'banana_drawn')": [40, 9],
           "(event = 'banana_save')": [4, 3],
@@ -152,7 +153,12 @@ const TODAY = "2026-12-04";
   ok("breakdowns are named and sorted", same(banana.sections[0].groups[0].rows, [{ label: "Українська", value: 20 }, { label: "Російська", value: 5 }]) && same(banana.sections[1].groups[0].rows, [{ label: "Україна", value: 12 }, { label: "Невідомо", value: 1 }]));
 
   // A direct visit lost tool_viewed (2026-12-06..07): the tool page's $pageview counts as "opened" too.
-  ok("opened counts the tool page view", statsQueries("dreams", range, now, []).totals.includes("(event = '$pageview' AND properties.$pathname IN ('/uk/studio/dreams', '/ru/studio/dreams', '/en/studio/dreams'))"));
+  ok(
+    "opened counts the tool page view only while tool_viewed was lost",
+    statsQueries("dreams", range, now, []).totals.includes(`(event = '$pageview' AND properties.$pathname IN ('/uk/studio/dreams', '/ru/studio/dreams', '/en/studio/dreams') AND ${GAP})`) &&
+      TOOL_VIEW_GAP.from === Date.parse("2026-12-06T09:30:00Z") / 1000 &&
+      TOOL_VIEW_GAP.to === Date.parse("2026-12-07T20:30:00Z") / 1000,
+  );
 
   for (const tool of ALL_TOOL_IDS) {
     const empty = shapeStats(tool, range, { totals: [], perDevice: [], series: [], breakdown: [] }, now);
@@ -247,4 +253,21 @@ const TODAY = "2026-12-04";
   ok("the list never goes to the public site", /PRIVATE_KEYS = \[[^\]]*"stats_excluded_devices"/.test(store));
   const ph = readText(join(process.cwd(), "lib/analytics/posthog.ts"), "utf8");
   ok("a left-out browser sends nothing", (ph.match(/if \(off\(\)\) return;/g) ?? []).length === 4 && ph.includes("if (!key || statsOffHere()) return;"));
+}
+
+// 9. One "Статистика" section in the admin (owner 2026-12-07): tabs with their own pages, old addresses lead into it
+{
+  const root = process.cwd();
+  const read = (path: string) => readText(join(root, path), "utf8");
+  const section = read("components/admin/stats-section.tsx");
+  const tabs = [...section.matchAll(/\{ id: "([a-z-]+)", href: "\/admin\/stats\/([a-z-]+)"/g)];
+  ok("every statistics tab has its own page", tabs.length >= 2 && tabs.every(([, id, path]) => id === path && existsSync(join(root, `app/admin/stats/${id}/page.tsx`))));
+  const nav = read("components/admin/nav.ts");
+  ok("one menu item leads into the section", (nav.match(/"\/admin\/stats/g) ?? []).length === 2 && !nav.includes("/admin/visits") && nav.includes('match: "/admin/stats"'));
+  ok(
+    "old addresses lead into the tabs",
+    read("app/admin/visits/page.tsx").includes('redirect(safe ? `/admin/stats/site?page=') &&
+      read("app/admin/banana-stats/page.tsx").includes('redirect("/admin/stats/tools?tool=banana-tarot")') &&
+      read("app/admin/stats/page.tsx").includes("`/admin/stats/tools?tool=${known}`"),
+  );
 }

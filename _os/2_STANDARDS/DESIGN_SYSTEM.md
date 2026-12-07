@@ -78,7 +78,7 @@
 
 ## 8. Адмінка (ADR-008)
 - **Тема:** світла кремова, як сайт; кольори лише через CSS-токени `var(--cream-*/--sand-*/--warm-*/--gold-*/--success/--danger)`, без сирих hex.
-- **Компоненти:** тільки з `components/admin/ui.tsx` (Button/IconButton, TextField/TextAreaField/SelectField, Switch/SwitchRow, Card, PageHeader, Notice, Badge, EmptyState, Skeleton, LangTabs, MoveDeleteControls, `useConfirm`, `useToast`). Новий варіант — через CVA у цьому файлі.
+- **Компоненти:** тільки з `components/admin/ui.tsx` (Button/IconButton, TextField/TextAreaField/SelectField, Switch/SwitchRow, Card, PageHeader, Notice, Badge, EmptyState, Skeleton, LangTabs, SectionTabs, MoveDeleteControls, `useConfirm`, `useToast`). Розділ із кількох екранів — вкладки `SectionTabs` (посилання, у кожної своя адреса) і спільний `layout.tsx`, як «Статистика» (`components/admin/stats-section.tsx`). Новий варіант — через CVA у цьому файлі.
 - **Правила:** кожне поле — з `<label>`; кнопка-іконка — з `label`; цілі ≥44px на мобільному; поля 16px на мобільному; видалення — лише через `useConfirm`; помилки — видимі (Notice/тост), не мовчазні.
 - **Збереження контенту:** зміни сайту — через спільний стан і панель «Зберегти» (не автозбереження); дії з файлами (галерея, фото, відео) — одразу, з тостом.
 - **Перевірка:** профіль `admin-safe-local` (WORKFLOWS W7), десктоп 1280px і мобільний 375px, без горизонтального скролу.

@@ -22,8 +22,8 @@ const QUICK = [
   { href: "/admin/faq", label: "Додати питання у FAQ", icon: CircleHelp },
   { href: "/admin/media", label: "Оновити галерею", icon: Images },
   { href: "/admin/tools", label: "Увімкнути або вимкнути інструмент", icon: ToggleRight },
-  { href: "/admin/visits", label: "Подивитися відвідування сайту", icon: ChartLine },
-  { href: "/admin/stats", label: "Переглянути статистику інструментів", icon: BarChart3 },
+  { href: "/admin/stats/site", label: "Подивитися відвідування сайту", icon: ChartLine },
+  { href: "/admin/stats/tools", label: "Переглянути статистику інструментів", icon: BarChart3 },
   { href: "/admin/history", label: "Повернути попередню версію", icon: History },
 ];
 
