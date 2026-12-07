@@ -16,7 +16,7 @@
 
 import { STUDIO_ZONE } from "../time/day";
 import type { ToolId } from "../tools-config";
-import { addDays, bucketsOf, dayStartUnix, unitOf, type StatsRange, type StatsUnit } from "./stats-period";
+import { addDays, bucketsOf, dayStartUnix, unitOf, type StatsRange, type StatsSeries, type StatsUnit } from "./stats-period";
 import { TOOL_STATS, type Breakdown, type Measure, type ToolStatsSpec } from "./tool-stats-specs";
 
 export interface StatRow {
@@ -38,8 +38,11 @@ export interface ToolStats {
   /** Що роблять: дії, яких за період не було, пропущено. null — стежити нема за чим. */
   actions: { rows: StatRow[]; total: number } | null;
   sections: { title: string; groups: { rows: StatRow[]; total: number }[] }[];
-  /** По годинах, днях або місяцях; перша колонка — головна (її показує графік). */
-  series: { columns: string[]; rows: { bucket: string; values: number[] }[] };
+  /**
+   * По годинах, днях або місяцях: головна дія, колонки з опису, «скористались» і «відкрили»
+   * (назви ті самі, що в плитках). «Разом» дорівнює плиткам.
+   */
+  series: StatsSeries;
 }
 
 /** Кошики «скільки разів з одного пристрою». */
@@ -101,7 +104,7 @@ const LANG = "multiIf(properties.$pathname LIKE '/ru/%', 'ru', properties.$pathn
 const LANG_LABELS = { uk: "Українська", ru: "Російська", en: "Англійська" };
 const BUCKET_FORMAT: Record<StatsUnit, string> = { hour: "%H", day: "%Y-%m-%d", month: "%Y-%m" };
 
-/** Усі лічильники тула без повторів: «відкрили», «скористались» і решта з опису. */
+/** Усі лічильники тула без повторів: «відкрили», «скористались» і решта з опису, зокрема колонки «Разом». */
 function measures(tool: ToolId, spec: ToolStatsSpec): Measure[] {
   const all = [
     viewOf(tool),
@@ -109,6 +112,7 @@ function measures(tool: ToolId, spec: ToolStatsSpec): Measure[] {
     ...(spec.total ? [spec.total.of] : []),
     ...(spec.tiles ?? []).flatMap((t) => (typeof t.hint === "object" ? [t.of, t.hint.of] : [t.of])),
     ...(spec.actions ?? []).map((a) => a.of),
+    ...(spec.columns ?? []).map((c) => c.of),
   ];
   return [...new Map(all.map((m) => [cond(m), m])).values()];
 }
@@ -197,7 +201,9 @@ export function shapeStats(
   }
 
   const byBucket = new Map(rows.series.map(([b, ...values]) => [String(b), values.map(num)]));
-  const columns = [spec.uses, ...(spec.columns ?? []).map((c) => c.label), "Скористались", "Відкрили"];
+  // Ті самі назви й ті самі числа, що в плитках: «Разом» таблиці має з ними збігатися.
+  const columns = [spec.uses, ...(spec.columns ?? []).map((c) => c.label), spec.used, "Відкрили"];
+  const totals = [uses, ...(spec.columns ?? []).map((c) => count(c.of)), used, opened];
 
   return {
     tool,
@@ -235,6 +241,8 @@ export function shapeStats(
     series: {
       columns,
       rows: bucketsOf(range).map((bucket) => ({ bucket, values: columns.map((_, i) => byBucket.get(bucket)?.[i] ?? 0) })),
+      totals,
+      distinct: [columns.length - 2, columns.length - 1],
     },
   };
 }

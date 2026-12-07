@@ -5,7 +5,7 @@
 import { existsSync, readFileSync, readdirSync } from "fs";
 import { join } from "path";
 import {
-  STATS_SINCE, addDays, bucketsOf, dayStartUnix, daysIn, lastDays, parseRange, shiftRange, unitOf, type StatsRange,
+  STATS_SINCE, addDays, bucketsOf, dayStartUnix, daysIn, lastDays, parseRange, percents, shiftRange, unevenColumns, unitOf, type StatsRange,
 } from "../analytics/stats-period";
 import { TEST_DEVICES, TOOL_VIEW_GAP, excludedDevices, shapeStats, statsQueries } from "../analytics/tool-stats";
 import { TOOL_STATS, type Measure } from "../analytics/tool-stats-specs";
@@ -152,6 +152,54 @@ const TODAY = "2026-12-04";
   ok("columns match the values", banana.series.columns.length === 5 && banana.series.rows.every((r) => r.values.length === 5));
   ok("breakdowns are named and sorted", same(banana.sections[0].groups[0].rows, [{ label: "Українська", value: 20 }, { label: "Російська", value: 5 }]) && same(banana.sections[1].groups[0].rows, [{ label: "Україна", value: 12 }, { label: "Невідомо", value: 1 }]));
 
+  // The chart and its table say the same as the tiles (owner 2026-12-07: «на графіку відкрили 1, а пишеться 2»).
+  ok("table columns are named like the tiles", same(banana.series.columns, ["Обранців", "Витягувань", "Збережено картинок", "Зробили розклад", "Відкрили"]));
+  ok(
+    "the «Разом» row equals the tiles",
+    same(banana.series.totals, [25, 40, 4, 9, 30]) &&
+      banana.series.columns.every((c, i) => !tile(c) || tile(c)!.value === banana.series.totals[i]) &&
+      tile("Обранців")!.hint.endsWith(`— ${banana.series.totals[1]}`) &&
+      tile("Збережено картинок")!.value === banana.series.totals[2],
+  );
+  ok("only device columns may not add up, and only those are explained", same(banana.series.distinct, [3, 4]) && same(unevenColumns(banana.series), [3]));
+  ok("one device on two days is two rows but one in «Разом»", same(unevenColumns({ columns: ["a", "b"], rows: [{ bucket: "05", values: [0, 1] }, { bucket: "22", values: [1, 1] }], totals: [1, 1], distinct: [1] }), [1]));
+  ok("two devices in two hours add up (05:00 and 22:00 → 2)", same(unevenColumns({ columns: ["a", "b"], rows: [{ bucket: "05", values: [0, 1] }, { bucket: "22", values: [1, 1] }], totals: [1, 2], distinct: [1] }), []));
+
+  // Shares of one whole make exactly 100% (5 and 3 of 8 were 63% + 38% = 101%).
+  ok("parts of a whole: 5 and 3 of 8 → 63% + 37%", same(percents([5, 3], 8), [63, 37]));
+  ok("parts of a whole: thirds → 34% + 33% + 33%", same(percents([1, 1, 1], 3), [34, 33, 33]) && same(percents([0, 29, 71], 100), [0, 29, 71]));
+  let whole = true;
+  for (let n = 1; n <= 300; n++) {
+    const parts = [n % 7, (n * 3) % 11, 1 + (n % 5), n % 2, 13];
+    const p = percents(parts, parts.reduce((t, v) => t + v, 0));
+    whole &&= p.reduce((t, v) => t + v, 0) === 100 && p.every((v, i) => Math.abs(v - (parts[i] / parts.reduce((t, x) => t + x, 0)) * 100) < 1);
+  }
+  ok("parts of a whole always add up to 100%, each less than 1% off", whole);
+  ok("not parts (actions can pass 100%): plain rounding", same(percents([1, 3, 5, 1], 9), [11, 33, 56, 11]) && same(percents([12], 9), [133]));
+  ok("nothing to divide by: no number", percents([0, 0], 0).every(Number.isNaN) && percents([], 0).length === 0);
+  for (const tool of ALL_TOOL_IDS) {
+    const s = TOOL_STATS[tool];
+    const q = statsQueries(tool, range, now, []);
+    const shaped = shapeStats(tool, range, { totals: [], perDevice: [], series: [], breakdown: [] }, now);
+    const counted = [s.main, ...(s.columns ?? []).map((c) => c.of)].every((m) => q.totals.includes(`countIf(${m.where ? `(event = '${m.event}' AND ${m.where})` : `(event = '${m.event}')`})`));
+    ok(
+      `chart columns: unique, counted for «Разом», devices last: ${tool}`,
+      new Set(shaped.series.columns).size === shaped.series.columns.length &&
+        shaped.series.totals.length === shaped.series.columns.length &&
+        counted &&
+        same(shaped.series.columns.slice(-2), [s.used, "Відкрили"]) &&
+        same(shaped.series.distinct, [shaped.series.columns.length - 2, shaped.series.columns.length - 1]),
+    );
+    // Each column is a tile (or a tile's hint) under the same name, with the same number for the period.
+    const answer = [...q.totals.matchAll(/countIf\((\(.*?\))\) AS n\d+, uniqIf/g)].flatMap((_, i) => [101 + 7 * i, 3 + i]);
+    const real = shapeStats(tool, range, { totals: [answer], perDevice: [[1, 4], [3, 2]], series: [], breakdown: [] }, now);
+    const missing = real.series.columns.filter((c, i) => {
+      const v = real.series.totals[i];
+      return !real.tiles.some((t) => (t.label === c && t.value === v) || (t.hint.toLowerCase().includes(c.toLowerCase()) && t.hint.endsWith(`— ${v}`)));
+    });
+    ok(`every chart column is a tile with the same number: ${tool}${missing.length ? ` (missing: ${missing.join(", ")})` : ""}`, missing.length === 0 && real.series.totals.every((v) => v > 0));
+  }
+
   // A direct visit lost tool_viewed (2026-12-06..07): the tool page's $pageview counts as "opened" too.
   ok(
     "opened counts the tool page view only while tool_viewed was lost",
@@ -226,6 +274,15 @@ const TODAY = "2026-12-04";
   ok("google domains are one source", same(site.sources.rows.slice(0, 2), [{ label: sourceLabel("$direct"), value: 30 }, { label: "Google", value: 20 }]) && site.sources.total === 60);
   const section = (t: string) => site.sections.find((x) => x.title === t)!;
   ok("languages, devices, countries", section("Мова сайту").rows[0].label === "Українська" && section("Пристрої").rows[0].label === "Телефон" && section("Країни").rows[0].label === "Україна" && section("Країни").rows[1].label === "Невідомо");
+  ok(
+    "visits: the «Разом» row equals the tiles, visitors on two days are explained",
+    same(site.series.totals, [120, 40, 60]) &&
+      tile("Перегляди сторінок")?.value === site.series.totals[0] &&
+      tile("Відвідувачі")?.value === site.series.totals[1] &&
+      tile("Візити")?.value === site.series.totals[2] &&
+      same(site.series.distinct, [1, 2]) &&
+      same(unevenColumns(site.series), [1]),
+  );
   const empty = shapeSiteStats(r3, "/faq", { totals: [], returning: [], series: [], pages: [], sources: [], breakdown: [] }, now);
   ok("empty visits are all zeros", empty.page === "/faq" && empty.tiles.every((t) => t.value === 0 && !/NaN|undefined|Infinity/.test(t.hint)) && empty.series.rows.length === 3 && empty.pages.length === 0);
 }

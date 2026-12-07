@@ -14,7 +14,7 @@
 
 import { STUDIO_ZONE } from "../time/day";
 import { pageLabel, parsePage, sourceLabel } from "./site-pages";
-import { addDays, bucketsOf, dayStartUnix, unitOf, type StatsRange, type StatsUnit } from "./stats-period";
+import { addDays, bucketsOf, dayStartUnix, unitOf, type StatsRange, type StatsSeries, type StatsUnit } from "./stats-period";
 import { excludedDevices, hogql, realVisitors, statsConfig, type Row, type StatRow } from "./tool-stats";
 
 export interface PageRow {
@@ -31,8 +31,8 @@ export interface SiteStats {
   page: string | null;
   generatedAt: string;
   tiles: { label: string; value: number; hint: string }[];
-  /** Перегляди, Відвідувачі, Візити — по годинах, днях або місяцях. */
-  series: { columns: string[]; rows: { bucket: string; values: number[] }[] };
+  /** Перегляди, Відвідувачі, Візити — по годинах, днях або місяцях; «Разом» дорівнює плиткам. */
+  series: StatsSeries;
   /** Усі сторінки за період (без звуження), від найпопулярнішої. */
   pages: PageRow[];
   sources: { rows: StatRow[]; total: number };
@@ -148,6 +148,8 @@ export function shapeSiteStats(
     series: {
       columns,
       rows: bucketsOf(range).map((bucket) => ({ bucket, values: columns.map((_, i) => byBucket.get(bucket)?.[i] ?? 0) })),
+      totals: [v, people, sessions],
+      distinct: [1, 2],
     },
     pages: rows.pages
       .map(([path, n, d]) => ({ path: String(path), label: pageLabel(String(path)), views: num(n), visitors: num(d) }))
