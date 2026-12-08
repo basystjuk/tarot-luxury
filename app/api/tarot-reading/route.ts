@@ -6,6 +6,7 @@ import { askAi } from "@/lib/ai/complete";
 import { splitReading } from "@/lib/ai/format";
 import { getMeaning } from "@/lib/data/tarot-meanings";
 import { canonReading, loadCanon } from "@/lib/data/tarot-canon";
+import { TAROT_CARDS, getCardName } from "@/lib/data/tarot-cards";
 import { clientIp, consumeDailyQuota } from "@/lib/rate-limit";
 import { cleanText, readJsonBody } from "@/lib/request-limits";
 
@@ -21,6 +22,64 @@ const BODY_LIMIT_BYTES = 4 * 1024;
  * only stops a single address from spending everybody's AI quota.
  */
 const READINGS_PER_ADDRESS = 20;
+
+type Lang = "uk" | "ru" | "en";
+
+/** The page sends the suit as its element ("Fire"); the deck itself knows the suit. */
+const ELEMENT_SUIT: Record<string, string> = { Fire: "wands", Water: "cups", Air: "swords", Earth: "pentacles" };
+
+/** Suit, element and sphere in the response language: no English words in a uk/ru prompt line. */
+const SUIT_LINE: Record<string, Record<Lang, { name: string; sphere: string }>> = {
+  wands: {
+    uk: { name: "Жезли (Вогонь)", sphere: "дія, воля, проєкти" },
+    ru: { name: "Жезлы (Огонь)", sphere: "действие, воля, проекты" },
+    en: { name: "Wands (Fire)", sphere: "action, will, projects" },
+  },
+  cups: {
+    uk: { name: "Кубки (Вода)", sphere: "емоції, почуття, стосунки" },
+    ru: { name: "Кубки (Вода)", sphere: "эмоции, чувства, отношения" },
+    en: { name: "Cups (Water)", sphere: "emotions, feelings, relationships" },
+  },
+  swords: {
+    uk: { name: "Мечі (Повітря)", sphere: "думки, рішення, спілкування" },
+    ru: { name: "Мечи (Воздух)", sphere: "мысли, решения, общение" },
+    en: { name: "Swords (Air)", sphere: "thoughts, decisions, communication" },
+  },
+  pentacles: {
+    uk: { name: "Пентаклі (Земля)", sphere: "гроші, робота, тіло, побут" },
+    ru: { name: "Пентакли (Земля)", sphere: "деньги, работа, тело, быт" },
+    en: { name: "Pentacles (Earth)", sphere: "money, work, body, everyday life" },
+  },
+};
+
+/**
+ * The arcana-context sentence, pre-rendered in the response language. The
+ * admin-editable template only sees the final string — it doesn't know
+ * about uk/ru/en branches.
+ */
+function arcanaContextLine(isMajor: boolean, suit: string | undefined, language: string): string {
+  const lang: Lang = language === "ru" ? "ru" : language === "en" ? "en" : "uk";
+  if (isMajor) {
+    return {
+      uk: "Це карта Старших Арканів — архетипічна сила, велика тема життя, духовний урок або поворотний момент.",
+      ru: "Это карта Старших Арканов — архетипическая сила, большая тема жизни, духовный урок или поворотный момент.",
+      en: "This is a Major Arcana card — archetypal power, a great life theme, spiritual lesson or turning point.",
+    }[lang];
+  }
+  const line = suit ? SUIT_LINE[suit]?.[lang] : undefined;
+  if (!line) {
+    return {
+      uk: "Це карта Молодших Арканів — повсякденна енергія, конкретна ситуація.",
+      ru: "Это карта Младших Арканов — повседневная энергия, конкретная ситуация.",
+      en: "This is a Minor Arcana card — everyday energy, a concrete situation.",
+    }[lang];
+  }
+  return {
+    uk: `Це карта Молодших Арканів, масть ${line.name}: повсякденна енергія, конкретна ситуація; сфера — ${line.sphere}.`,
+    ru: `Это карта Младших Арканов, масть ${line.name}: повседневная энергия, конкретная ситуация; сфера — ${line.sphere}.`,
+    en: `This is a Minor Arcana card, the suit of ${line.name}: everyday energy, a concrete situation; sphere: ${line.sphere}.`,
+  }[lang];
+}
 
 /**
  * Відповідь: { meaning, advice, affirmation, source }.
@@ -54,21 +113,14 @@ export async function POST(req: NextRequest) {
   const orientation = reversed ? "reversed" : "upright";
   const facet = canon[orientation];
 
-  // Pre-render the arcana-context sentence in the response language. The
-  // admin-editable template only sees the final string — it doesn't know
-  // about uk/ru/en branches.
-  const isMajor = arcanaType === "major";
-  const arcanaContext = language === "en"
-    ? (isMajor
-        ? "This is a Major Arcana card — archetypal power, a great life theme, spiritual lesson or turning point."
-        : `This is a Minor Arcana card of the ${suitElement ?? ""} suit — everyday energy, concrete situation, sphere: ${suitElement === "Fire" ? "action, will, projects" : suitElement === "Water" ? "emotions, feelings, relationships" : suitElement === "Air" ? "thoughts, decisions, communication" : "matter, body, resources"}.`)
-    : language === "ru"
-    ? (isMajor
-        ? "Это карта Старших Арканов — архетипическая сила, большая тема жизни, духовный урок или поворотный момент."
-        : `Это карта Младших Арканов масти ${suitElement ?? ""} — повседневная энергия, конкретная ситуация, сфера: ${suitElement === "Fire" ? "действие, воля, проекты" : suitElement === "Water" ? "эмоции, чувства, отношения" : suitElement === "Air" ? "мысли, решения, коммуникация" : "материя, тело, ресурсы"}.`)
-    : (isMajor
-        ? "Це карта Старших Арканів — архетипічна сила, велика тема життя, духовний урок або поворотний момент."
-        : `Це карта Молодших Арканів масті ${suitElement ?? ""} — повсякденна енергія, конкретна ситуація, сфера: ${suitElement === "Fire" ? "дія, воля, проєкти" : suitElement === "Water" ? "емоції, почуття, стосунки" : suitElement === "Air" ? "думки, рішення, комунікація" : "матерія, тіло, ресурси"}.`);
+  // The card as the site shows it, in the response language: the AI names it
+  // only so («Двійка Жезлів», not "Two of Wands", BACKLOG W30). Suit and arcana
+  // come from the deck itself; the page's own fields are the fallback.
+  const card = TAROT_CARDS.find((c) => c.nameEn === cardName);
+  const cardNameLocal = card ? getCardName(card, language) : cardName;
+  const suit = card ? card.suit : ELEMENT_SUIT[suitElement ?? ""];
+  const isMajor = card ? card.suit === "major" : arcanaType === "major";
+  const arcanaContext = arcanaContextLine(isMajor, suit, language);
 
   // Resolve admin overrides (cached 30s) and render template.
   const overrides = (await loadPromptOverrides()) as PromptOverrides | null;
@@ -76,6 +128,7 @@ export async function POST(req: NextRequest) {
   const vars = {
     language_name: getLanguageName(language),
     cardName,
+    cardNameLocal,
     orientation,
     arcanaContext,
     canonicalCore: facet.core,
@@ -91,7 +144,8 @@ export async function POST(req: NextRequest) {
     user: renderTemplate(tpl.user, vars),
     language,
     maxTokens: 700,
-    temperature: 0.85,
+    // Lower than the old 0.85: plainer words, fewer invented details (W30).
+    temperature: 0.6,
     parse: splitReading,
   });
   if (answer.ok) {

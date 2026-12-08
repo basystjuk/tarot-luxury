@@ -10,7 +10,8 @@ import { inLanguage, parseJsonObject, plainText, splitReading, splitSections } f
 import { CANON_RU } from "../data/tarot-canon/ru";
 import { CANON_UK } from "../data/tarot-canon/uk";
 import { canonReading, loadCanon } from "../data/tarot-canon";
-import { TAROT_CARDS } from "../data/tarot-cards";
+import { ALL_PROMPT_TOOL_IDS, DEFAULT_PROMPTS, validatePromptOverride } from "../ai-prompts";
+import { TAROT_CARDS, getCardName } from "../data/tarot-cards";
 import { TAROT_MEANINGS, cardKey, getMeaning } from "../data/tarot-meanings";
 import type { CanonTable } from "../data/tarot-canon/types";
 
@@ -209,6 +210,22 @@ async function fallback() {
   eq("Gemini request", [gemini.reasoning_effort, typeof gemini.max_tokens, "include_reasoning" in gemini, "response_format" in gemini], ["minimal", "number", false, false]);
 }
 
+/**
+ * Стандартні промпти несуть свої обовʼязкові змінні, а карта дня називає карту
+ * мовою відповіді, як сайт (BACKLOG W30: «Two of Wands» в українському тексті).
+ */
+function prompts() {
+  const missing = ALL_PROMPT_TOOL_IDS.flatMap((id) => {
+    const def = DEFAULT_PROMPTS[id];
+    return validatePromptOverride(id, { system: def.defaultSystem, user: def.defaultUser }).missing.map((v) => `${id}: ${v}`);
+  });
+  eq("prompts: every default carries its required variables", missing, []);
+  const tarot = (["tarot-reading", "tarot-clarify"] as const).map((id) => DEFAULT_PROMPTS[id].defaultSystem + DEFAULT_PROMPTS[id].defaultUser);
+  eq("prompts: the daily card names the card in the response language", tarot.map((t) => [t.includes("{{cardNameLocal}}"), /original English form/i.test(t)]), [[true, false], [true, false]]);
+  const latin = TAROT_CARDS.flatMap((c) => ["uk", "ru"].map((l) => getCardName(c, l)).filter((n) => /[A-Za-z]/.test(n)));
+  eq("card names in uk/ru have no Latin letters", latin, []);
+}
+
 /** Урок 16.08.2026: назва моделі в кожному роуті = одна зміна в провайдера ламає все. */
 function oneModelList() {
   const found: string[] = [];
@@ -228,6 +245,7 @@ function oneModelList() {
   await canonLookup();
   formats();
   await fallback();
+  prompts();
   oneModelList();
   console.log("\nAI sanity checks done");
 })();
