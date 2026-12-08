@@ -405,8 +405,14 @@ h1, h2, h3, h4, h5, h6 {
   font-size: 26px;
   text-shadow: 0 1px 3px rgba(80,55,20,0.35);
 }
+/* The card's name appears once the card has turned (page.tsx, `revealed`). */
+.daily-card-fade {
+  animation: ellenFadeIn 600ms ease-out both;
+}
 @media (prefers-reduced-motion: reduce) {
-  .daily-card-breath-orb { animation: none; }
+  .daily-card-breath-orb,
+  .daily-card-breath,
+  .daily-card-fade { animation: none; }
 }
 
 /* ─── Misc ──────────────────────────────────────────────────────────── */
