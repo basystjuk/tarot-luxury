@@ -29,6 +29,7 @@ import AnimatedSection from "@/components/ui/AnimatedSection";
 import GoldDivider from "@/components/ui/GoldDivider";
 import { useLanguage } from "@/hooks/useLanguage";
 import { TAROT_CARDS, getCardName, drawCard } from "@/lib/data/tarot-cards";
+import { TODAY_HINT_STYLE_ID } from "./_today-hint";
 import { canonReading } from "@/lib/data/tarot-canon";
 import { useCanon } from "@/hooks/useCanon";
 import { ArcanaInfo } from "./_arcana-info";
@@ -180,7 +181,8 @@ export default function DailyCardPage() {
   const resultRef = useRef<HTMLDivElement>(null);
 
   // ── Mount: restore today's entry if any ──────────────────────────────────
-  const restoreEntry = useCallback((entry: HistoryEntry) => {
+  // `hold`: keep the card where it stands on screen. Not needed before the first paint.
+  const restoreEntry = useCallback((entry: HistoryEntry, hold = true) => {
     chosenCardRef.current = TAROT_CARDS[entry.cardIndex];
     drawDayRef.current = entry.day;
     setReversed(entry.reversed);
@@ -188,17 +190,20 @@ export default function DailyCardPage() {
     if (entry.reading) setReading(entry.reading);
     else setClassic("opened");
     // Today's card is already known: it lies face up at once, without turning again.
-    holdRef.current = cardRef.current?.getBoundingClientRect().top ?? null;
+    if (hold) holdRef.current = cardRef.current?.getBoundingClientRect().top ?? null;
     setNoTurn(true);
     setFlipped(true);
     setRevealed(true);
     setStep("result");
   }, []);
 
-  useEffect(() => {
+  // Before the first paint: today's card lies on the table at once, and the style of the
+  // head script (_today-hint.ts) goes away in the same pass. The form never shows (W24).
+  useLayoutEffect(() => {
     const day = getKyivDay();
     const entry = getEntry(day);
-    if (entry) restoreEntry(entry);
+    if (entry) restoreEntry(entry, false);
+    document.getElementById(TODAY_HINT_STYLE_ID)?.remove();
     // Clarify quota — restore from per-day key
     try {
       setClarifyUsed(window.localStorage.getItem(clarifyKey(day)) === "1");
@@ -570,7 +575,7 @@ export default function DailyCardPage() {
   const classicText = card ? canon?.(card.nameEn, reversed) ?? null : null;
 
   const flipCard = (
-    <div ref={cardRef} style={{ perspective: "1200px", width: CARD_W, flexShrink: 0 }}>
+    <div ref={cardRef} className="daily-card-flip" style={{ perspective: "1200px", width: CARD_W, flexShrink: 0 }}>
       <div
         style={{
           position: "relative",
@@ -673,7 +678,7 @@ export default function DailyCardPage() {
 
             {/* ── Form (pre-flip) ── */}
             {step === "form" && (
-              <AnimatedSection>
+              <AnimatedSection className="daily-card-form">
                 <div ref={formRef} className="card-luxury w-full max-w-xl mx-auto space-y-5">
                   <p className="text-[#7A6A58] text-sm text-center tracking-wide italic">{t("hint")}</p>
 
@@ -763,7 +768,7 @@ export default function DailyCardPage() {
 
             {/* ── Reveal button ── */}
             {step === "form" && (
-              <button type="button" onClick={handleReveal} className="btn-primary justify-center">
+              <button type="button" onClick={handleReveal} className="btn-primary justify-center daily-card-reveal">
                 <Sparkles size={16} />
                 {t("reveal")}
               </button>
@@ -892,7 +897,8 @@ export default function DailyCardPage() {
                           onChange={e => setClarifyText(e.target.value.slice(0, 240))}
                           placeholder={t("clarifyPh")}
                           rows={2}
-                          className="input-luxury w-full resize-none"
+                          // The English hint takes 3 lines on 320px screens: 3 rows there.
+                          className="input-luxury w-full resize-none max-[339px]:min-h-[7.1rem]"
                           maxLength={240}
                         />
                         <button
