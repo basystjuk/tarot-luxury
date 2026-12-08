@@ -12,7 +12,8 @@
 
 import { studioDayISO } from "@/lib/time/day";
 
-const STORAGE_KEY = "ellen-soul:tarot-history";
+/** The journal in localStorage; also read by the head script in _today-hint.ts. */
+export const STORAGE_KEY = "ellen-soul:tarot-history";
 const MAX_ENTRIES = 30;
 
 export interface HistoryReading {

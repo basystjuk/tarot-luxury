@@ -10,6 +10,7 @@ import { ModalProvider } from '@/contexts/ModalContext';
 import { PostHogProvider } from '@/components/PostHogProvider';
 import BookingModal from '@/components/ui/BookingModal';
 import GlobalSchema from '@/components/seo/GlobalSchema';
+import { TODAY_HINT_SCRIPT } from '@/app/[lang]/studio/daily-card/_today-hint';
 import QuickContactModal from '@/components/ui/QuickContactModal';
 import CelebrationOverlay from '@/components/celebration/CelebrationOverlay';
 import BirthdayAtmosphere from '@/components/celebration/BirthdayAtmosphere';
@@ -115,6 +116,9 @@ export default async function RootLayout({
       className={`${cormorant.variable} ${jost.variable} h-full antialiased`}
     >
       <head>
+        {/* Daily card: when today's card is already in this browser, hides the
+            form before the first paint (BACKLOG W24). Does nothing on other pages. */}
+        <script dangerouslySetInnerHTML={{ __html: TODAY_HINT_SCRIPT }} />
         {/* dns-prefetch only: GTM/GA are deferred (strategy=lazyOnload), full
             preconnect would waste connection budget for the LCP critical path.
             next/font handles font preconnects automatically; Blob is fetched
