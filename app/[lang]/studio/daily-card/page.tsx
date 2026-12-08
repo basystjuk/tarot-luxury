@@ -22,13 +22,14 @@
  *  10. PNG share of today's reading.
  */
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
 import Image from "next/image";
 import { Sparkles, Share2, HelpCircle } from "lucide-react";
 import AnimatedSection from "@/components/ui/AnimatedSection";
 import GoldDivider from "@/components/ui/GoldDivider";
 import { useLanguage } from "@/hooks/useLanguage";
 import { TAROT_CARDS, getCardName, drawCard } from "@/lib/data/tarot-cards";
+import { TODAY_HINT_STYLE_ID } from "./_today-hint";
 import { canonReading } from "@/lib/data/tarot-canon";
 import { useCanon } from "@/hooks/useCanon";
 import { ArcanaInfo } from "./_arcana-info";
@@ -47,6 +48,8 @@ const RITUAL_MS = 3000;
 const CARD_W  = 200;
 const CARD_H  = 352;
 const FLIP_MS = 800;
+/** How long the card lies face up before the page moves on to its text. */
+const REVEAL_HOLD_MS = 1200;
 
 /** The server gives up after 25 s; a little more for the road. */
 const READING_TIMEOUT_MS = 30_000;
@@ -58,9 +61,60 @@ const READING_TIMEOUT_MS = 30_000;
  */
 type ClassicReason = "opened" | "limit" | "down" | "network";
 
+/** What came back for the card: a personal reading, or why the classic meaning is shown. */
+type Outcome = { kind: "ai"; text: HistoryReading } | { kind: Exclude<ClassicReason, "opened"> };
+
 /** Track separately whether we've consumed today's clarify quota client-side. */
 function clarifyKey(day: string): string {
   return `ellen-soul:tarot-clarify:${day}`;
+}
+
+const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
+
+/** The person asked for less motion: the card does not turn and the page does not glide. */
+function prefersCalm(): boolean {
+  return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+}
+
+/** Where content stops under the fixed header and, in the snow days, the garland (globals.css). */
+function underHeaderPx(): number {
+  const root = document.documentElement;
+  const raw = getComputedStyle(root).getPropertyValue("--under-header").trim();
+  const value = parseFloat(raw);
+  if (!Number.isFinite(value)) return 80;
+  return raw.endsWith("rem") ? value * parseFloat(getComputedStyle(root).fontSize) : value;
+}
+
+/**
+ * Scrolls at once, past the page-wide `scroll-behavior: smooth` of globals.css. Switching that
+ * off on <html> for the call works in every browser, also in those that reject `behavior: "instant"`.
+ */
+function scrollAtOnce(scroll: () => void): void {
+  const root = document.documentElement;
+  const before = root.style.scrollBehavior;
+  root.style.scrollBehavior = "auto";
+  scroll();
+  root.style.scrollBehavior = before;
+}
+
+/** Calls `done` once the page has stopped scrolling, or after 2.5 s. Returns a cancel. */
+function afterScrollSettles(done: () => void): () => void {
+  let quiet = 0;
+  let limit = 0;
+  const cancel = () => {
+    window.removeEventListener("scroll", onScroll);
+    window.clearTimeout(quiet);
+    window.clearTimeout(limit);
+  };
+  const finish = () => { cancel(); done(); };
+  function onScroll() {
+    window.clearTimeout(quiet);
+    quiet = window.setTimeout(finish, 160);
+  }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  quiet = window.setTimeout(finish, 160);
+  limit = window.setTimeout(finish, 2500);
+  return cancel;
 }
 
 export default function DailyCardPage() {
@@ -78,10 +132,39 @@ export default function DailyCardPage() {
   const [question, setQuestion]       = useState("");
   const [withReversed, setWithReversed] = useState(true);
   const [reversed, setReversed]       = useState(false);
+  /** The card lies face up and still: now its name may show. */
+  const [revealed, setRevealed]       = useState(false);
+  /** Turn the card without the animation: a restored card, or less motion asked for. */
+  const [noTurn, setNoTurn]           = useState(false);
+  /**
+   * Height of the ritual space that takes the form's place above the card, px; null = no
+   * space. It keeps the form's height until the page has moved on to the text, so nothing
+   * above the card changes size while it turns (BACKLOG W9).
+   */
+  const [ritualH, setRitualH]         = useState<number | null>(null);
+  /** The card has turned and its text is still on the way. */
+  const [waiting, setWaiting]         = useState(false);
+  const [retrying, setRetrying]       = useState(false);
 
   // Today's card lives in a ref so the closure inside the flip animation
   // doesn't lose it between renders.
   const chosenCardRef = useRef<typeof TAROT_CARDS[0] | null>(null);
+  /** Kyiv day of the card on the page: the day a retried reading belongs to. */
+  const drawDayRef = useRef<string | null>(null);
+  const calmRef = useRef(false);
+
+  const formRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const breathRef = useRef<HTMLDivElement>(null);
+  /**
+   * Where the card stood on screen before a change above it. The layout effect below puts
+   * it back by scrolling, so the card stays still in every browser: Safari had no scroll
+   * anchoring before 2026, and Chrome's depends on where the page happens to be scrolled.
+   */
+  const holdRef = useRef<number | null>(null);
+  /** A scroll to make once the coming render is on screen. */
+  const scrollRef = useRef<"ritual" | "result" | null>(null);
+  const cancelSettleRef = useRef<(() => void) | null>(null);
 
   // ── Clarify state ────────────────────────────────────────────────────────
   const [clarifyOpen, setClarifyOpen]       = useState(false);
@@ -98,20 +181,29 @@ export default function DailyCardPage() {
   const resultRef = useRef<HTMLDivElement>(null);
 
   // ── Mount: restore today's entry if any ──────────────────────────────────
-  const restoreEntry = useCallback((entry: HistoryEntry) => {
+  // `hold`: keep the card where it stands on screen. Not needed before the first paint.
+  const restoreEntry = useCallback((entry: HistoryEntry, hold = true) => {
     chosenCardRef.current = TAROT_CARDS[entry.cardIndex];
+    drawDayRef.current = entry.day;
     setReversed(entry.reversed);
     setQuestion(entry.question ?? "");
     if (entry.reading) setReading(entry.reading);
     else setClassic("opened");
+    // Today's card is already known: it lies face up at once, without turning again.
+    if (hold) holdRef.current = cardRef.current?.getBoundingClientRect().top ?? null;
+    setNoTurn(true);
     setFlipped(true);
+    setRevealed(true);
     setStep("result");
   }, []);
 
-  useEffect(() => {
+  // Before the first paint: today's card lies on the table at once, and the style of the
+  // head script (_today-hint.ts) goes away in the same pass. The form never shows (W24).
+  useLayoutEffect(() => {
     const day = getKyivDay();
     const entry = getEntry(day);
-    if (entry) restoreEntry(entry);
+    if (entry) restoreEntry(entry, false);
+    document.getElementById(TODAY_HINT_STYLE_ID)?.remove();
     // Clarify quota — restore from per-day key
     try {
       setClarifyUsed(window.localStorage.getItem(clarifyKey(day)) === "1");
@@ -190,107 +282,183 @@ export default function DailyCardPage() {
     return isRu ? row[1] : isEn ? row[2] : row[0];
   }
 
-  // ── Scroll the result into view after a flip. ───────────────────────────
-  const scrollToResult = useCallback(() => {
-    requestAnimationFrame(() => {
-      resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
-  }, []);
-
-  // ── Main draw + AI fetch flow ───────────────────────────────────────────
-  async function handleReveal() {
-    const day = getKyivDay();
-    // If we already have a card today (from the restore-on-mount path), reuse it.
-    // Otherwise, draw fresh.
-    let card = chosenCardRef.current;
-    let cardReversed = reversed;
-    const isFreshDraw = !card;
-    if (!card) {
-      const drawn = drawCard(withReversed);
-      card = drawn.card;
-      cardReversed = drawn.reversed;
-      chosenCardRef.current = card;
-      setReversed(cardReversed);
+  // ── Keeping the card still, and the scrolls of the ritual ───────────────
+  // Runs after every render, before the browser paints it.
+  useLayoutEffect(() => {
+    const before = holdRef.current;
+    holdRef.current = null;
+    if (before !== null && cardRef.current) {
+      const moved = cardRef.current.getBoundingClientRect().top - before;
+      if (Math.abs(moved) >= 1) scrollAtOnce(() => window.scrollTo(window.scrollX, window.scrollY + moved));
     }
-    setClassic(null);
-    // Analytics: only count a real first-of-day draw, not the restored re-reveal.
-    if (isFreshDraw) {
-      track("daily_card_drawn", {
-        arcana: card.suit === "major" ? "major" : "minor",
-        suit: card.suit,
-        reversed: cardReversed,
-        has_question: question.trim().length > 0,
+
+    const next = scrollRef.current;
+    scrollRef.current = null;
+    if (next === "ritual") {
+      // The breathing and the whole card come into view, under the header and the garland.
+      const breath = breathRef.current;
+      const cardEl = cardRef.current;
+      if (!breath || !cardEl) return;
+      const top = breath.getBoundingClientRect().top;
+      const bottom = cardEl.getBoundingClientRect().bottom;
+      const roomTop = underHeaderPx() + 12;
+      const roomBottom = window.innerHeight - 12;
+      let by = 0;
+      if (bottom - top > roomBottom - roomTop) by = bottom - roomBottom; // too tall: the card first
+      else if (top < roomTop) by = top - roomTop;
+      else if (bottom > roomBottom) by = bottom - roomBottom;
+      if (Math.abs(by) < 1) return;
+      if (calmRef.current) scrollAtOnce(() => window.scrollTo(window.scrollX, window.scrollY + by));
+      else window.scrollTo({ top: window.scrollY + by, behavior: "smooth" });
+    } else if (next === "result") {
+      const target = resultRef.current;
+      if (!target) return;
+      if (calmRef.current) scrollAtOnce(() => target.scrollIntoView({ block: "start" }));
+      else target.scrollIntoView({ behavior: "smooth", block: "start" });
+      // Once the page stands still, the ritual space is above the screen: fold it, and the
+      // layout effect keeps the view where it is.
+      cancelSettleRef.current?.();
+      cancelSettleRef.current = afterScrollSettles(() => {
+        cancelSettleRef.current = null;
+        holdRef.current = cardRef.current?.getBoundingClientRect().top ?? null;
+        setRitualH(null);
       });
     }
+  });
 
-    // The card belongs to this day from the moment it is drawn: reloading the
-    // page or losing the connection must not deal another one. The journal on
-    // the page refreshes only after the flip, so it does not give the card away.
-    const trimmedQ = question.trim();
-    const remember = (text: HistoryReading | null) => {
-      const entry: HistoryEntry = {
-        day, cardIndex: card.index, reversed: cardReversed,
-        question: trimmedQ || undefined, reading: text, drawnAt: new Date().toISOString(),
-      };
-      saveEntry(entry);
-      void saveToAccount(entry);
-    };
-    remember(null);
+  // While the ritual space is there, the browser's own scroll anchoring stays off, so that
+  // it and the layout effect above never move the page twice.
+  const ritualOn = ritualH !== null;
+  useEffect(() => {
+    if (!ritualOn) return;
+    const root = document.documentElement;
+    const before = root.style.overflowAnchor;
+    root.style.overflowAnchor = "none";
+    return () => { root.style.overflowAnchor = before; };
+  }, [ritualOn]);
 
+  useEffect(() => () => cancelSettleRef.current?.(), []);
+
+  // ── Reading: request, journal, outcome ──────────────────────────────────
+  async function requestReading(card: typeof TAROT_CARDS[0], cardReversed: boolean, userQuestion: string): Promise<Outcome> {
     const arcanaType = card.suit === "major" ? "major" : "minor";
     const suitElement =
       card.suit === "wands" ? "Fire" :
       card.suit === "cups" ? "Water" :
       card.suit === "swords" ? "Air" :
       card.suit === "pentacles" ? "Earth" : "";
-
-    // Skip the ritual on retry — user is already in flow.
-    const isRetry = flipped;
-    if (!isRetry) {
-      setStep("breathing");
-      await new Promise<void>(r => setTimeout(r, RITUAL_MS));
-    }
-
-    const fetchPromise = fetch("/api/tarot-reading", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        cardName: card.nameEn,
-        language,
-        arcanaType,
-        suitElement,
-        reversed: cardReversed,
-        userQuestion: trimmedQ,
-      }),
-      // Safari before 16 has no AbortSignal.timeout.
-      signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(READING_TIMEOUT_MS) : undefined,
-    });
-    fetchPromise.catch(() => { /* handled below, after the flip */ });
-
-    if (!flipped) {
-      setFlipped(true);
-      await new Promise<void>(r => setTimeout(r, FLIP_MS / 2));
-    }
-    setStep("reading");
-
-    let outcome: ClassicReason | "ai" = "network";
     try {
-      const res = await fetchPromise;
+      const res = await fetch("/api/tarot-reading", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          cardName: card.nameEn,
+          language,
+          arcanaType,
+          suitElement,
+          reversed: cardReversed,
+          userQuestion,
+        }),
+        // Safari before 16 has no AbortSignal.timeout.
+        signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(READING_TIMEOUT_MS) : undefined,
+      });
       const data = await res.json().catch(() => null);
       const text = res.ok && data?.source !== "canon" ? validReading(data) : null;
-      if (text) {
-        outcome = "ai";
-        setReading(text);
-        remember(text);
-      } else {
-        outcome = res.status === 429 ? "limit" : "down";
-      }
-    } catch { /* outcome stays "network" */ }
-    if (outcome !== "ai") setClassic(outcome);
-    track("daily_card_reading", { source: outcome, lang });
+      if (text) return { kind: "ai", text };
+      return { kind: res.status === 429 ? "limit" : "down" };
+    } catch {
+      return { kind: "network" };
+    }
+  }
+
+  function rememberDay(day: string, card: typeof TAROT_CARDS[0], cardReversed: boolean, userQuestion: string, text: HistoryReading | null) {
+    const entry: HistoryEntry = {
+      day, cardIndex: card.index, reversed: cardReversed,
+      question: userQuestion || undefined, reading: text, drawnAt: new Date().toISOString(),
+    };
+    saveEntry(entry);
+    void saveToAccount(entry);
+  }
+
+  function applyOutcome(outcome: Outcome, day: string, card: typeof TAROT_CARDS[0], cardReversed: boolean, userQuestion: string) {
+    if (outcome.kind === "ai") {
+      setReading(outcome.text);
+      setClassic(null);
+      rememberDay(day, card, cardReversed, userQuestion, outcome.text);
+    } else {
+      setClassic(outcome.kind);
+    }
+    track("daily_card_reading", { source: outcome.kind, lang });
     setHistoryRefresh(n => n + 1);
+  }
+
+  // ── Main draw: breathing, turn, text ────────────────────────────────────
+  async function handleReveal() {
+    // One card a day: a second tap, or a card already restored, changes nothing.
+    if (chosenCardRef.current) return;
+    const day = getKyivDay();
+    drawDayRef.current = day;
+    const calm = prefersCalm();
+    calmRef.current = calm;
+
+    const drawn = drawCard(withReversed);
+    const card = drawn.card;
+    const cardReversed = drawn.reversed;
+    chosenCardRef.current = card;
+    setReversed(cardReversed);
+    setClassic(null);
+    track("daily_card_drawn", {
+      arcana: card.suit === "major" ? "major" : "minor",
+      suit: card.suit,
+      reversed: cardReversed,
+      has_question: question.trim().length > 0,
+    });
+
+    // The card belongs to this day from the moment it is drawn: reloading the
+    // page or losing the connection must not deal another one. The journal on
+    // the page refreshes only after the flip, so it does not give the card away.
+    const trimmedQ = question.trim();
+    rememberDay(day, card, cardReversed, trimmedQ, null);
+
+    // The ritual takes the form's place at the form's height: nothing above the card moves.
+    holdRef.current = cardRef.current?.getBoundingClientRect().top ?? null;
+    setRitualH(formRef.current?.offsetHeight ?? 0);
+    setNoTurn(calm);
+    setStep("breathing");
+    scrollRef.current = "ritual";
+
+    // Asked right away: the reading often arrives while the person is still breathing.
+    const pending = requestReading(card, cardReversed, trimmedQ);
+    let arrived = false;
+    void pending.then(() => { arrived = true; });
+
+    await sleep(RITUAL_MS);
+    setFlipped(true);
+    if (!calm) await sleep(FLIP_MS + 60);
+    setRevealed(true);
+    const faceUpAt = Date.now();
+    setWaiting(!arrived);
+    setStep("reading");
+
+    const outcome = await pending;
+    // The card lies face up for a moment before the page moves on to its text.
+    const rest = REVEAL_HOLD_MS - (Date.now() - faceUpAt);
+    if (rest > 0) await sleep(rest);
+    applyOutcome(outcome, day, card, cardReversed, trimmedQ);
+    setWaiting(false);
     setStep("result");
-    scrollToResult();
+    scrollRef.current = "result";
+  }
+
+  /** The connection broke: one more try for the personal reading of the same card. */
+  async function handleRetry() {
+    const card = chosenCardRef.current;
+    const day = drawDayRef.current;
+    if (!card || !day || retrying) return;
+    setRetrying(true);
+    const trimmedQ = question.trim();
+    applyOutcome(await requestReading(card, reversed, trimmedQ), day, card, reversed, trimmedQ);
+    setRetrying(false);
   }
 
   // ── Clarification flow ───────────────────────────────────────────────────
@@ -407,13 +575,13 @@ export default function DailyCardPage() {
   const classicText = card ? canon?.(card.nameEn, reversed) ?? null : null;
 
   const flipCard = (
-    <div style={{ perspective: "1200px", width: CARD_W, flexShrink: 0 }}>
+    <div ref={cardRef} className="daily-card-flip" style={{ perspective: "1200px", width: CARD_W, flexShrink: 0 }}>
       <div
         style={{
           position: "relative",
           width: CARD_W, height: CARD_H,
           transformStyle: "preserve-3d",
-          transition: `transform ${FLIP_MS}ms cubic-bezier(0.4,0,0.2,1)`,
+          transition: noTurn ? "none" : `transform ${FLIP_MS}ms cubic-bezier(0.4,0,0.2,1)`,
           transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)",
         }}
       >
@@ -471,6 +639,7 @@ export default function DailyCardPage() {
             }}
           >
             <div style={{
+              position: "relative",
               width: "100%", height: "100%",
               transform: reversed ? "rotate(180deg)" : "none",
               transition: "transform 600ms ease",
@@ -509,8 +678,8 @@ export default function DailyCardPage() {
 
             {/* ── Form (pre-flip) ── */}
             {step === "form" && (
-              <AnimatedSection>
-                <div className="card-luxury w-full max-w-xl mx-auto space-y-5">
+              <AnimatedSection className="daily-card-form">
+                <div ref={formRef} className="card-luxury w-full max-w-xl mx-auto space-y-5">
                   <p className="text-[#7A6A58] text-sm text-center tracking-wide italic">{t("hint")}</p>
 
                   <div>
@@ -522,8 +691,9 @@ export default function DailyCardPage() {
                       value={question}
                       onChange={e => setQuestion(e.target.value.slice(0, 240))}
                       placeholder={t("qPh")}
-                      rows={2}
-                      className="input-luxury w-full resize-none"
+                      rows={3}
+                      // The Ukrainian hint takes 4 lines on 320px screens: 4 rows there.
+                      className="input-luxury w-full resize-none max-[339px]:min-h-[8.75rem]"
                       maxLength={240}
                     />
                   </div>
@@ -549,27 +719,40 @@ export default function DailyCardPage() {
               </AnimatedSection>
             )}
 
-            {/* ── Breathing pause ── */}
-            {step === "breathing" && (
-              <div className="flex flex-col items-center gap-5 px-4 text-center daily-card-breath">
-                <div className="daily-card-breath-orb" aria-hidden="true">
-                  <span className="daily-card-breath-orb-glyph">✦</span>
-                </div>
-                <p
-                  className="text-[#7A6A58] italic max-w-sm tracking-wide"
-                  style={{ fontFamily: "var(--font-cormorant)", fontSize: "1.15rem", lineHeight: 1.55 }}
-                >
-                  {t("breath")}
-                </p>
+            {/* ── Ritual space: the form's place and height, from the tap until the page is at the text ── */}
+            {ritualH !== null && (
+              <div className="w-full flex flex-col items-center justify-end" style={{ minHeight: ritualH }}>
+                {step === "breathing" && (
+                  <div ref={breathRef} className="flex flex-col items-center gap-5 px-4 text-center daily-card-breath">
+                    <div className="daily-card-breath-orb" aria-hidden="true">
+                      <span className="daily-card-breath-orb-glyph">✦</span>
+                    </div>
+                    <p
+                      className="text-[#7A6A58] italic max-w-sm tracking-wide"
+                      style={{ fontFamily: "var(--font-cormorant)", fontSize: "1.15rem", lineHeight: 1.55 }}
+                    >
+                      {t("breath")}
+                    </p>
+                  </div>
+                )}
+                {waiting && (
+                  <div role="status" className="flex items-center gap-3 px-4 text-[#B8883A] daily-card-breath">
+                    <svg className="motion-safe:animate-spin w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4l3-3-3-3v4a8 8 0 00-8 8h4z" />
+                    </svg>
+                    <p className="text-sm italic">{t("loading")}</p>
+                  </div>
+                )}
               </div>
             )}
 
             {/* ── Card visual ── */}
             {flipCard}
 
-            {/* ── Card name + reversed tag ── */}
-            {card && step !== "form" && (
-              <div className="flex flex-col items-center gap-2">
+            {/* ── Card name + reversed tag: only once the card has turned ── */}
+            {card && revealed && (
+              <div className="flex flex-col items-center gap-2 daily-card-fade">
                 <div className="flex items-center gap-3 px-6 py-2.5 rounded-full" style={{ border: "1.5px solid #C4A97A" }}>
                   <span className="text-[#C4A97A] text-xs">✦</span>
                   <p className="text-[#1C1512] text-xs tracking-[0.18em] uppercase font-medium">{getCardName(card, language)}</p>
@@ -585,21 +768,10 @@ export default function DailyCardPage() {
 
             {/* ── Reveal button ── */}
             {step === "form" && (
-              <button type="button" onClick={handleReveal} className="btn-primary justify-center">
+              <button type="button" onClick={handleReveal} className="btn-primary justify-center daily-card-reveal">
                 <Sparkles size={16} />
                 {t("reveal")}
               </button>
-            )}
-
-            {/* ── Loading ── */}
-            {step === "reading" && (
-              <div className="flex items-center gap-3 text-[#B8883A]">
-                <svg className="animate-spin w-5 h-5" viewBox="0 0 24 24" fill="none">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4l3-3-3-3v4a8 8 0 00-8 8h4z" />
-                </svg>
-                <p className="text-sm italic">{t("loading")}</p>
-              </div>
             )}
 
             {/* ── Result ── */}
@@ -646,12 +818,20 @@ export default function DailyCardPage() {
                   <div className="w-full max-w-xl mx-auto space-y-4">
                     <div className="p-4 rounded-2xl bg-[rgba(196,169,122,0.08)] border border-[rgba(196,169,122,0.2)] text-center">
                       <p className="text-sm text-[#7A6A58] italic">{t(`why_${classic}`)}</p>
-                      {classic === "network" && (
-                        <button type="button" onClick={handleReveal} className="btn-outline mt-4 justify-center">
+                      {classic === "network" && (retrying ? (
+                        <div role="status" className="mt-4 flex items-center justify-center gap-3 text-[#B8883A]">
+                          <svg className="motion-safe:animate-spin w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4l3-3-3-3v4a8 8 0 00-8 8h4z" />
+                          </svg>
+                          <p className="text-sm italic">{t("loading")}</p>
+                        </div>
+                      ) : (
+                        <button type="button" onClick={handleRetry} className="btn-outline mt-4 justify-center">
                           <Sparkles size={16} />
                           {t("retry")}
                         </button>
-                      )}
+                      ))}
                     </div>
                     {classicText && (
                       <>
@@ -717,7 +897,8 @@ export default function DailyCardPage() {
                           onChange={e => setClarifyText(e.target.value.slice(0, 240))}
                           placeholder={t("clarifyPh")}
                           rows={2}
-                          className="input-luxury w-full resize-none"
+                          // The English hint takes 3 lines on 320px screens: 3 rows there.
+                          className="input-luxury w-full resize-none max-[339px]:min-h-[7.1rem]"
                           maxLength={240}
                         />
                         <button
