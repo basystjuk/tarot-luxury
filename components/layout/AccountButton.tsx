@@ -13,11 +13,15 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { useProfile } from "@/hooks/useProfile";
 import { useSignedIn } from "@/hooks/useSignedIn";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
+import { shownEmail } from "@/lib/auth/telegram-login-shared";
 
-/** First letter of the name the person gave, or of their email. */
+/**
+ * First letter of the name the person gave, or of their email, or of their
+ * Telegram name (an account made with Telegram has no real email).
+ */
 function Initial() {
   const { profile } = useProfile();
-  const name = (profile?.display_name || profile?.full_name || profile?.email || "").trim();
+  const name = (profile?.display_name || profile?.full_name || shownEmail(profile?.email) || profile?.telegram_username || "").trim();
   const first = Array.from(name)[0]?.toUpperCase();
   return first ? (
     <span aria-hidden className="text-[1.3rem] leading-none font-semibold" style={{ fontFamily: "var(--font-cormorant)" }}>{first}</span>

@@ -1,10 +1,14 @@
 /**
  * POST /api/telegram/webhook
  *
- * Receives updates from the Telegram Bot API. We handle three things:
- *   1. /start <token>   — link a chat to the user who issued the token
- *   2. /start (no token) — generic welcome message
- *   3. Anything else    — gentle no-op reply so the user knows the bot heard
+ * Receives updates from the Telegram Bot API. We handle:
+ *   1. /start <token>        — link a chat to the user who issued the token
+ *   2. /start login_<id>     — sign-in with Telegram: the bot asks to confirm
+ *   3. «Увійти на сайт» press — confirms that sign-in (callback query)
+ *   4. /start (no token)     — generic welcome message
+ *   5. Anything else         — gentle no-op reply so the user knows the bot heard
+ * Sign-in with Telegram: lib/auth/telegram-login.ts. The button needs
+ * "callback_query" among the webhook's allowed updates (admin «Налаштування»).
  *
  * Security:
  *   - Telegram sends X-Telegram-Bot-Api-Secret-Token if you set it on
@@ -18,12 +22,23 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
-import { sendMessage, isTelegramConfigured, escapeHtml } from "@/lib/telegram/bot";
+import { answerCallbackQuery, editMessageText, sendMessage, isTelegramConfigured, escapeHtml } from "@/lib/telegram/bot";
+import { approveTelegramLogin, loginRequestState } from "@/lib/auth/telegram-login";
+import { linkTelegramChat } from "@/lib/telegram/link";
+import {
+  callbackDataFor,
+  langFromTelegram,
+  loginBotTexts,
+  loginIdFromCallbackData,
+  loginIdFromStartParam,
+} from "@/lib/auth/telegram-login-shared";
 
 interface TelegramUser {
   id: number;
+  is_bot?: boolean;
   first_name?: string;
   username?: string;
+  language_code?: string;
 }
 
 interface TelegramChat {
@@ -38,9 +53,18 @@ interface TelegramMessage {
   text?: string;
 }
 
+interface TelegramCallbackQuery {
+  id: string;
+  from: TelegramUser;
+  /** Absent for very old messages; `date` 0 when the bot can no longer see it. */
+  message?: { message_id: number; chat: TelegramChat; date?: number };
+  data?: string;
+}
+
 interface TelegramUpdate {
   update_id: number;
   message?: TelegramMessage;
+  callback_query?: TelegramCallbackQuery;
 }
 
 export async function POST(req: NextRequest) {
@@ -66,6 +90,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "bad_json" }, { status: 400 });
   }
 
+  if (update.callback_query) {
+    await handleCallbackQuery(update.callback_query);
+    return NextResponse.json({ ok: true });
+  }
+
   const msg = update.message;
   if (!msg?.from || msg.chat.type !== "private" || !msg.text) {
     // We only handle direct messages with text. Channel posts, etc — ignore.
@@ -81,7 +110,10 @@ export async function POST(req: NextRequest) {
     const parts = text.split(/\s+/);
     const startParam = parts[1];
 
-    if (startParam) {
+    const loginId = loginIdFromStartParam(startParam);
+    if (loginId) {
+      await handleLoginStart(chatId, loginId, msg.from.language_code);
+    } else if (startParam) {
       await handleStartWithToken(chatId, startParam, firstName, msg.from.username);
     } else {
       await sendMessage(chatId,
@@ -131,14 +163,9 @@ async function handleStartWithToken(
     return;
   }
 
-  // Write chat_id + username back to the user's profile.
-  await admin
-    .from("profiles")
-    .update({
-      telegram_chat_id: chatId,
-      telegram_username: username ?? null,
-    })
-    .eq("id", tok.user_id);
+  // Write chat_id + username back to the user's profile; one chat, one
+  // account (lib/telegram/link.ts).
+  await linkTelegramChat(tok.user_id, chatId, username ?? null);
 
   // Consume the token.
   await admin
@@ -154,4 +181,47 @@ async function handleStartWithToken(
     `Lunar Return, важливі моменти Місяця та особисті повідомлення від Ellen.\n\n` +
     `Налаштувати які саме — у <a href="https://ellen-soul.com/uk/account">кабінеті</a>.`
   );
+}
+
+// ── Sign-in with Telegram ──────────────────────────────────────────────────
+
+/** `/start login_<id>`: ask to confirm with a button, in the page's language. */
+async function handleLoginStart(chatId: number, loginId: string, languageCode?: string): Promise<void> {
+  const request = await loginRequestState(loginId);
+  const t = loginBotTexts(request.lang ?? langFromTelegram(languageCode));
+  if (request.state === "gone") {
+    await sendMessage(chatId, t.expired);
+    return;
+  }
+  if (request.state === "approved") {
+    await sendMessage(chatId, t.already);
+    return;
+  }
+  await sendMessage(chatId, t.prompt, {
+    reply_markup: { inline_keyboard: [[{ text: t.button, callback_data: callbackDataFor(loginId) }]] },
+  });
+}
+
+/**
+ * «Увійти на сайт» pressed. The press comes from the person's own private
+ * chat with the bot, so `from` is the Telegram user who confirms.
+ */
+async function handleCallbackQuery(query: TelegramCallbackQuery): Promise<void> {
+  const loginId = loginIdFromCallbackData(query.data);
+  if (!loginId || query.from.is_bot || (query.message && query.message.chat.type !== "private")) {
+    await answerCallbackQuery(query.id);
+    return;
+  }
+  const result = await approveTelegramLogin(loginId, query.from.id, query.from.username);
+  const t = loginBotTexts(result.approved ? result.lang : langFromTelegram(query.from.language_code));
+  if (!result.approved) {
+    await answerCallbackQuery(query.id, { text: t.alert_invalid, alert: true });
+    return;
+  }
+  await answerCallbackQuery(query.id);
+  if (query.message?.date) {
+    await editMessageText(query.message.chat.id, query.message.message_id, t.done);
+  } else {
+    await sendMessage(query.from.id, t.done);
+  }
 }

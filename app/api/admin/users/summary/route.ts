@@ -15,6 +15,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminUnauthorized, isAdminOrCronRequest } from "@/lib/admin-auth";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { shownEmail } from "@/lib/auth/telegram-login-shared";
 
 const LATEST = 5;
 
@@ -33,7 +34,7 @@ export async function GET(req: NextRequest) {
     profiles().select("id", head).eq("subscribed_to_channel", true),
     profiles().select("id", head).gte("created_at", weekAgo),
     profiles().select("id", head).not("blocked_at", "is", null),
-    profiles().select("id, display_name, full_name, email, created_at").order("created_at", { ascending: false }).limit(LATEST),
+    profiles().select("id, display_name, full_name, email, telegram_username, created_at").order("created_at", { ascending: false }).limit(LATEST),
   ]);
 
   const failed = [total, telegram, channel, week, latest].find((r) => r.error)?.error;
@@ -52,7 +53,9 @@ export async function GET(req: NextRequest) {
       blocked: blocked.error ? null : (blocked.count ?? 0),
       latest: (latest.data ?? []).map((p) => ({
         id: p.id as string,
-        name: (p.display_name || p.full_name || p.email || null) as string | null,
+        // Not the placeholder address of an account made with Telegram.
+        name: (p.display_name || p.full_name || shownEmail(p.email) ||
+          (p.telegram_username ? `@${p.telegram_username}` : null)) as string | null,
         created_at: p.created_at as string,
       })),
     },
