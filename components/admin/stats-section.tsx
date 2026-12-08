@@ -11,7 +11,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useSelectedLayoutSegment } from "next/navigation";
-import { BarChart3, ChartLine, RefreshCw } from "lucide-react";
+import { BarChart3, ChartLine, Inbox, RefreshCw } from "lucide-react";
 import { lastDays, type StatsRange } from "@/lib/analytics/stats-period";
 import { cn } from "@/lib/utils";
 import { ExcludeBrowser } from "./exclude-browser";
@@ -20,6 +20,7 @@ import { Button, PageHeader, SectionTabs } from "./ui";
 export const STATS_TABS = [
   { id: "site", href: "/admin/stats/site", label: "Відвідування сайту", icon: ChartLine },
   { id: "tools", href: "/admin/stats/tools", label: "Інструменти", icon: BarChart3 },
+  { id: "leads", href: "/admin/stats/leads", label: "Заявки", icon: Inbox },
 ] as const;
 
 export type StatsTabId = (typeof STATS_TABS)[number]["id"];
@@ -93,7 +94,7 @@ export function StatsSection({ children }: { children: ReactNode }) {
     <StatsSectionContext.Provider value={value}>
       <PageHeader
         title="Статистика"
-        description="Хто заходить на сайт і як користуються інструментами. Лише кількості, без імен і точного віку. «Відвідувач» і «пристрій» — це браузер: той самий телефон у двох браузерах рахується двічі."
+        description="Хто заходить на сайт, як користуються інструментами й скільки пишуть Еллен. Лише кількості, без імен і точного віку. «Відвідувач» і «пристрій» — це браузер: той самий телефон у двох браузерах рахується двічі."
         siteHref={here?.siteHref}
         actions={
           <Button variant="ghost" size="sm" onClick={refresh} disabled={busy}>

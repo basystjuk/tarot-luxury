@@ -42,7 +42,8 @@ export interface SiteStats {
 // ── Запити. У текст потрапляють лише числа з перевірених дат і шлях, що пройшов parsePage ──
 
 const STRIPPED = "replaceRegexpOne(replaceRegexpOne(coalesce(properties.$pathname, '/'), '^/(uk|ru|en)(/|$)', '/'), '/+$', '')";
-const PATH = `if(${STRIPPED} = '', '/', ${STRIPPED})`;
+/** Шлях сторінки без мовного префікса: /uk/faq, /ru/faq і /en/faq — одна «/faq». */
+export const PATH = `if(${STRIPPED} = '', '/', ${STRIPPED})`;
 const SESSION = "coalesce(toString(properties.$session_id), distinct_id)";
 const LANG = "multiIf(properties.$pathname LIKE '/ru%', 'ru', properties.$pathname LIKE '/en%', 'en', 'uk')";
 const BUCKET_FORMAT: Record<StatsUnit, string> = { hour: "%H", day: "%Y-%m-%d", month: "%Y-%m" };
@@ -97,16 +98,16 @@ function countryLabel(code: string): string {
 }
 
 /** Рядки з однаковою назвою складаємо, сортуємо від більшого. */
-function merge(rows: StatRow[]): StatRow[] {
+export function merge(rows: StatRow[]): StatRow[] {
   const sum = new Map<string, number>();
   for (const r of rows) sum.set(r.label, (sum.get(r.label) ?? 0) + r.value);
   return [...sum].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value);
 }
 
-const total = (rows: StatRow[]) => rows.reduce((t, r) => t + r.value, 0);
+export const total = (rows: StatRow[]) => rows.reduce((t, r) => t + r.value, 0);
 
 /** Не більше `max` рядків: решта — в «Інші». */
-function top(rows: StatRow[], max: number): StatRow[] {
+export function top(rows: StatRow[], max: number): StatRow[] {
   if (rows.length <= max) return rows;
   return [...rows.slice(0, max - 1), { label: "Інші", value: total(rows.slice(max - 1)) }];
 }

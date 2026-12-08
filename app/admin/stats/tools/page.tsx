@@ -14,7 +14,7 @@ import { adminFetch, responseError } from "@/components/admin/admin-fetch";
 import { useAdminContent, useContentKey } from "@/components/admin/content-context";
 import { formatDateTime } from "@/components/admin/format";
 import { PeriodPicker } from "@/components/admin/period-picker";
-import { SeriesCard, StatBars, StatTile } from "@/components/admin/stats";
+import { SeriesCard, StatBars, StatTile, StatsColumns } from "@/components/admin/stats";
 import { useStatsSection, useStatsTab } from "@/components/admin/stats-section";
 import { Button, Card, Notice, SelectField, Skeleton } from "@/components/admin/ui";
 import type { ToolStats } from "@/lib/analytics/tool-stats";
@@ -160,8 +160,7 @@ export default function ToolStatsPage({ searchParams }: { searchParams: Promise<
             description={`Кнопки вибирають, що показати на графіку; число на кнопці — за весь період, як у плитках. «${stats.series.columns[stats.series.columns.length - 2]}» і «Відкрили» — скільки пристроїв, решта — скільки разів.`}
           />
 
-          {/* Колонки, а не сітка: картки дуже різні за висотою. */}
-          <div className="-mb-4 gap-6 *:mb-4 *:break-inside-avoid sm:-mb-6 sm:*:mb-6 lg:columns-2">
+          <StatsColumns>
             <Card title={stats.perDevice.title} description="Хто скористався раз, двічі й більше. Відсоток — від усіх, хто скористався.">
               <StatBars rows={stats.perDevice.rows} total={stats.perDevice.total} />
             </Card>
@@ -182,7 +181,7 @@ export default function ToolStatsPage({ searchParams }: { searchParams: Promise<
                 </div>
               </Card>
             ))}
-          </div>
+          </StatsColumns>
 
           <p className="text-xs leading-relaxed text-[var(--muted)]">
             Оновлено {formatDateTime(stats.generatedAt)} · дані з PostHog кешуються на 5 хвилин, дні рахуються за Києвом. Лише

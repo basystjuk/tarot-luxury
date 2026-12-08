@@ -6,7 +6,7 @@
  * точні числа завжди є текстом або в таблиці поруч, а не лише в підказці.
  */
 
-import { useState, type KeyboardEvent, type PointerEvent } from "react";
+import { Children, isValidElement, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { percents, unevenColumns, type StatsSeries, type StatsUnit } from "@/lib/analytics/stats-period";
 import { cn } from "@/lib/utils";
 import { formatDays, plural } from "./format";
@@ -17,6 +17,24 @@ const fmt = (n: number) => n.toLocaleString("uk-UA");
 export const pct = (p: number) => (Number.isNaN(p) ? "—" : `${p}%`);
 
 const Empty = () => <p className="text-sm text-[var(--muted)]">Ще немає даних за цей період.</p>;
+
+/**
+ * Картки у дві колонки на широкому екрані — колонки, а не сітка: картки дуже різні за висотою.
+ * Проміжки — нижнє поле обгортки, а не відступ картки: відступ на межі колонки браузер
+ * відкидає, і підпис під колонками налазив на останню картку. Поле останньої картки й є
+ * проміжком до наступного блоку, тож `space-y` батька тут вимкнено (`mb-0`).
+ */
+export function StatsColumns({ children }: { children: ReactNode }) {
+  return (
+    <div className="mb-0 gap-6 lg:columns-2">
+      {Children.toArray(children).map((child, i) => (
+        <div key={isValidElement(child) && child.key != null ? child.key : i} className="break-inside-avoid pb-4 sm:pb-6">
+          {child}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export function StatTile({ label, value, hint }: { label: string; value: number; hint?: string }) {
   return (
