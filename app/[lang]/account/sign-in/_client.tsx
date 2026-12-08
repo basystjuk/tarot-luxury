@@ -358,7 +358,14 @@ export function SignInClient({
       <>
         <FormSuccess as="h2" icon={<Mail size={24} strokeWidth={1.75} />} title={t.code_title}>
           <p>
-            {t.code_sent_to} <strong className="font-medium text-[#1C1512] break-all">{sentTo}</strong>
+            {t.code_sent_to}
+            {/* Адреса — окремим рядком, щоб не рвалась посеред слова. Задовга переноситься
+                спершу після «@», і лише якщо й так не влазить — будь-де. */}
+            <strong className="block font-medium text-[#1C1512] wrap-anywhere">
+              {sentTo.slice(0, sentTo.lastIndexOf("@") + 1)}
+              <wbr />
+              {sentTo.slice(sentTo.lastIndexOf("@") + 1)}
+            </strong>
           </p>
           <p className="mt-3 text-xs text-[#7A6A58] leading-relaxed">{t.code_hint}</p>
         </FormSuccess>
