@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage';
+import { track } from '@/lib/analytics/posthog';
 
 function TelegramIcon() {
   return (
@@ -52,10 +53,11 @@ export default function QuickContactLinks({ showTitle = true }: { showTitle?: bo
       .catch(() => {});
   }, []);
 
+  // `to` — куди перейшли: рахується в «Статистика → Заявки» (BACKLOG S11).
   const links = [
-    { name: 'Telegram', note: contacts.telegram_handle, url: contacts.telegram_url, icon: <TelegramIcon /> },
-    { name: 'WhatsApp', note: '', url: contacts.whatsapp_url, icon: <WhatsAppIcon /> },
-    { name: 'Instagram', note: contacts.instagram_handle, url: contacts.instagram_url, icon: <InstagramIcon /> },
+    { name: 'Telegram', to: 'telegram', note: contacts.telegram_handle, url: contacts.telegram_url, icon: <TelegramIcon /> },
+    { name: 'WhatsApp', to: 'whatsapp', note: '', url: contacts.whatsapp_url, icon: <WhatsAppIcon /> },
+    { name: 'Instagram', to: 'instagram', note: contacts.instagram_handle, url: contacts.instagram_url, icon: <InstagramIcon /> },
   ];
 
   return (
@@ -69,12 +71,13 @@ export default function QuickContactLinks({ showTitle = true }: { showTitle?: bo
         </h3>
       )}
 
-      {links.map(({ name, note, url, icon }) => (
+      {links.map(({ name, to, note, url, icon }) => (
         <a
           key={name}
           href={url}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() => track('contact_click', { to })}
           className="group flex min-h-[4.5rem] items-center gap-4 rounded-2xl border border-[rgba(196,169,122,0.3)] bg-white/60 p-3.5 pr-4 transition-all duration-300 hover:-translate-y-px hover:border-[#D4A853] hover:bg-white hover:shadow-[0_6px_20px_rgba(180,140,60,0.12)]"
         >
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[rgba(196,169,122,0.12)] text-[#B8883A] transition-colors group-hover:bg-[#B8883A] group-hover:text-white">

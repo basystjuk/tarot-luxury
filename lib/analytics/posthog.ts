@@ -16,7 +16,8 @@
  *
  * Event taxonomy (kept tight on purpose — analytics rot when too rich).
  * What the admin counts from it: lib/analytics/tool-stats-specs.ts; $pageview (sent per
- * route by PostHogProvider) feeds «Відвідування сайту», lib/analytics/site-stats.ts.
+ * route by PostHogProvider) feeds «Відвідування сайту», lib/analytics/site-stats.ts;
+ * lead_sent and contact_click feed «Заявки», lib/analytics/lead-stats.ts.
  *   tool_viewed              { tool }                    // sent by ToolGate, for every tool
  *   daily_card_drawn         { reversed, has_question, arcana }
  *   daily_card_reading       { source, lang }            // where the text came from: ai | limit | down | network
@@ -39,6 +40,8 @@
  *   moon_ai_message_open     { sign }
  *   moon_recs_requested      { sign }
  *   cta_book_session         { from }                    // surface name
+ *   lead_sent                { service, via }            // booking form reached Ellen: service = Ukrainian title, via = telegram | whatsapp | instagram
+ *   contact_click            { to }                      // Ellen's telegram | whatsapp | instagram: «Швидкий звʼязок» or under a failed form
  *   banana_*  (Banana Tarot 18+; never names or ages):
  *     banana_underage        {}                          // guy's age < 18
  *     banana_drawn           { card, archetype, type, attempt, guys, age_tier, region, region_source }

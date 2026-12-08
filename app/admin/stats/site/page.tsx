@@ -12,7 +12,7 @@ import { BarChart3, X } from "lucide-react";
 import { adminFetch, responseError } from "@/components/admin/admin-fetch";
 import { formatDateTime } from "@/components/admin/format";
 import { PeriodPicker } from "@/components/admin/period-picker";
-import { SeriesCard, StatBars, StatTile, pct } from "@/components/admin/stats";
+import { SeriesCard, StatBars, StatTile, StatsColumns, pct } from "@/components/admin/stats";
 import { useStatsSection, useStatsTab } from "@/components/admin/stats-section";
 import { Button, Card, Notice, SelectField, Skeleton } from "@/components/admin/ui";
 import { pageLabel, parsePage } from "@/lib/analytics/site-pages";
@@ -169,8 +169,7 @@ export default function SiteStatsPage({ searchParams }: { searchParams: Promise<
 
           <Pages pages={stats.pages} current={page} onPick={pickPage} />
 
-          {/* Колонки, а не сітка: картки дуже різні за висотою. */}
-          <div className="-mb-4 gap-6 *:mb-4 *:break-inside-avoid sm:-mb-6 sm:*:mb-6 lg:columns-2">
+          <StatsColumns>
             <Card
               title="Звідки приходять"
               description={
@@ -184,7 +183,7 @@ export default function SiteStatsPage({ searchParams }: { searchParams: Promise<
                 <StatBars rows={s.rows} total={s.total} />
               </Card>
             ))}
-          </div>
+          </StatsColumns>
 
           <p className="text-xs leading-relaxed text-[var(--muted)]">
             Оновлено {formatDateTime(stats.generatedAt)} · дані з PostHog кешуються на 5 хвилин, дні рахуються за Києвом. Лише
