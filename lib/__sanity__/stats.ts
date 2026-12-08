@@ -11,6 +11,7 @@ import { TEST_DEVICES, TOOL_VIEW_GAP, excludedDevices, shapeStats, statsQueries 
 import { TOOL_STATS, type Measure } from "../analytics/tool-stats-specs";
 import { pageLabel, parsePage, sourceLabel } from "../analytics/site-pages";
 import { shapeSiteStats, siteQueries } from "../analytics/site-stats";
+import { LEAD_EVENTS, leadQueries, shapeLeadStats } from "../analytics/lead-stats";
 import { browserLabel, excludedIds, parseExcluded } from "../analytics/stats-exclusions";
 import { readFileSync as readText } from "fs";
 import { ALL_TOOL_IDS } from "../tools-config";
@@ -301,7 +302,11 @@ const TODAY = "2026-12-04";
   const devices = excludedDevices("", excludedIds(raw));
   const range: StatsRange = { from: "2026-12-01", to: "2026-12-04" };
   const now = new Date("2026-12-04T15:00:00Z");
-  const q = [...Object.values(statsQueries("daily-card", range, now, devices)), ...Object.values(siteQueries(range, null, now, devices))];
+  const q = [
+    ...Object.values(statsQueries("daily-card", range, now, devices)),
+    ...Object.values(siteQueries(range, null, now, devices)),
+    ...Object.values(leadQueries(range, now, devices)),
+  ];
   ok("left-out browsers are excluded from every query", q.every((x) => x.split(" UNION ALL ").every((part) => part.includes("'019abc12-3456-7def-8901-23456789abcd'") && part.includes(`'${TEST_DEVICES[0]}'`))));
   ok("browser names", browserLabel("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36") === "Chrome · macOS"
     && browserLabel("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1") === "Safari · iPhone"
@@ -318,7 +323,7 @@ const TODAY = "2026-12-04";
   const read = (path: string) => readText(join(root, path), "utf8");
   const section = read("components/admin/stats-section.tsx");
   const tabs = [...section.matchAll(/\{ id: "([a-z-]+)", href: "\/admin\/stats\/([a-z-]+)"/g)];
-  ok("every statistics tab has its own page", tabs.length >= 2 && tabs.every(([, id, path]) => id === path && existsSync(join(root, `app/admin/stats/${id}/page.tsx`))));
+  ok("every statistics tab has its own page", tabs.length >= 3 && tabs.some(([, id]) => id === "leads") && tabs.every(([, id, path]) => id === path && existsSync(join(root, `app/admin/stats/${id}/page.tsx`))));
   const nav = read("components/admin/nav.ts");
   ok("one menu item leads into the section", (nav.match(/"\/admin\/stats/g) ?? []).length === 2 && !nav.includes("/admin/visits") && nav.includes('match: "/admin/stats"'));
   ok(
@@ -327,4 +332,104 @@ const TODAY = "2026-12-04";
       read("app/admin/banana-stats/page.tsx").includes('redirect("/admin/stats/tools?tool=banana-tarot")') &&
       read("app/admin/stats/page.tsx").includes("`/admin/stats/tools?tool=${known}`"),
   );
+}
+
+// 10. Leads (owner 2026-12-08, BACKLOG S11): how many write to Ellen through the site — counts only, nothing personal
+{
+  const root = process.cwd();
+  const now = new Date("2026-12-04T15:00:00Z");
+  const range: StatsRange = { from: "2026-11-28", to: "2026-12-04" };
+  const A = dayStartUnix("2026-11-28");
+  const B = dayStartUnix("2026-12-05");
+  const q = leadQueries(range, now, excludedDevices("abc-12345678, bad'id"));
+  const parts = [q.totals, q.series, ...q.breakdown.split(" UNION ALL ")];
+  ok(
+    "leads: only the two lead events, live site, no test devices, exact Kyiv days",
+    parts.length === 6 &&
+      parts.every(
+        (part) =>
+          part.includes(`event IN ('${LEAD_EVENTS.sent}', '${LEAD_EVENTS.click}')`) &&
+          part.includes("properties.$host IN ('ellen-soul.com', 'www.ellen-soul.com')") &&
+          part.includes(`distinct_id NOT IN ('${TEST_DEVICES[0]}', 'abc-12345678')`) &&
+          part.includes(`toUnixTimestamp(timestamp) >= ${A} AND toUnixTimestamp(timestamp) < ${B}`) &&
+          part.includes("INTERVAL 8 DAY") &&
+          !part.includes("bad'id"),
+      ),
+  );
+  ok("leads: no browser ids leave PostHog", ![q.totals, q.series, q.breakdown].some((x) => /(SELECT|,)\s*distinct_id/i.test(x)));
+
+  const r3: StatsRange = { from: "2026-12-02", to: "2026-12-04" };
+  const leads = shapeLeadStats(
+    r3,
+    {
+      totals: [[5, 9, 11]],
+      series: [["2026-12-02", 3, 4, 6], ["2026-12-04", 2, 5, 6]],
+      breakdown: [
+        ["service", "Розклад Амур", 3], ["service", "Особистий запит", 1], ["service", "?", 1],
+        ["via", "telegram", 4], ["via", "instagram", 1],
+        ["to", "telegram", 6], ["to", "whatsapp", 2], ["to", "?", 1],
+        ["page", "/contacts", 10], ["page", "/faq", 3], ["page", "/", 1],
+      ],
+    },
+    now,
+  );
+  const tile = (label: string) => leads.tiles.find((t) => t.label === label);
+  const section = (title: string) => leads.sections.find((s) => s.title === title)!;
+  ok(
+    "leads: table columns are the tiles, «Разом» equals them, only visitors may not add up",
+    same(leads.series.columns, leads.tiles.map((t) => t.label)) &&
+      same(leads.series.totals, leads.tiles.map((t) => t.value)) &&
+      same(leads.series.totals, [5, 9, 11]) &&
+      same(leads.series.distinct, [2]) &&
+      same(unevenColumns(leads.series), [2]),
+  );
+  ok("leads: days without data are zeros", same(leads.series.rows.map((r) => r.values), [[3, 4, 6], [0, 0, 0], [2, 5, 6]]));
+  ok(
+    "leads: services and ways to reply add up to the form requests, places to the clicks",
+    same(section("Які послуги").rows, [{ label: "Розклад Амур", value: 3 }, { label: "Особистий запит", value: 1 }, { label: "Невідомо", value: 1 }]) &&
+      section("Які послуги").total === tile("Заявок з форми")?.value &&
+      same(section("Як просять звʼязатися").rows, [{ label: "Telegram", value: 4 }, { label: "Instagram", value: 1 }]) &&
+      section("Як просять звʼязатися").total === tile("Заявок з форми")?.value &&
+      same(section("Куди переходять").rows.map((r) => r.label), ["Telegram", "WhatsApp", "Невідомо"]) &&
+      section("Куди переходять").total === tile("Переходів до Еллен")?.value,
+  );
+  ok(
+    "leads: pages are named and add up to requests and clicks together",
+    section("На якій сторінці").rows[0].label === pageLabel("/contacts") &&
+      section("На якій сторінці").total === tile("Заявок з форми")!.value + tile("Переходів до Еллен")!.value,
+  );
+  const empty = shapeLeadStats(r3, { totals: [], series: [], breakdown: [] }, now);
+  ok(
+    "leads: empty answer is all zeros",
+    empty.tiles.every((t) => t.value === 0) &&
+      empty.series.rows.length === 3 &&
+      empty.series.rows.every((r) => r.values.every((v) => v === 0)) &&
+      empty.sections.every((s) => s.rows.length === 0 && s.total === 0),
+  );
+
+  // What the site sends: the service and the way to reply for a request, the channel for a click. No name, contact or text.
+  const files = ["app", "components"].flatMap((dir) =>
+    (readdirSync(join(root, dir), { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f)).map((f) => join(root, dir, f)),
+  );
+  const code = files.map((f) => readFileSync(f, "utf8")).join("\n");
+  const calls = [...code.matchAll(/track\(\s*['"](lead_sent|contact_click)['"]\s*(?:,\s*\{([^}]*)\})?\s*\)/g)].map(([, event, body = ""]) => ({
+    event,
+    keys: body.split(",").map((part) => part.split(":")[0].trim()).filter(Boolean),
+  }));
+  const allowed: Record<string, string[]> = { lead_sent: ["service", "via"], contact_click: ["to"] };
+  ok(
+    "leads: the site sends both events, with nothing personal",
+    calls.filter((c) => c.event === "lead_sent").length === 1 &&
+      calls.filter((c) => c.event === "contact_click").length >= 3 &&
+      calls.every((c) => same([...c.keys].sort(), [...allowed[c.event]].sort())) &&
+      (code.match(/track\(\s*['"](lead_sent|contact_click)['"]/g) ?? []).length === calls.length,
+    JSON.stringify(calls),
+  );
+  const form = readFileSync(join(root, "components/ui/BookingFormContent.tsx"), "utf8");
+  ok(
+    "leads: a request counts only once Ellen got it, under its Ukrainian name",
+    /setSendError\(true\);\s*return;\s*\}\s*\/\/[^\n]*\n\s*track\('lead_sent', \{ service: serviceOf\(form\.topic\), via: contactMethod \}\);\s*setSubmitted\(true\);/.test(form),
+  );
+  const route = readFileSync(join(root, "app/api/admin/lead-stats/route.ts"), "utf8");
+  ok("leads: only the admin can read them", route.includes("if (!isAdminRequest(req)) return adminUnauthorized();"));
 }

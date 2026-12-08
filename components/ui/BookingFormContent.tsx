@@ -8,8 +8,25 @@ import { fullNameOf, telegramUsernameOf } from '@/lib/account/profile-fields';
 import { DEFAULT_CONTACTS } from '@/lib/content-defaults';
 import FormSuccess from './FormSuccess';
 import { SOCIAL_LINKS } from './SocialIcons';
+import { track } from '@/lib/analytics/posthog';
 
 type ContactMethod = 'telegram' | 'whatsapp' | 'instagram';
+
+/**
+ * Заявки рахуються в адмінці («Статистика → Заявки», BACKLOG S11): яку послугу
+ * вибрали і як просять звʼязатися. Послуга — завжди українською назвою, щоб одна
+ * послуга не ділилась на три мови. Нічого особистого: ні імені, ні контакту, ні тексту.
+ */
+const PERSONAL_REQUEST = { uk: 'Особистий запит', ru: 'Личный запрос', en: 'Personal Request' };
+const FALLBACK_TOPICS = {
+  uk: ['Одне питання', 'Розклад Амур', 'Онлайн таро сесія', PERSONAL_REQUEST.uk],
+  ru: ['Один вопрос', 'Расклад Амур', 'Онлайн таро сессия', PERSONAL_REQUEST.ru],
+  en: ['One Question', 'Amour Spread', 'Online Tarot Session', PERSONAL_REQUEST.en],
+};
+/** Запасна тема будь-якою мовою → її українська назва. */
+const FALLBACK_UK: Record<string, string> = Object.fromEntries(
+  [FALLBACK_TOPICS.uk, FALLBACK_TOPICS.ru, FALLBACK_TOPICS.en].flatMap(list => list.map((t, i) => [t, FALLBACK_TOPICS.uk[i]])),
+);
 
 interface Props {
   defaultTopic?: string;
@@ -90,13 +107,11 @@ export default function BookingFormContent({ defaultTopic, onSent, onDone }: Pro
   // The form is on /contacts and in the booking window, at times both at once.
   const uid = useId();
 
-  const TOPICS_FALLBACK = isRu
-    ? ['Один вопрос', 'Расклад Амур', 'Онлайн таро сессия', 'Личный запрос']
-    : isEn
-    ? ['One Question', 'Amour Spread', 'Online Tarot Session', 'Personal Request']
-    : ['Одне питання', 'Розклад Амур', 'Онлайн таро сесія', 'Особистий запит'];
+  const TOPICS_FALLBACK = FALLBACK_TOPICS[isRu ? 'ru' : isEn ? 'en' : 'uk'];
 
   const [dynamicTopics, setDynamicTopics] = useState<string[]>([]);
+  // Назва послуги будь-якою мовою → українська, для статистики заявок.
+  const [ukTitles, setUkTitles] = useState<Record<string, string>>({});
   // Ellen's direct contacts — offered when a request can't be delivered.
   const [contacts, setContacts] = useState(DEFAULT_CONTACTS);
 
@@ -106,20 +121,25 @@ export default function BookingFormContent({ defaultTopic, onSent, onDone }: Pro
       .then(data => {
         if (data.contacts) setContacts({ ...DEFAULT_CONTACTS, ...data.contacts });
         if (data.services?.length) {
-          const titles = data.services.map(
-            (s: { title_ru: string; title_uk: string; title_en?: string }) =>
-              isRu ? s.title_ru : isEn ? (s.title_en ?? s.title_uk) : s.title_uk
-          );
+          const services: { title_ru: string; title_uk: string; title_en?: string }[] = data.services;
+          const titles = services.map(s => (isRu ? s.title_ru : isEn ? (s.title_en ?? s.title_uk) : s.title_uk));
           setDynamicTopics([
             ...titles,
-            isRu ? 'Личный запрос' : isEn ? 'Personal Request' : 'Особистий запит',
+            isRu ? PERSONAL_REQUEST.ru : isEn ? PERSONAL_REQUEST.en : PERSONAL_REQUEST.uk,
           ]);
+          setUkTitles(Object.fromEntries(
+            services.flatMap(s =>
+              [s.title_uk, s.title_ru, s.title_en].filter((t): t is string => Boolean(t)).map(t => [t, s.title_uk]),
+            ),
+          ));
         }
       })
       .catch(() => {});
   }, [isRu, isEn]);
 
   const topics = dynamicTopics.length ? dynamicTopics : TOPICS_FALLBACK;
+  /** Українська назва вибраної послуги — для статистики заявок. */
+  const serviceOf = (topic: string) => ukTitles[topic] ?? FALLBACK_UK[topic] ?? 'Інше';
 
   const [form, setForm] = useState({ name: '', topic: defaultTopic ?? '', message: '', currency: '' });
 
@@ -241,6 +261,8 @@ export default function BookingFormContent({ defaultTopic, onSent, onDone }: Pro
       setSendError(true);
       return;
     }
+    // Лише послуга й спосіб звʼязку: імʼя, контакт і текст до статистики не потрапляють.
+    track('lead_sent', { service: serviceOf(form.topic), via: contactMethod });
     setSubmitted(true);
     onSent?.();
   };
@@ -466,9 +488,9 @@ export default function BookingFormContent({ defaultTopic, onSent, onDone }: Pro
             : isEn
             ? "Your request couldn't be sent. Please try again or message me directly: "
             : 'Не вдалося надіслати заявку. Спробуйте ще раз або напишіть мені напряму: '}
-          <a href={contacts.telegram_url} target="_blank" rel="noopener noreferrer" className="underline text-[#B8883A]">Telegram</a>
+          <a href={contacts.telegram_url} target="_blank" rel="noopener noreferrer" onClick={() => track('contact_click', { to: 'telegram' })} className="underline text-[#B8883A]">Telegram</a>
           {' · '}
-          <a href={contacts.whatsapp_url} target="_blank" rel="noopener noreferrer" className="underline text-[#B8883A]">WhatsApp</a>
+          <a href={contacts.whatsapp_url} target="_blank" rel="noopener noreferrer" onClick={() => track('contact_click', { to: 'whatsapp' })} className="underline text-[#B8883A]">WhatsApp</a>
         </div>
       )}
 

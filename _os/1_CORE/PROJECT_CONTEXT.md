@@ -22,7 +22,7 @@
 | Підписники TG-каналу + звʼязані акаунти | TG API / telegram-таблиці | ріст |
 | Retention (повернення в інструменти) | PostHog | ⚠ baseline → ціль |
 | Використання інструментів (запусків/тиждень) | PostHog | ріст |
-| Ліди на послуги (contact/services) | форма/PostHog | ріст |
+| Ліди на послуги (contact/services) | форма → Telegram; рахує «Статистика → Заявки» (PostHog `lead_sent`, `contact_click`; з деплою PR #46, BACKLOG S11) | ріст |
 
 **Кожна задача в BACKLOG тегує метрику.** ⚠ Baseline-цифри зняти першою фазою (задача в BACKLOG).
 

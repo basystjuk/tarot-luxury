@@ -12,7 +12,7 @@ import { BarChart3, X } from "lucide-react";
 import { adminFetch, responseError } from "@/components/admin/admin-fetch";
 import { formatDateTime } from "@/components/admin/format";
 import { PeriodPicker } from "@/components/admin/period-picker";
-import { SeriesCard, StatBars, StatTile, pct } from "@/components/admin/stats";
+import { SeriesCard, StatBars, StatTile, StatsColumns, pct } from "@/components/admin/stats";
 import { useStatsSection, useStatsTab } from "@/components/admin/stats-section";
 import { Button, Card, Notice, SelectField, Skeleton } from "@/components/admin/ui";
 import { pageLabel, parsePage } from "@/lib/analytics/site-pages";
@@ -20,6 +20,7 @@ import type { PageRow, SiteStats } from "@/lib/analytics/site-stats";
 import { percents } from "@/lib/analytics/stats-period";
 import { ALL_TOOL_IDS } from "@/lib/tools-config";
 import { cn } from "@/lib/utils";
+import { scrollMotion } from "@/lib/motion";
 
 type Result = { stats: SiteStats } | { error: string } | { notConfigured: true };
 
@@ -65,7 +66,7 @@ export default function SiteStatsPage({ searchParams }: { searchParams: Promise<
     setPage(next);
     restart();
     window.history.replaceState(null, "", next ? `?page=${encodeURIComponent(next)}` : window.location.pathname);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: scrollMotion() });
   };
 
   const result = loaded?.result;
@@ -169,8 +170,7 @@ export default function SiteStatsPage({ searchParams }: { searchParams: Promise<
 
           <Pages pages={stats.pages} current={page} onPick={pickPage} />
 
-          {/* Колонки, а не сітка: картки дуже різні за висотою. */}
-          <div className="-mb-4 gap-6 *:mb-4 *:break-inside-avoid sm:-mb-6 sm:*:mb-6 lg:columns-2">
+          <StatsColumns>
             <Card
               title="Звідки приходять"
               description={
@@ -184,7 +184,7 @@ export default function SiteStatsPage({ searchParams }: { searchParams: Promise<
                 <StatBars rows={s.rows} total={s.total} />
               </Card>
             ))}
-          </div>
+          </StatsColumns>
 
           <p className="text-xs leading-relaxed text-[var(--muted)]">
             Оновлено {formatDateTime(stats.generatedAt)} · дані з PostHog кешуються на 5 хвилин, дні рахуються за Києвом. Лише

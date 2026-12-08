@@ -17,6 +17,7 @@ import TagFilter from "@/components/journal/TagFilter";
 import VideoLightbox from "@/components/journal/VideoLightbox";
 import type { JournalVideo } from "@/app/api/journal/videos/route";
 import type { ThemeTag } from "@/lib/youtube/tags";
+import { scrollMotion } from "@/lib/motion";
 
 const PAGE_SIZE = 12;
 
@@ -42,7 +43,7 @@ export default function JournalClient({
       setOpenVideo(match);
       // Scroll AFTER a tick so the layout has settled.
       requestAnimationFrame(() => {
-        document.getElementById(hashId)?.scrollIntoView({ behavior: "smooth", block: "center" });
+        document.getElementById(hashId)?.scrollIntoView({ behavior: scrollMotion(), block: "center" });
       });
     }
     // Intentionally one-shot on mount; subsequent hash changes are user-driven.
