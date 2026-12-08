@@ -114,6 +114,9 @@ export default async function RootLayout({
     <html
       lang={lang}
       className={`${cormorant.variable} ${jost.variable} h-full antialiased`}
+      // Smooth scrolling (globals.css) is for scrolls within a page: Next 16 jumps to
+      // the top of a new page at once only with this attribute (BACKLOG W25).
+      data-scroll-behavior="smooth"
     >
       <head>
         {/* Daily card: when today's card is already in this browser, hides the

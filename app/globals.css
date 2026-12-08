@@ -38,6 +38,11 @@ html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+/* Less motion asked on the device: every scroll goes at once, also `behavior: "auto"`
+   from scripts (lib/motion.ts) and anchor links (BACKLOG W25). */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
 
 body {
   background-color: var(--cream-50);

@@ -68,7 +68,8 @@ import {
 } from "@/lib/banana-tarot/session";
 import { BananaSpecimen, CelebrationOverlay, ShuffleDeck, TarotFlipCard, Upright } from "./_ui";
 import { playUnderageJingle } from "./_jingle";
-import { renderCollection, renderStory, saveImage, type StoryInput } from "./_story";
+import { renderCollection, renderStory, type StoryInput } from "./_story";
+import { saveImage } from "@/lib/share/save-image";
 
 const TOOL = "banana-tarot";
 const SHUFFLE_MS = 3400;

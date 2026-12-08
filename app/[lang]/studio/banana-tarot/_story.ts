@@ -473,31 +473,3 @@ export async function renderCollection(input: CollectionInput): Promise<Blob> {
   instagramFooter(ctx, input.instagram, H - 110, sans);
   return toPng(canvas);
 }
-
-/**
- * «Зберегти»: на телефоні — системне меню (там «Зберегти зображення» і Instagram),
- * на компʼютері — звичайне завантаження файлу.
- */
-export async function saveImage(blob: Blob, filename: string, text: string): Promise<"shared" | "downloaded" | "cancelled"> {
-  const file = new File([blob], filename, { type: blob.type });
-  const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
-  const phone = typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
-  if (phone && nav.share && nav.canShare?.({ files: [file] })) {
-    try {
-      await nav.share({ files: [file], text });
-      return "shared";
-    } catch (e) {
-      if ((e as DOMException)?.name === "AbortError") return "cancelled";
-      // NotAllowedError тощо — падаємо на завантаження.
-    }
-  }
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 4000);
-  return "downloaded";
-}
