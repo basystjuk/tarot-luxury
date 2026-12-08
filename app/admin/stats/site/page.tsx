@@ -20,6 +20,7 @@ import type { PageRow, SiteStats } from "@/lib/analytics/site-stats";
 import { percents } from "@/lib/analytics/stats-period";
 import { ALL_TOOL_IDS } from "@/lib/tools-config";
 import { cn } from "@/lib/utils";
+import { scrollMotion } from "@/lib/motion";
 
 type Result = { stats: SiteStats } | { error: string } | { notConfigured: true };
 
@@ -65,7 +66,7 @@ export default function SiteStatsPage({ searchParams }: { searchParams: Promise<
     setPage(next);
     restart();
     window.history.replaceState(null, "", next ? `?page=${encodeURIComponent(next)}` : window.location.pathname);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: scrollMotion() });
   };
 
   const result = loaded?.result;

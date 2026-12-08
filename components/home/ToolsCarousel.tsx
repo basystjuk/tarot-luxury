@@ -15,6 +15,7 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import type { StudioToolItem } from "@/lib/data/studio-tools";
+import { scrollMotion } from "@/lib/motion";
 
 /** This many cards fit next to each other, so there is nothing to scroll. */
 const STATIC_MAX = 3;
@@ -126,7 +127,7 @@ function Carousel({ tools, openLabel }: { tools: StudioToolItem[]; openLabel: st
     if (!el) return;
     // Counted from the cards, not from where the strip is: Safari rounds that to whole pixels, step after step.
     const next = Math.min(Math.max(firstCard(el) + dir, 0), rendered.length - 1);
-    el.scrollTo({ left: placeOf(el, next), behavior: "smooth" });
+    el.scrollTo({ left: placeOf(el, next), behavior: scrollMotion() });
   };
 
   return (

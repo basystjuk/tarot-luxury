@@ -19,7 +19,7 @@
  *   7. Arcana / suit-element explanation block under the card.
  *   8. Local journal of the last 30 days with prune warning + per-day PNG.
  *   9. Card of the Week block (Monday 00:00 Kyiv).
- *  10. PNG share of today's reading.
+ *  10. Today's reading, or a day of the journal, saved as a picture (_share-image.ts).
  */
 
 import { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
@@ -28,18 +28,19 @@ import { Sparkles, Share2, HelpCircle } from "lucide-react";
 import AnimatedSection from "@/components/ui/AnimatedSection";
 import GoldDivider from "@/components/ui/GoldDivider";
 import { useLanguage } from "@/hooks/useLanguage";
-import { TAROT_CARDS, getCardName, drawCard } from "@/lib/data/tarot-cards";
+import { TAROT_CARDS, getCardName, drawCard, type TarotCard } from "@/lib/data/tarot-cards";
 import { TODAY_HINT_STYLE_ID } from "./_today-hint";
 import { canonReading } from "@/lib/data/tarot-canon";
 import { useCanon } from "@/hooks/useCanon";
-import { ArcanaInfo } from "./_arcana-info";
+import { ArcanaInfo, arcanaLine } from "./_arcana-info";
 import { HistoryView } from "./_history-view";
 import { WeeklyCard } from "./_weekly-card";
 import {
   getKyivDay, getEntry, saveEntry, validReading, type HistoryEntry, type HistoryReading,
 } from "./_history";
 import { saveToAccount, syncAccountJournal } from "./_account-journal";
-import { shareElementAsPng } from "@/lib/share/png-share";
+import { saveImage } from "@/lib/share/save-image";
+import { formatDay, renderCardImage } from "./_share-image";
 import { track } from "@/lib/analytics/posthog";
 
 type Step = "form" | "breathing" | "reading" | "result";
@@ -277,6 +278,7 @@ export default function DailyCardPage() {
       shareDone:  ["Готово ✨", "Готово ✨", "Done ✨"],
       shareErr:   ["Не вдалось зберегти", "Не удалось сохранить", "Could not save"],
       yourQ:      ["Твоє питання", "Твой вопрос", "Your question"],
+      clarifyLbl: ["Уточнення", "Уточнение", "Clarification"],
     };
     const row = dict[key] ?? ["", "", ""];
     return isRu ? row[1] : isEn ? row[2] : row[0];
@@ -516,59 +518,77 @@ export default function DailyCardPage() {
     }
   }
 
-  // ── PNG share ────────────────────────────────────────────────────────────
+  // ── Save as image (_share-image.ts) ──────────────────────────────────────
   const [shareStatus, setShareStatus] = useState<"idle" | "saving" | "done" | "error">("idle");
+
+  /** The picture of one day's card: today's or a day of the journal. Null with no text to show. */
+  function cardImage(p: {
+    day: string;
+    card: TarotCard;
+    reversed: boolean;
+    question?: string;
+    reading: HistoryReading | null;
+    clarification?: string;
+  }): Promise<Blob> | null {
+    const classicText = p.reading ? null : canon?.(p.card.nameEn, p.reversed) ?? null;
+    const text = p.reading ?? (classicText ? canonReading(classicText) : null);
+    if (!text) return null;
+    const sections = [{ label: t("meanLbl"), text: text.meaning }];
+    if (text.advice) sections.push({ label: t("adviceLbl"), text: text.advice });
+    if (p.clarification) sections.push({ label: t("clarifyLbl"), text: p.clarification });
+    const question = p.question?.trim();
+    return renderCardImage({
+      tag: `Ellen Soul · ${t("title")}`,
+      date: formatDay(p.day, lang),
+      cardSrc: p.card.image,
+      reversed: p.reversed,
+      cardName: getCardName(p.card, language),
+      reversedTag: t("reversedTag"),
+      arcana: arcanaLine(p.card, language),
+      question: question ? { label: t("yourQ"), text: question } : null,
+      sections,
+      affirmation: text.affirmation ? { label: t("affLbl"), text: text.affirmation } : null,
+      footer: "ellen-soul.com",
+    });
+  }
+
   async function handleShare() {
-    if (!resultRef.current) return;
+    const card = chosenCardRef.current;
+    const day = drawDayRef.current ?? getKyivDay();
+    const pending = card
+      ? cardImage({ day, card, reversed, question, reading, clarification: clarifyResult || undefined })
+      : null;
+    if (!pending) return;
     setShareStatus("saving");
     try {
-      const day = getKyivDay();
-      await shareElementAsPng(resultRef.current, { filename: `ellen-soul-card-${day}`, scale: 2 });
+      const result = await saveImage(await pending, `ellen-soul-card-${day}.png`);
+      if (result === "cancelled") {
+        setShareStatus("idle");
+        return;
+      }
       setShareStatus("done");
       track("daily_card_pdf_shared", { from: "current" });
-      setTimeout(() => setShareStatus("idle"), 2400);
     } catch (e) {
       console.error("share error:", e);
       setShareStatus("error");
-      setTimeout(() => setShareStatus("idle"), 2400);
     }
+    setTimeout(() => setShareStatus("idle"), 2400);
   }
 
-  /** Per-history-entry download — used by HistoryView. */
-  const handleHistoryDownload = useCallback(async (entry: HistoryEntry) => {
-    // Escape any value that flows into innerHTML below. The frame is appended
-    // to the DOM (for html2canvas), so an `<img onerror>` in a stored question
-    // or AI reading would otherwise execute. Self-only, but cheap to close.
-    const esc = (s: string) =>
-      s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-       .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-    // Render a temporary off-screen capture frame for the chosen entry.
+  /** A day of the journal (HistoryView). */
+  async function handleHistoryDownload(entry: HistoryEntry) {
     const card = TAROT_CARDS[entry.cardIndex];
-    const classicText = entry.reading ? null : canon?.(card.nameEn, entry.reversed) ?? null;
-    const text = entry.reading ?? (classicText ? canonReading(classicText) : null);
-    const frame = document.createElement("div");
-    frame.style.cssText = "position:fixed; left:-9999px; top:0; width:480px; padding:32px; background:#FDFBF7; font-family:var(--font-cormorant), serif; color:#1C1512;";
-    frame.innerHTML = `
-      <div style="text-align:center">
-        <p style="font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:#C4A97A">${esc(entry.day)}</p>
-        <h2 style="font-size:28px;margin:8px 0 16px;color:#1C1512;font-weight:500">${esc(getCardName(card, language))}${entry.reversed ? ` <span style='font-size:14px;color:#7A6A58;font-style:italic'>(${esc(t("reversedTag"))})</span>` : ""}</h2>
-        ${entry.question ? `<p style="font-style:italic;color:#7A6A58;font-size:14px;margin-bottom:12px">"${esc(entry.question)}"</p>` : ""}
-      </div>
-      ${text ? `
-        <div style="margin-top:16px;padding:16px;border:1px solid rgba(196,169,122,0.3);border-radius:12px;background:rgba(196,169,122,0.06)">
-          <p style="color:#5C4530;font-size:14px;line-height:1.6;font-family:system-ui,sans-serif">${esc(text.meaning)}</p>
-          ${text.advice ? `<p style="color:#5C4530;font-size:14px;line-height:1.6;margin-top:12px;font-family:system-ui,sans-serif">${esc(text.advice)}</p>` : ""}
-          ${text.affirmation ? `<p style="color:#B8883A;font-size:16px;line-height:1.6;margin-top:14px;font-style:italic">"${esc(text.affirmation)}"</p>` : ""}
-        </div>
-      ` : ""}
-      <p style="text-align:center;margin-top:18px;color:#C4A97A;font-size:10px;letter-spacing:0.2em;text-transform:uppercase">Ellen Soul · ellen-soul.com</p>
-    `;
-    document.body.appendChild(frame);
+    const pending = card
+      ? cardImage({ day: entry.day, card, reversed: entry.reversed, question: entry.question, reading: entry.reading })
+      : null;
+    if (!pending) return;
     try {
-      await shareElementAsPng(frame, { filename: `ellen-soul-card-${entry.day}`, scale: 2 });
-    } catch (e) { console.error("history download error:", e); }
-    document.body.removeChild(frame);
-  }, [language, canon]);
+      const result = await saveImage(await pending, `ellen-soul-card-${entry.day}.png`);
+      if (result !== "cancelled") track("daily_card_pdf_shared", { from: "history" });
+    } catch (e) {
+      console.error("history download error:", e);
+    }
+  }
 
   // ── Render helpers ───────────────────────────────────────────────────────
   const card = chosenCardRef.current;

@@ -24,6 +24,7 @@ import { isStale } from "@/lib/astro/version";
 import { isVoidOfCourse } from "@/lib/astro/moon-state";
 import { useZodiacMode } from "@/hooks/useZodiacMode";
 import { track } from "@/lib/analytics/posthog";
+import { scrollMotion } from "@/lib/motion";
 
 type PhaseKey =
   | "new"
@@ -779,7 +780,7 @@ export default function MoonPhasePage() {
   const resultRef = useRef<HTMLDivElement>(null);
   const scrollToResult = () => {
     requestAnimationFrame(() => {
-      resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      resultRef.current?.scrollIntoView({ behavior: scrollMotion(), block: "start" });
     });
   };
 
