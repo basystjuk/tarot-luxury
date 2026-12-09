@@ -13,6 +13,11 @@ export async function GET(req: NextRequest) {
 
   const env = process.env;
   const has = (...keys: string[]) => keys.every((k) => Boolean(env[k]));
+  // NEXT_PUBLIC_* may exist only in the build: next.config.ts bakes in defaults,
+  // and Next fills in a literal `process.env.X` only, never the `env[k]` above.
+  // The admin said «База даних — не налаштовано» while the users list worked.
+  const supabaseUrl = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL);
+  const posthogKey = Boolean(process.env.NEXT_PUBLIC_POSTHOG_KEY);
   const store = getContentStore();
 
   let content: { savedAt: string | null; backups: number; latestBackupAt: string | null; error?: string } = {
@@ -43,7 +48,7 @@ export async function GET(req: NextRequest) {
       readOnly: isPreviewReadOnly(),
       content,
       integrations: {
-        supabase_admin: has("NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"),
+        supabase_admin: supabaseUrl && has("SUPABASE_SERVICE_ROLE_KEY"),
         telegram_bot: has("TELEGRAM_BOT_TOKEN"),
         telegram_webhook_secret: has("TELEGRAM_WEBHOOK_SECRET"),
         telegram_leads_chat: has("TELEGRAM_CHAT_IDS") || has("TELEGRAM_CHAT_ID"),
@@ -51,7 +56,7 @@ export async function GET(req: NextRequest) {
         // Key only; whether the models answer: /api/admin/ai-status.
         ai: availableModels().length > 0,
         youtube: has("YOUTUBE_API_KEY", "YOUTUBE_CHANNEL_ID"),
-        posthog: has("NEXT_PUBLIC_POSTHOG_KEY"),
+        posthog: posthogKey,
       },
     },
     { headers: { "Cache-Control": "no-store" } },

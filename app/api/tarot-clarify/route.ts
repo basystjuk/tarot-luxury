@@ -18,6 +18,7 @@ import { loadPromptOverrides } from "@/lib/server-content";
 import { askAi } from "@/lib/ai/complete";
 import { plainText } from "@/lib/ai/format";
 import { getMeaning } from "@/lib/data/tarot-meanings";
+import { TAROT_CARDS, getCardName } from "@/lib/data/tarot-cards";
 import { requireAiAuth, checkPerUserDailyRate } from "@/lib/auth/gate";
 import { cleanText, readJsonBody } from "@/lib/request-limits";
 
@@ -49,12 +50,15 @@ export async function POST(req: NextRequest) {
   const canon = getMeaning(cardName);
   const orientation = reversed ? "reversed" : "upright";
   const canonicalCore = canon?.[orientation].core ?? "";
+  // The card in the response language, as the site shows it (BACKLOG W30).
+  const card = TAROT_CARDS.find((c) => c.nameEn === cardName);
+  const cardNameLocal = card ? getCardName(card, String(language)) : cardName;
 
   const overrides = (await loadPromptOverrides()) as PromptOverrides | null;
   const tpl = resolvePrompt("tarot-clarify", overrides);
   const vars = {
     language_name: getLanguageName(language),
-    cardName, orientation,
+    cardName, cardNameLocal, orientation,
     previousReading,
     userQuestion,
     canonicalCore,
@@ -68,7 +72,8 @@ export async function POST(req: NextRequest) {
     user: prompt,
     language,
     maxTokens: 500,
-    temperature: 0.85,
+    // As the reading itself: plainer words, fewer invented details (W30).
+    temperature: 0.6,
     parse: (text) => plainText(text) || null,
   });
   if (!answer.ok) return NextResponse.json({ error: answer.error }, { status: 503 });
