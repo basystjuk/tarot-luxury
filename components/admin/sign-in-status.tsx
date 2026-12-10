@@ -120,7 +120,7 @@ export function SignInStatusCard() {
             {status.email === false
               ? "Вимкнено в Supabase — увійти поштою не можна."
               : status.email === true
-                ? "Увімкнено: лист із кодом і посиланням надсилає Supabase."
+                ? "Увімкнено: лист із кодом надсилає Supabase."
                 : "Не вдалося прочитати налаштування Supabase."}
           </Row>
         </ul>

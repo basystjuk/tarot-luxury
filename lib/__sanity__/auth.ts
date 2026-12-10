@@ -6,6 +6,7 @@
 
 import {
   callbackDataFor,
+  isLinkToken,
   isLoginId,
   isTelegramLoginEmail,
   langFromTelegram,
@@ -13,11 +14,16 @@ import {
   loginIdFromCallbackData,
   loginIdFromStartParam,
   loginLang,
+  maskedEmail,
+  mergeCallbackData,
+  mergeChoiceFromCallbackData,
   pickLinkedProfile,
   shownEmail,
   startParamFor,
   telegramLoginEmail,
 } from "../auth/telegram-login-shared";
+import { readFileSync } from "node:fs";
+import { emailRedirectFor, letterLang } from "../auth/email-redirect";
 import { readSignInNext } from "../auth/sign-in-next";
 import { isEmbeddedBrowser } from "../auth/embedded-browser";
 import { safeNextPath } from "../safe-redirect";
@@ -123,3 +129,36 @@ eq("Windows Chrome keeps Google", isEmbeddedBrowser(UA.windowsChrome), false);
 
 if (process.exitCode) console.log("\nauth sanity: FAILED");
 else console.log("\nauth sanity: all ok");
+
+// ── The sign-in letter's language (C23, supabase/templates) ─────────────────
+eq("the letter's address for Russian", emailRedirectFor("https://ellen-soul.com", "ru"), "https://ellen-soul.com/ru/account/callback");
+eq("an unknown language gets the Ukrainian letter", emailRedirectFor("https://ellen-soul.com", "de"), "https://ellen-soul.com/uk/account/callback");
+eq("letter languages", [letterLang("en"), letterLang("ru"), letterLang(undefined)], ["en", "ru", "uk"]);
+{
+  const html = readFileSync("supabase/templates/magic_link.html", "utf8");
+  const subject = readFileSync("supabase/templates/magic_link.subject.txt", "utf8").trim();
+  for (const lang of ["ru", "en"] as const) {
+    const pick = `eq .RedirectTo "${emailRedirectFor("https://ellen-soul.com", lang)}"`;
+    eq(`the letter and its subject pick ${lang} by the address the site sends`, html.includes(pick) && subject.includes(pick), true);
+  }
+  eq("the subject fits Supabase's 255 characters", subject.length <= 255, true);
+  eq("the code is in the letter and its subject", html.includes("{{ .Token }}") && subject.includes("{{ .Token }}"), true);
+  eq("no HTML comments in the letter (Supabase's templates drop them)", html.includes("<!--"), false);
+  const opened = (text: string) => (text.match(/\{\{ if /g) ?? []).length;
+  const closed = (text: string) => (text.match(/\{\{ end \}\}/g) ?? []).length;
+  eq("every «if» in the letter is closed", opened(html), closed(html));
+  eq("every «if» in the subject is closed", opened(subject), closed(subject));
+}
+
+// ── «Обʼєднати кабінети?» in the bot (C25) ─────────────────────────────────
+{
+  const token = "0123456789abcdef0123456789abcdef";
+  eq("a cabinet link token is 32 hex characters", [isLinkToken(token), isLinkToken(token.slice(1)), isLinkToken(token.toUpperCase())], [true, false, false]);
+  eq("«Так» comes back as yes", mergeChoiceFromCallbackData(mergeCallbackData(token, true)), { token, yes: true });
+  eq("«Ні» comes back as no", mergeChoiceFromCallbackData(mergeCallbackData(token, false)), { token, yes: false });
+  eq("a sign-in press is not a merge choice", mergeChoiceFromCallbackData(callbackDataFor(ID)), null);
+  eq("a merge press is not a sign-in", loginIdFromCallbackData(mergeCallbackData(token, true)), null);
+  eq("a forged token is refused", mergeChoiceFromCallbackData(`merge:${token}x`), null);
+  eq("both buttons fit Telegram's 64 bytes", Buffer.byteLength(mergeCallbackData(token, false)) <= 64, true);
+  eq("the address is shown masked", [maskedEmail("anna.k@gmail.com"), maskedEmail("a@x.ua"), maskedEmail("nobody")], ["a•••@gmail.com", "a•••@x.ua", "•••"]);
+}

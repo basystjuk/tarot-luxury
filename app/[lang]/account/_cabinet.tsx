@@ -6,8 +6,9 @@
  *
  * Top to bottom: the heading, with the person's Sun sign drawn behind the
  * page; a notice when the admin blocked the account; the "Today" widget (as
- * on the home page); the profile; Telegram; notifications; deleting the
- * profile; signing out. Every field and every notification has a pop-up
+ * on the home page); the profile; an email to sign in with (an account made
+ * with Telegram only); Telegram; notifications; deleting the profile;
+ * signing out. Every field and every notification has a pop-up
  * that says what it is for (InfoTip).
  */
 
@@ -19,6 +20,7 @@ import { useLanguage } from "@/hooks/useLanguage";
 import type { Profile } from "@/hooks/useProfile";
 import type { ToolId } from "@/lib/tools-config";
 import { firstNameOf, sunSignOf } from "@/lib/account/profile-fields";
+import { isTelegramLoginEmail } from "@/lib/auth/telegram-login-shared";
 import { SIGN_GLYPHS } from "@/lib/astro/calculations";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { cn } from "@/lib/utils";
@@ -26,6 +28,7 @@ import { TodayWidget } from "../_today-widget";
 import { MigrationModal } from "./_migration-modal";
 import { ProfileForm } from "./_profile-form";
 import { TelegramCard } from "./_telegram-card";
+import { AddEmailCard } from "./_add-email";
 import { NotificationsCard } from "./_notifications";
 import { DeleteAccount } from "./_delete-account";
 import { CARD } from "./_ui";
@@ -132,6 +135,10 @@ export function CabinetClient({ initialProfile, email, lang: langProp, enabledTo
 
             <ProfileForm t={t} email={email} profile={profile} language={language} blocked={blocked}
                          onSaved={setProfile} />
+
+            {/* An account made with Telegram: an address to sign in with, and one
+                account where the person had two (C24, C25). */}
+            {isTelegramLoginEmail(email) && <AddEmailCard t={t} lang={lang} blocked={blocked} />}
 
             <TelegramCard t={t} chatId={chatId} username={tgUsername}
                           initialSubscribed={profile?.subscribed_to_channel ?? false}

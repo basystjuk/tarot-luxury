@@ -1,0 +1,1 @@
+{{ .Token }} — {{ if eq .RedirectTo "https://ellen-soul.com/ru/account/callback" }}ваш код для входа{{ else if eq .RedirectTo "https://ellen-soul.com/en/account/callback" }}your sign-in code{{ else }}ваш код для входу{{ end }}

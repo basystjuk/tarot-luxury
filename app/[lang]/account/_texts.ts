@@ -23,6 +23,34 @@ interface PrefText {
   tip: string;
 }
 
+export interface AddEmailTexts {
+  title: string;
+  tip: string;
+  text: string;
+  label: string;
+  send: string;
+  sending: string;
+  sent_to: string;
+  code_label: string;
+  code_hint: string;
+  confirm: string;
+  confirming: string;
+  resend: string;
+  resend_in: (seconds: number) => string;
+  resent: string;
+  change: string;
+  done_title: string;
+  done_text: string;
+  done_reloading: string;
+  err_email: string;
+  err_code: string;
+  err_rate: string;
+  err_send: string;
+  err_not_ready: string;
+  err_merge: string;
+  contact: string;
+}
+
 export interface CabinetTexts {
   tag: string;
   title: string;
@@ -44,6 +72,8 @@ export interface CabinetTexts {
   /** In place of the email for an account made by signing in with Telegram. */
   signin_tg: string;
   signin_tg_tip: string;
+  /** «Пошта для входу»: an address for an account made with Telegram (C24, C25). */
+  add_email: AddEmailTexts;
   display_name: string;
   display_name_ph: string;
   display_name_tip: string;
@@ -180,6 +210,33 @@ const uk: CabinetTexts = {
   email_tip: "Пошта, з якою ти входиш. Її бачиш лише ти та Ellen; на сайті вона ніде не показується.",
   signin_tg: "Вхід",
   signin_tg_tip: "Ти входиш через Telegram: на сторінці входу натисни «Увійти через Telegram». Пошта для цього не потрібна.",
+  add_email: {
+    title: "Пошта для входу",
+    tip: "З поштою можна входити й без Telegram: на сторінці входу — «Увійти поштою», і код прийде листом. Telegram лишиться підключеним.",
+    text: "Зараз вхід лише через Telegram. Додай пошту, щоб входити й з нею. Якщо в тебе вже є кабінет із цією поштою, ми обʼєднаємо їх: журнал карт, дані народження й налаштування будуть в одному місці, а Telegram лишиться підключеним.",
+    label: "Твоя пошта",
+    send: "Надіслати код",
+    sending: "Надсилаємо…",
+    sent_to: "Ми надіслали код на",
+    code_label: "Код із листа",
+    code_hint: "Лист іде до кількох хвилин. Немає — зазирни в «Спам».",
+    confirm: "Підтвердити",
+    confirming: "Перевіряємо…",
+    resend: "Надіслати ще раз",
+    resend_in: (s) => `Надіслати ще раз — через ${s} с`,
+    resent: "Новий код надіслано.",
+    change: "Інша адреса",
+    done_title: "Пошту додано",
+    done_text: "Тепер можна входити і через Telegram, і поштою. Якщо в тебе був кабінет із цією поштою, усе вже в ньому.",
+    done_reloading: "Оновлюємо кабінет…",
+    err_email: "Перевір адресу: схоже, в ній помилка.",
+    err_code: "Код не підходить. Перевір цифри або надішли новий.",
+    err_rate: "Забагато спроб. Зачекай кілька хвилин і спробуй ще раз.",
+    err_send: "Не вдалося надіслати лист. Спробуй ще раз трохи згодом.",
+    err_not_ready: "Додати пошту зараз не вийде. Спробуй трохи згодом.",
+    err_merge: "Не вдалося обʼєднати кабінети. Цей код уже використано: надішли новий і спробуй ще раз.",
+    contact: "Не виходить — напиши нам",
+  },
   display_name: "Як до тебе звертатись",
   display_name_ph: "Олена",
   display_name_tip: "Як сайт до тебе звертається: літера на кнопці кабінету, імʼя у «Твоїй особистій погоді», натальній карті, гороскопі й Banana Tarot, привітання в Telegram у день народження.",
@@ -335,6 +392,33 @@ const ru: CabinetTexts = {
   email_tip: "Почта, с которой ты входишь. Её видишь только ты и Ellen; на сайте она нигде не показывается.",
   signin_tg: "Вход",
   signin_tg_tip: "Ты входишь через Telegram: на странице входа нажми «Войти через Telegram». Почта для этого не нужна.",
+  add_email: {
+    title: "Почта для входа",
+    tip: "С почтой можно входить и без Telegram: на странице входа — «Войти по почте», и код придёт письмом. Telegram останется подключённым.",
+    text: "Сейчас вход только через Telegram. Добавь почту, чтобы входить и с ней. Если у тебя уже есть кабинет с этой почтой, мы объединим их: журнал карт, данные рождения и настройки будут в одном месте, а Telegram останется подключённым.",
+    label: "Твоя почта",
+    send: "Отправить код",
+    sending: "Отправляем…",
+    sent_to: "Мы отправили код на",
+    code_label: "Код из письма",
+    code_hint: "Письмо идёт до нескольких минут. Нет — загляни в «Спам».",
+    confirm: "Подтвердить",
+    confirming: "Проверяем…",
+    resend: "Отправить ещё раз",
+    resend_in: (s) => `Отправить ещё раз — через ${s} с`,
+    resent: "Новый код отправлен.",
+    change: "Другой адрес",
+    done_title: "Почта добавлена",
+    done_text: "Теперь можно входить и через Telegram, и по почте. Если у тебя был кабинет с этой почтой, всё уже в нём.",
+    done_reloading: "Обновляем кабинет…",
+    err_email: "Проверь адрес: похоже, в нём ошибка.",
+    err_code: "Код не подходит. Проверь цифры или отправь новый.",
+    err_rate: "Слишком много попыток. Подожди несколько минут и попробуй ещё раз.",
+    err_send: "Не удалось отправить письмо. Попробуй ещё раз чуть позже.",
+    err_not_ready: "Добавить почту сейчас не получится. Попробуй чуть позже.",
+    err_merge: "Не удалось объединить кабинеты. Этот код уже использован: отправь новый и попробуй ещё раз.",
+    contact: "Не получается — напиши нам",
+  },
   display_name: "Как к тебе обращаться",
   display_name_ph: "Елена",
   display_name_tip: "Как сайт к тебе обращается: буква на кнопке кабинета, имя в «Твоей личной погоде», натальной карте, гороскопе и Banana Tarot, поздравление в Telegram в день рождения.",
@@ -490,6 +574,33 @@ const en: CabinetTexts = {
   email_tip: "The email you sign in with. Only you and Ellen see it; it is never shown on the site.",
   signin_tg: "Sign-in",
   signin_tg_tip: "You sign in with Telegram: on the sign-in page, tap “Sign in with Telegram”. No email is needed.",
+  add_email: {
+    title: "Email for signing in",
+    tip: "With an email you can sign in without Telegram too: on the sign-in page, choose “Sign in with email” and the code comes by email. Telegram stays linked.",
+    text: "Right now you can only sign in with Telegram. Add your email to sign in with it too. If you already have an account with this email, we’ll merge them: your card journal, birth data and settings will be in one place, and Telegram stays linked.",
+    label: "Your email",
+    send: "Send code",
+    sending: "Sending…",
+    sent_to: "We sent a code to",
+    code_label: "Code from the email",
+    code_hint: "The email can take a few minutes. Not there? Check Spam.",
+    confirm: "Confirm",
+    confirming: "Checking…",
+    resend: "Send again",
+    resend_in: (s) => `Send again in ${s} s`,
+    resent: "A new code is on its way.",
+    change: "Another address",
+    done_title: "Email added",
+    done_text: "Now you can sign in with Telegram or with your email. If you had an account with this email, everything is already in it.",
+    done_reloading: "Refreshing your account…",
+    err_email: "Check the address: it looks like there’s a typo.",
+    err_code: "That code doesn’t match. Check the digits or send a new one.",
+    err_rate: "Too many tries. Wait a few minutes and try again.",
+    err_send: "We couldn’t send the email. Try again a little later.",
+    err_not_ready: "You can’t add an email right now. Try a little later.",
+    err_merge: "We couldn’t merge the accounts. This code is used up: send a new one and try again.",
+    contact: "Still not working? Write to us",
+  },
   display_name: "What to call you",
   display_name_ph: "Olena",
   display_name_tip: "How the site addresses you: the letter on the account button, and your name in “Your personal weather”, the natal chart, the horoscope, Banana Tarot and the birthday greeting on Telegram.",

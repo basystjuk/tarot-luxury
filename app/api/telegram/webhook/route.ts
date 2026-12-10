@@ -7,6 +7,8 @@
  *   3. «Увійти на сайт» press — confirms that sign-in (callback query)
  *   4. /start (no token)     — generic welcome message
  *   5. Anything else         — gentle no-op reply so the user knows the bot heard
+ *   6. «Так, обʼєднати» / «Ні» — after 1, from a Telegram that already has an
+ *      account of its own: one account, or nothing changes (C25)
  * Sign-in with Telegram: lib/auth/telegram-login.ts. The button needs
  * "callback_query" among the webhook's allowed updates (admin «Налаштування»).
  *
@@ -25,12 +27,18 @@ import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { answerCallbackQuery, editMessageText, sendMessage, isTelegramConfigured, escapeHtml } from "@/lib/telegram/bot";
 import { approveTelegramLogin, loginRequestState } from "@/lib/auth/telegram-login";
 import { linkTelegramChat } from "@/lib/telegram/link";
+import { accountsMadeByTelegram, mergeAccountInto } from "@/lib/account/merge";
 import {
   callbackDataFor,
+  isLinkToken,
   langFromTelegram,
   loginBotTexts,
   loginIdFromCallbackData,
   loginIdFromStartParam,
+  maskedEmail,
+  mergeCallbackData,
+  mergeChoiceFromCallbackData,
+  shownEmail,
 } from "@/lib/auth/telegram-login-shared";
 
 interface TelegramUser {
@@ -163,6 +171,16 @@ async function handleStartWithToken(
     return;
   }
 
+  // This Telegram already has an account of its own, made by signing in with
+  // it: the two become one only if the person says so (C25).
+  const madeByTelegram = await accountsMadeByTelegram(chatId, tok.user_id);
+  if (madeByTelegram.length > 0) {
+    // The buttons carry the token; every token the cabinet makes fits them.
+    if (isLinkToken(token)) await askToMerge(chatId, token, tok.user_id);
+    else await sendMessage(chatId, "Посилання недійсне. Згенеруй нове у кабінеті на сайті.");
+    return;
+  }
+
   // Write chat_id + username back to the user's profile; one chat, one
   // account (lib/telegram/link.ts).
   await linkTelegramChat(tok.user_id, chatId, username ?? null);
@@ -174,13 +192,102 @@ async function handleStartWithToken(
     .eq("token", token);
 
   // Confirmation to the user.
-  await sendMessage(chatId,
+  await sendMessage(chatId, linkedText(firstName, false));
+}
+
+function linkedText(firstName: string, merged: boolean): string {
+  return (
     `<b>✓ Telegram підключено</b>\n\n` +
     `Привіт${firstName ? `, ${escapeHtml(firstName)}` : ""} ✨\n\n` +
     `Тепер ти отримуватимеш сповіщення про затемнення, ` +
     `Lunar Return, важливі моменти Місяця та особисті повідомлення від Ellen.\n\n` +
-    `Налаштувати які саме — у <a href="https://ellen-soul.com/uk/account">кабінеті</a>.`
+    `Налаштувати які саме — у <a href="https://ellen-soul.com/uk/account">кабінеті</a>.` +
+    (merged
+      ? `\n\nКабінети обʼєднано: журнал карт, дані народження й налаштування тепер в одному кабінеті.`
+      : ``)
   );
+}
+
+// ── One account where a person had two (C25) ──────────────────────────────
+
+/**
+ * The link from «Підключити Telegram» was opened in a Telegram that already
+ * has an account of its own. The question names the account the link leads
+ * to (its address masked): the link may be someone else's. The token stays
+ * unused until a button is pressed, and expires as usual (10 minutes).
+ */
+async function askToMerge(chatId: number, token: string, userId: string): Promise<void> {
+  const admin = getSupabaseAdmin();
+  const { data } = admin
+    ? await admin.from("profiles").select("email").eq("id", userId).maybeSingle()
+    : { data: null };
+  const email = shownEmail((data as { email?: string | null } | null)?.email);
+  await sendMessage(chatId,
+    `<b>Обʼєднати кабінети?</b>\n\n` +
+    `У цього Telegram уже є свій кабінет на сайті: раніше тут був вхід через Telegram. ` +
+    (email
+      ? `А посилання веде до кабінету з поштою <b>${escapeHtml(maskedEmail(email))}</b>.\n\n` +
+        `Якщо обидва твої, натисни «Так, обʼєднати»: журнал карт, дані народження й налаштування ` +
+        `перейдуть у кабінет з поштою, і входити можна буде і через Telegram, і поштою.\n\n`
+      : `А посилання веде до іншого кабінету.\n\n` +
+        `Якщо обидва твої, натисни «Так, обʼєднати»: журнал карт, дані народження й налаштування перейдуть туди.\n\n`) +
+    `Посилання не твоє або не знаєш, звідки воно, — натисни «Ні»: нічого не зміниться.`,
+    {
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: "Так, обʼєднати", callback_data: mergeCallbackData(token, true) }],
+          [{ text: "Ні", callback_data: mergeCallbackData(token, false) }],
+        ],
+      },
+    },
+  );
+}
+
+/** «Так, обʼєднати» or «Ні» under that question. */
+async function handleMergeChoice(query: TelegramCallbackQuery, choice: { token: string; yes: boolean }): Promise<void> {
+  const admin = getSupabaseAdmin();
+  // Only in the person's own chat with the bot, whose id is theirs.
+  const chatId = query.from.id;
+  if (!admin || query.from.is_bot || !query.message || query.message.chat.id !== chatId) {
+    await answerCallbackQuery(query.id);
+    return;
+  }
+  await answerCallbackQuery(query.id);
+  const message = query.message;
+  // The buttons go away with the new text.
+  const reply = (text: string) =>
+    message.date ? editMessageText(chatId, message.message_id, text) : sendMessage(chatId, text);
+
+  // Either answer uses the link up, and only one press counts.
+  const { data } = await admin
+    .from("telegram_link_tokens")
+    .update({ consumed_at: new Date().toISOString() })
+    .eq("token", choice.token)
+    .is("consumed_at", null)
+    .select("user_id, expires_at")
+    .maybeSingle();
+  const tok = data as { user_id: string; expires_at: string } | null;
+  if (!tok || new Date(tok.expires_at).getTime() < Date.now()) {
+    await reply("Це посилання вже використане або застаріло. Якщо потрібно — натисни «Підключити Telegram» у кабінеті ще раз.");
+    return;
+  }
+  if (!choice.yes) {
+    await reply("Добре, нічого не змінено: Telegram лишається у своєму кабінеті.");
+    return;
+  }
+
+  // The data first: the merge also brings the Telegram link over, and if it
+  // fails, both accounts stay as they were.
+  let merged = false;
+  for (const id of await accountsMadeByTelegram(chatId, tok.user_id)) {
+    if (!(await mergeAccountInto(id, tok.user_id)).ok) {
+      await reply("Не вдалося обʼєднати кабінети, нічого не змінено. Спробуй трохи згодом: натисни «Підключити Telegram» у кабінеті ще раз.");
+      return;
+    }
+    merged = true;
+  }
+  await linkTelegramChat(tok.user_id, chatId, query.from.username ?? null);
+  await reply(linkedText(query.from.first_name ?? "", merged));
 }
 
 // ── Sign-in with Telegram ──────────────────────────────────────────────────
@@ -203,10 +310,16 @@ async function handleLoginStart(chatId: number, loginId: string, languageCode?: 
 }
 
 /**
- * «Увійти на сайт» pressed. The press comes from the person's own private
- * chat with the bot, so `from` is the Telegram user who confirms.
+ * «Увійти на сайт» pressed (or a merge answer, above). The press comes from
+ * the person's own private chat with the bot, so `from` is the Telegram user
+ * who confirms.
  */
 async function handleCallbackQuery(query: TelegramCallbackQuery): Promise<void> {
+  const mergeChoice = mergeChoiceFromCallbackData(query.data);
+  if (mergeChoice) {
+    await handleMergeChoice(query, mergeChoice);
+    return;
+  }
   const loginId = loginIdFromCallbackData(query.data);
   if (!loginId || query.from.is_bot || (query.message && query.message.chat.type !== "private")) {
     await answerCallbackQuery(query.id);

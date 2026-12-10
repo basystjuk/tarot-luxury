@@ -26,6 +26,7 @@ import { getSupabaseBrowser, isSupabaseConfigured } from "@/lib/supabase/client"
 import { track } from "@/lib/analytics/posthog";
 import { SIGN_IN_NEXT_COOKIE, SIGN_IN_NEXT_MAX_AGE } from "@/lib/auth/sign-in-next";
 import { isEmbeddedBrowser } from "@/lib/auth/embedded-browser";
+import { emailRedirectFor } from "@/lib/auth/email-redirect";
 import type { SignInMethods } from "@/lib/auth/sign-in-methods";
 import { SIGN_IN_TEXTS, type SignInTexts } from "./_texts";
 
@@ -241,7 +242,8 @@ export function SignInClient({
     rememberNext(next); // for the link in the letter
     const { error: sendError } = await supa.auth.signInWithOtp({
       email: address,
-      options: { emailRedirectTo: `${window.location.origin}/${lang}/account/callback`, shouldCreateUser: true },
+      // Also picks the letter's language (lib/auth/email-redirect.ts).
+      options: { emailRedirectTo: emailRedirectFor(window.location.origin, lang), shouldCreateUser: true },
     });
     if (sendError) {
       setError(sendError.status === 429 ? t.err_rate : t.err_send);
@@ -383,7 +385,7 @@ export function SignInClient({
                 maxLength={10}
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-                placeholder="123456"
+                placeholder="12345678"
                 className="input-luxury pl-10 tracking-[0.3em]"
               />
             </div>
