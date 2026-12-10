@@ -68,6 +68,39 @@ export function shownEmail(email: string | null | undefined): string | null {
   return email && !isTelegramLoginEmail(email) ? email : null;
 }
 
+// ── Two accounts of one person (C25) ───────────────────────────────────────
+// «Підключити Telegram» in an account, pressed in a Telegram that already has
+// an account of its own (made by signing in with it): the bot asks before the
+// two become one and shows whose account the link leads to. A link someone
+// else sent must not carry this person's data off to that someone.
+
+const MERGE_YES = "merge:";
+const MERGE_NO = "nomerge:";
+/** The cabinet's link tokens: 16 random bytes in hex (app/api/telegram/link). */
+const LINK_TOKEN = /^[0-9a-f]{32}$/;
+
+export function isLinkToken(value: unknown): value is string {
+  return typeof value === "string" && LINK_TOKEN.test(value);
+}
+
+export function mergeCallbackData(token: string, yes: boolean): string {
+  return `${yes ? MERGE_YES : MERGE_NO}${token}`;
+}
+
+export function mergeChoiceFromCallbackData(data: string | undefined): { token: string; yes: boolean } | null {
+  if (!data) return null;
+  const prefix = data.startsWith(MERGE_YES) ? MERGE_YES : data.startsWith(MERGE_NO) ? MERGE_NO : null;
+  if (!prefix) return null;
+  const token = data.slice(prefix.length);
+  return isLinkToken(token) ? { token, yes: prefix === MERGE_YES } : null;
+}
+
+/** `a•••@gmail.com`: enough for its owner to know it, too little to write to it. */
+export function maskedEmail(email: string): string {
+  const at = email.lastIndexOf("@");
+  return at > 0 ? `${email[0]}•••${email.slice(at)}` : "•••";
+}
+
 // ── Which account a Telegram user signs in to ──────────────────────────────
 // One Telegram can be linked to more than one account: say a person signed in
 // with Telegram first, later with email, and linked the same Telegram there.

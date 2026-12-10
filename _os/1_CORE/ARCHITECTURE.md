@@ -3,7 +3,7 @@
 
 ## Стек (факти з репо)
 - **Next.js 16** (App Router, `app/[lang]/…` i18n uk/ru/en через middleware) · React 19 · TypeScript strict · Tailwind v4.
-- **Supabase:** auth + Postgres (RLS) — profiles, tarot_history, telegram (link-tokens, prefs, send log), notifications, youtube_videos, telegram_login_requests (вхід через бота, 0011; таблицю браузерних підписок прибрано в 0009). Вхід у кабінет: Telegram, Google, пошта з кодом (`lib/auth/`, ADR-010). Міграції: `supabase/migrations/000N_*.sql`.
+- **Supabase:** auth + Postgres (RLS) — profiles, tarot_history, telegram (link-tokens, prefs, send log), notifications, youtube_videos, telegram_login_requests (вхід через бота, 0011; таблицю браузерних підписок прибрано в 0009); `merge_accounts` — злиття двох акаунтів однієї людини (0012). Вхід у кабінет: Telegram, Google, пошта з кодом (`lib/auth/`, ADR-010). Міграції: `supabase/migrations/000N_*.sql`.
 - **Vercel:** хостинг + деплой з git + **crons** (`vercel.json`: notifications 07:00 як запасний + щогодини з GitHub Actions, youtube-sync 01:30; auth через `CRON_SECRET`).
 - **AI** — всі інструменти: Gemini (якщо є ключ) → Groq, єдиний вхід `lib/ai/complete.ts` (ADR-009; промпти: `lib/ai-prompts.ts`).
 - **Telegram Bot API** — `lib/telegram/bot.ts`; webhook `api/admin/setup-telegram-webhook` + `TELEGRAM_WEBHOOK_SECRET`; канал `t.me/ellen_soul_taro` (бот має бути адміном каналу; `TELEGRAM_CHANNEL_ID` — його числовий id).
@@ -17,7 +17,7 @@ SUPABASE (клієнти: profiles/telegram/history)
    ├─→ нотифікації (cron 04:00 → TG bot, лише налаштування увімкнених інструментів: lib/notifications/prefs.ts)
    └─→ адмінка (users, send-message)
 AI (lib/ai/complete.ts + lib/ai-prompts.ts) ─→ усі AI-тули (dreams/moon/numerology/natal/compat)
-TELEGRAM (bot.ts) ←→ webhook ←→ link-tokens (кабінет ↔ канал) · вхід через бота (lib/auth/telegram-login.ts) · один чат = один акаунт (lib/telegram/link.ts)
+TELEGRAM (bot.ts) ←→ webhook ←→ link-tokens (кабінет ↔ канал) · вхід через бота (lib/auth/telegram-login.ts) · один чат = один акаунт (lib/telegram/link.ts) · злиття з акаунтом, створеним через Telegram, — після «Так» у боті (lib/account/merge.ts)
 BLOB ─→ адмін-оверрайди контенту/промптів
 I18N (lib/i18n/translations.ts) ─→ ВЕСЬ UI (3 мови)
 DESIGN: tailwind.config.ts + app globals.css (:root токени) ← ДВА джерела, синхронні (див. DESIGN_SYSTEM)
