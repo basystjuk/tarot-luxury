@@ -21,7 +21,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Sparkles, Loader2, Lock, Hash, MoonStar } from "lucide-react";
+import { Sparkles, Loader2, Lock, Hash, Moon } from "lucide-react";
 import AnimatedSection from "@/components/ui/AnimatedSection";
 import GoldDivider from "@/components/ui/GoldDivider";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -34,8 +34,9 @@ import {
   buildDayReading, formatHM, moonPhaseAt, calcPersonalDay, localDayFor,
   type DayReading, type ConvergenceSignal, type TimeWindow, type SignalSystem,
 } from "@/lib/astro/horoscope";
-import { calcPlanetDeg, SIGN_GLYPHS } from "@/lib/astro/calculations";
+import { calcPlanetDeg } from "@/lib/astro/calculations";
 import { track } from "@/lib/analytics/posthog";
+import { InlineSign } from "@/components/ui/ZodiacSign";
 
 const SIGNS_UA = ["Овен","Телець","Близнюки","Рак","Лев","Діва","Терези","Скорпіон","Стрілець","Козеріг","Водолій","Риби"];
 const SIGNS_RU = ["Овен","Телец","Близнецы","Рак","Лев","Дева","Весы","Скорпион","Стрелец","Козерог","Водолей","Рыбы"];
@@ -383,8 +384,8 @@ export default function HoroscopePage() {
               </p>
               <div className="flex items-center gap-4 mt-4 text-sm text-[#5C4530] flex-wrap">
                 <span className="flex items-center gap-1.5">
-                  <MoonStar size={14} className="text-[#B8883A]" />
-                  {moonInfo && <>{SIGN_GLYPHS[moonInfo.sign]} {signNames[moonInfo.sign]} · {PHASE_LABEL[lang][moonInfo.phase]}</>}
+                  <Moon size={14} className="text-[#B8883A]" />
+                  {moonInfo && <><InlineSign sign={moonInfo.sign} /> {signNames[moonInfo.sign]} · {PHASE_LABEL[lang][moonInfo.phase]}</>}
                 </span>
                 {profile?.birth_date && (() => {
                   const pd = personalDayFor(profile.birth_date, new Date(), -new Date().getTimezoneOffset() / 60);

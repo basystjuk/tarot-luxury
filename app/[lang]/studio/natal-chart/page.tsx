@@ -34,7 +34,7 @@ import { localBirthOffsetHours } from "@/lib/astro/timezone";
 import {
   dateToJD, calcPlanetDeg, calcLST, calcAscendant, calcMC,
   calcPlacidusHouses, whichPlacidusHouse, formatDegree, calcObliquity,
-  SIGN_GLYPHS, SIGNS_UA, SIGNS_EN,
+  SIGNS_UA, SIGNS_EN,
 } from "@/lib/astro/calculations";
 import type { AspectKey } from "@/lib/astro/natal-snapshot";
 import { meaningSun, meaningMoon, meaningAsc, meaningMc, meaningAspect } from "./_meanings";
@@ -43,6 +43,7 @@ import {
   searchCity, coordsToIana,
 } from "@/app/[lang]/studio/moon-phase/_natal";
 import { track } from "@/lib/analytics/posthog";
+import { ZodiacSign, InlineSign } from "@/components/ui/ZodiacSign";
 
 const SIGNS_RU = [
   "Овен", "Телец", "Близнецы", "Рак", "Лев", "Дева",
@@ -656,10 +657,8 @@ function ChartWheel({ chart, lang }: {
           return (
             <g key={`sign-${i}`}>
               <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="rgba(196,169,122,0.4)" strokeWidth="0.8" />
-              <text x={mid.x} y={mid.y} textAnchor="middle" dominantBaseline="central"
-                    fontSize="11" fill="#B8883A" style={{ fontFamily: "var(--font-cormorant)" }}>
-                {SIGN_GLYPHS[sIdx]}
-              </text>
+              <ZodiacSign sign={sIdx} x={mid.x - 5.5} y={mid.y - 5.5} width={11} height={11}
+                          color="#B8883A" strokeWidth={1.75} />
             </g>
           );
         })}
@@ -792,7 +791,7 @@ function KeyPlacements({ chart, lang, signNames }: {
                 <span className="text-sm text-[#7A6A58]">{label}</span>
                 <div className="text-right">
                   <p className="text-[#1C1512] text-sm font-medium" style={{ fontFamily: "var(--font-cormorant)" }}>
-                    {SIGN_GLYPHS[signIdx]} {signNames[signIdx]}
+                    <InlineSign sign={signIdx} /> {signNames[signIdx]}
                   </p>
                   <p className="text-xs text-[#C4A97A] font-mono">{formatDegree(lon)}</p>
                 </div>
@@ -882,7 +881,7 @@ function PlanetTable({ chart, lang, signNames, t }: {
                 </span>
               </span>
               <span className="text-xs text-[#7A6A58] flex items-center gap-1.5">
-                {SIGN_GLYPHS[signIdx]}
+                <InlineSign sign={signIdx} />
                 <span className="text-[#1C1512]">{signNames[signIdx]}</span>
                 <span className="text-[#9A8A78] tabular-nums">{deg}°{min.toString().padStart(2, "0")}′</span>
                 {house != null && <span className="ml-1 text-[#B8883A] text-[10px]">· {t.house_n(house)}</span>}

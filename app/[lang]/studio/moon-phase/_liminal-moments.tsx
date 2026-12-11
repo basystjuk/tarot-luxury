@@ -21,7 +21,7 @@
 
 import { useMemo } from "react";
 import { findLiminalMoments, type LiminalMoment, type LiminalKind } from "@/lib/astro/forecast";
-import { SIGN_GLYPHS } from "@/lib/astro/calculations";
+import { InlineSign } from "@/components/ui/ZodiacSign";
 
 interface Props {
   language: "uk" | "ru" | "en";
@@ -39,7 +39,7 @@ const COPY = {
     sub: "Найближчі моменти зміни — у твоєму місцевому часі. Гарні точки для пауз і нових починань.",
     in_h: (h: number) => `через ${h} год`,
     in_d: (d: number) => `через ${d} дн.`,
-    sign_change: (signGlyph: string, signName: string) => `Місяць заходить у ${signGlyph} ${signName}`,
+    sign_change: (signName: string) => `Місяць заходить у ${signName}`,
     new_moon: "Новий Місяць — точне з'єднання Сонця та Місяця",
     full_moon: "Повний Місяць — точна опозиція",
     lunar_return: "Твоє місячне повернення — особистий новий цикл",
@@ -49,7 +49,7 @@ const COPY = {
     sub: "Ближайшие моменты смены — в твоём местном времени. Хорошие точки для пауз и новых начинаний.",
     in_h: (h: number) => `через ${h} ч`,
     in_d: (d: number) => `через ${d} дн.`,
-    sign_change: (signGlyph: string, signName: string) => `Луна заходит в ${signGlyph} ${signName}`,
+    sign_change: (signName: string) => `Луна заходит в ${signName}`,
     new_moon: "Новолуние — точное соединение Солнца и Луны",
     full_moon: "Полнолуние — точная оппозиция",
     lunar_return: "Твоё лунное возвращение — личный новый цикл",
@@ -59,7 +59,7 @@ const COPY = {
     sub: "The closest upcoming shifts — in your local time. Good points for pauses and new beginnings.",
     in_h: (h: number) => `in ${h} h`,
     in_d: (d: number) => `in ${d} d`,
-    sign_change: (signGlyph: string, signName: string) => `Moon enters ${signGlyph} ${signName}`,
+    sign_change: (signName: string) => `Moon enters ${signName}`,
     new_moon: "New Moon — exact Sun-Moon conjunction",
     full_moon: "Full Moon — exact opposition",
     lunar_return: "Your Lunar Return — personal new cycle",
@@ -111,7 +111,7 @@ export function LiminalMoments({ language, signNames, natalMoonLon }: Props) {
               <div className="flex items-start gap-3 flex-wrap">
                 <span className="text-lg flex-shrink-0">
                   {m.kind === "sign-change" && m.nextSignIdx != null
-                    ? SIGN_GLYPHS[m.nextSignIdx]
+                    ? <InlineSign sign={m.nextSignIdx} />
                     : GLYPH[m.kind]}
                 </span>
                 <div className="flex-1 min-w-0">
@@ -140,7 +140,7 @@ function describeMoment(
   switch (m.kind) {
     case "sign-change":
       if (m.nextSignIdx != null) {
-        return t.sign_change(SIGN_GLYPHS[m.nextSignIdx], signNames[m.nextSignIdx]);
+        return t.sign_change(signNames[m.nextSignIdx]);
       }
       return lang === "ru" ? "Луна меняет знак" : lang === "en" ? "Moon changes sign" : "Місяць змінює знак";
     case "new-moon":     return t.new_moon;
