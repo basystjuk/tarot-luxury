@@ -20,9 +20,9 @@
 
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { SIGN_GLYPHS } from "@/lib/astro/calculations";
 import { TermHint } from "@/components/ui/TermHint";
 import { moonHint } from "./_hints";
+import { InlineSign } from "@/components/ui/ZodiacSign";
 
 interface CalcResult {
   emoji: string;
@@ -174,7 +174,7 @@ export function MoonCalendar({ language, calc, phaseNameOf, onSelectDate }: Moon
               </span>
               <span className="text-base sm:text-lg leading-none">{c.data.emoji}</span>
               <span className="text-[9px] text-[#C4A97A] leading-none">
-                {SIGN_GLYPHS[c.data.moonSignIdx]}
+                <InlineSign sign={c.data.moonSignIdx} />
               </span>
             </button>
           );

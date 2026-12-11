@@ -17,13 +17,14 @@
  */
 
 import { useMemo } from "react";
-import { SIGN_GLYPHS, SIGNS_UA, SIGNS_EN, calcPlanetDeg, dateToJD, whichPlacidusHouse } from "@/lib/astro/calculations";
+import { SIGNS_UA, SIGNS_EN, calcPlanetDeg, dateToJD, whichPlacidusHouse } from "@/lib/astro/calculations";
 import {
   computeNatalSnapshot, detectTransitAspects, signOf,
   type AspectKey, type NatalSnapshot, type TransitPoint, type NatalPoint, type ZodiacMode,
 } from "@/lib/astro/natal-snapshot";
 import type { Profile } from "@/hooks/useProfile";
 import { birthTimeUnknown, chartBirthTimeOf } from "@/lib/account/profile-fields";
+import { InlineSign } from "@/components/ui/ZodiacSign";
 
 const SIGNS_RU = [
   "Овен", "Телец", "Близнецы", "Рак", "Лев", "Дева",
@@ -260,7 +261,7 @@ export function NatalChartBlock({ language, profile, zodiac, onZodiacChange }: P
                   <span className="font-medium" style={{ fontFamily: "var(--font-cormorant)" }}>{planetLabel(name, lang)}</span>
                 </span>
                 <span className="text-xs text-[#7A6A58] flex items-center gap-1.5">
-                  {SIGN_GLYPHS[info.signIdx]}
+                  <InlineSign sign={info.signIdx} />
                   <span className="text-[#1C1512]">{signNames[info.signIdx]}</span>
                   <span className="text-[#9A8A78] tabular-nums">{info.deg}°{info.min.toString().padStart(2, "0")}′</span>
                   {house != null && (
@@ -329,7 +330,7 @@ export function NatalChartBlock({ language, profile, zodiac, onZodiacChange }: P
                 <span className="text-[#9A8A78] w-8 text-xs">{t.house_n(i + 1)}</span>
                 <span className="text-[#5C4530] flex-1 flex items-center gap-1.5">
                   <span className="text-[#9A8A78] text-xs tabular-nums">{degInSign}°</span>
-                  {SIGN_GLYPHS[shown]} <span style={{ fontFamily: "var(--font-cormorant)" }}>{signNames[shown]}</span>
+                  <InlineSign sign={shown} /> <span style={{ fontFamily: "var(--font-cormorant)" }}>{signNames[shown]}</span>
                 </span>
                 <span className="text-[#B8883A] text-sm">{occupants.join(" ")}</span>
               </div>

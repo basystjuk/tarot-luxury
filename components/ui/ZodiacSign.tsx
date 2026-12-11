@@ -39,3 +39,17 @@ export function ZodiacSign({ sign, ...props }: LucideProps & { sign: number }) {
   const Sign = SIGNS[sign];
   return Sign ? <Sign aria-hidden {...props} /> : null;
 }
+
+/**
+ * A sign inside a line of text, where the glyph ♈…♓ used to be: 1em, on the
+ * baseline, in the colour of the text (BACKLOG W39, owner 2026-12-11).
+ */
+export function InlineSign({ sign, className = "" }: { sign: number; className?: string }) {
+  return (
+    <ZodiacSign
+      sign={sign}
+      strokeWidth={1.75}
+      className={`inline-block h-[1em] w-[1em] shrink-0 align-[-0.125em] ${className}`}
+    />
+  );
+}

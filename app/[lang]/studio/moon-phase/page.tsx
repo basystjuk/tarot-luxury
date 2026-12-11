@@ -5,7 +5,7 @@ import { ArrowRight, Sparkles, ChevronDown, Check } from "lucide-react";
 import AnimatedSection from "@/components/ui/AnimatedSection";
 import GoldDivider from "@/components/ui/GoldDivider";
 import { useLanguage } from "@/hooks/useLanguage";
-import { dateToJD, calcPlanetDeg, calcMoonSpeed, calcMoonDeclination, calcTrueNode, calcMeanLilith, jdToDate, findNextSyzygy, findEclipseWithin, isDayChartByCoords, OBLIQUITY_DEG, SIGN_TO_ELEMENT, TRIPLICITY, isDayChartByHour, type ElementKey, type PlanetKey, SIGNS_UA, SIGNS_EN, SIGN_GLYPHS } from "@/lib/astro/calculations";
+import { dateToJD, calcPlanetDeg, calcMoonSpeed, calcMoonDeclination, calcTrueNode, calcMeanLilith, jdToDate, findNextSyzygy, findEclipseWithin, isDayChartByCoords, OBLIQUITY_DEG, SIGN_TO_ELEMENT, TRIPLICITY, isDayChartByHour, type ElementKey, type PlanetKey, SIGNS_UA, SIGNS_EN } from "@/lib/astro/calculations";
 import { TermHint } from "@/components/ui/TermHint";
 import { moonHint } from "./_hints";
 import { moonAdvice, type AdviceKey } from "./_advice";
@@ -25,6 +25,7 @@ import { isVoidOfCourse } from "@/lib/astro/moon-state";
 import { useZodiacMode } from "@/hooks/useZodiacMode";
 import { track } from "@/lib/analytics/posthog";
 import { scrollMotion } from "@/lib/motion";
+import { InlineSign } from "@/components/ui/ZodiacSign";
 
 type PhaseKey =
   | "new"
@@ -1176,7 +1177,7 @@ export default function MoonPhasePage() {
                           <span className="text-[#9A8A78]">
                             {isRu ? "в" : isEn ? "in" : "у"}
                           </span>{" "}
-                          <strong className="text-[#B8883A]">{SIGN_GLYPHS[previewResult.moonSignIdx]} {signNames[previewResult.moonSignIdx]}</strong>{" "}
+                          <strong className="text-[#B8883A]"><InlineSign sign={previewResult.moonSignIdx} /> {signNames[previewResult.moonSignIdx]}</strong>{" "}
                           <span className="text-[#C4A97A]">{previewResult.moonDegree}°</span>
                           <span className="mx-1 text-[#C4A97A]/50">·</span>
                           <span className="text-[#7A6A58]">{phaseContent[previewResult.phaseKey].name}</span>
@@ -1190,7 +1191,7 @@ export default function MoonPhasePage() {
                   <div className="p-4 rounded-xl bg-[rgba(196,169,122,0.06)] border border-[rgba(196,169,122,0.15)] text-center">
                     <p className="text-sm text-[#5C4530]">
                       🌙 {isRu ? "Сейчас" : isEn ? "Right now" : "Зараз"}:{" "}
-                      <strong className="text-[#B8883A]">{SIGN_GLYPHS[result.moonSignIdx]} {signNames[result.moonSignIdx]}</strong>{" "}
+                      <strong className="text-[#B8883A]"><InlineSign sign={result.moonSignIdx} /> {signNames[result.moonSignIdx]}</strong>{" "}
                       <span className="text-[#C4A97A]">{result.moonDegree}°</span>
                       <span className="mx-1 text-[#C4A97A]/50">·</span>
                       <span className="text-[#7A6A58]">{phaseContent[result.phaseKey].name}</span>
@@ -1244,7 +1245,7 @@ export default function MoonPhasePage() {
 
                 {/* Moon sign + degree badge */}
                 <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[rgba(196,169,122,0.3)] bg-[rgba(196,169,122,0.06)] mb-6">
-                  <span className="text-[#C4A97A] text-lg">{SIGN_GLYPHS[result.moonSignIdx]}</span>
+                  <span className="text-[#C4A97A] text-lg"><InlineSign sign={result.moonSignIdx} /></span>
                   <span className="text-sm text-[#7A6A58]">
                     {isRu ? "Луна в" : isEn ? "Moon in" : "Місяць у"}{" "}
                     <TermHint hint={moonHint(language, "moonSign")}>
@@ -1273,7 +1274,7 @@ export default function MoonPhasePage() {
                       </TermHint>
                     </p>
                     <p className="text-[#B8883A] font-medium" style={{ fontFamily: "var(--font-cormorant)", fontSize: "1.25rem" }}>
-                      {SIGN_GLYPHS[result.moonSignIdx]} {signNames[result.moonSignIdx]}
+                      <InlineSign sign={result.moonSignIdx} /> {signNames[result.moonSignIdx]}
                     </p>
                     <p className="text-xs text-[#7A6A58] mt-1">{moonSignContent[result.moonSignIdx].energy}</p>
                   </div>
@@ -1348,7 +1349,7 @@ export default function MoonPhasePage() {
                       </TermHint>
                     </p>
                     <p className="text-sm text-[#5C4530]" style={{fontFamily:"var(--font-cormorant)", fontWeight:500}}>
-                      {SIGN_GLYPHS[result.northNodeSignIdx]} {signNames[result.northNodeSignIdx]}
+                      <InlineSign sign={result.northNodeSignIdx} /> {signNames[result.northNodeSignIdx]}
                     </p>
                     <p className="text-[10px] text-[#9A8A78] mt-0.5 italic">{isRu ? "карма роста" : isEn ? "growth karma" : "карма зростання"}</p>
                   </div>
@@ -1359,7 +1360,7 @@ export default function MoonPhasePage() {
                       </TermHint>
                     </p>
                     <p className="text-sm text-[#5C4530]" style={{fontFamily:"var(--font-cormorant)", fontWeight:500}}>
-                      {SIGN_GLYPHS[result.southNodeSignIdx]} {signNames[result.southNodeSignIdx]}
+                      <InlineSign sign={result.southNodeSignIdx} /> {signNames[result.southNodeSignIdx]}
                     </p>
                     <p className="text-[10px] text-[#9A8A78] mt-0.5 italic">{isRu ? "прошлый опыт" : isEn ? "past habits" : "минулий досвід"}</p>
                   </div>
@@ -1370,7 +1371,7 @@ export default function MoonPhasePage() {
                       </TermHint>
                     </p>
                     <p className="text-sm text-[#1C1512]" style={{fontFamily:"var(--font-cormorant)", fontWeight:500}}>
-                      {SIGN_GLYPHS[result.lilithSignIdx]} {signNames[result.lilithSignIdx]}
+                      <InlineSign sign={result.lilithSignIdx} /> {signNames[result.lilithSignIdx]}
                     </p>
                     <p className="text-[10px] text-[#9A8A78] mt-0.5 italic">{isRu ? "тень и сила" : isEn ? "shadow & power" : "тінь і сила"}</p>
                   </div>
@@ -1526,7 +1527,7 @@ export default function MoonPhasePage() {
                           <p className="text-sm text-[#5C4530] leading-relaxed">
                             {isRu ? "Луна войдёт в" : isEn ? "The Moon enters" : "Місяць увійде у"}{" "}
                             <strong className="text-[#B8883A]" style={{ fontFamily: "var(--font-cormorant)" }}>
-                              {SIGN_GLYPHS[result.nextSignIdx]} {signNames[result.nextSignIdx]}
+                              <InlineSign sign={result.nextSignIdx} /> {signNames[result.nextSignIdx]}
                             </strong>
                             {" — "}
                             {isRu ? "новый ~2,5-суточный тон дня:" : isEn ? "a new ~2.5-day tone:" : "новий ~2,5-добовий тон дня:"}{" "}
@@ -1758,7 +1759,7 @@ export default function MoonPhasePage() {
                     </p>
                     <h3 className="text-xl text-[#1C1512]" style={{ fontFamily: "var(--font-cormorant)", fontWeight: 500 }}>
                       {isRu ? "Поддержка для Луны в" : isEn ? "Support for the Moon in" : "Підтримка для Місяця у"}{" "}
-                      <span className="text-[#B8883A]">{SIGN_GLYPHS[result.moonSignIdx]} {signNames[result.moonSignIdx]}</span>
+                      <span className="text-[#B8883A]"><InlineSign sign={result.moonSignIdx} /> {signNames[result.moonSignIdx]}</span>
                     </h3>
                   </div>
                 </div>

@@ -8,8 +8,9 @@
  * Pure presentational helpers — all astrology compute lives upstream.
  */
 
-import { SIGN_GLYPHS, jdToDate, findNextLunarReturn, dateToJD } from "@/lib/astro/calculations";
+import { jdToDate, findNextLunarReturn, dateToJD } from "@/lib/astro/calculations";
 import type { NatalProfile } from "./_natal";
+import { InlineSign } from "@/components/ui/ZodiacSign";
 
 // ── Aspect detection between two ecliptic longitudes ──────────────────────
 //
@@ -167,7 +168,7 @@ export function NatalCompareBlock({
             {lang === "ru" ? "🌙 Сегодня" : lang === "en" ? "🌙 Today" : "🌙 Сьогодні"}
           </p>
           <p className="text-base text-[#5C4530]" style={{ fontFamily: "var(--font-cormorant)" }}>
-            {SIGN_GLYPHS[transitSignIdx]} {signNames[transitSignIdx]}
+            <InlineSign sign={transitSignIdx} /> {signNames[transitSignIdx]}
           </p>
         </div>
         <div className="p-3 rounded-xl bg-[rgba(196,169,122,0.06)] border border-[rgba(196,169,122,0.18)]">
@@ -175,7 +176,7 @@ export function NatalCompareBlock({
             {lang === "ru" ? "★ Твой натал" : lang === "en" ? "★ Your natal" : "★ Твій натал"}
           </p>
           <p className="text-base text-[#5C4530]" style={{ fontFamily: "var(--font-cormorant)" }}>
-            {SIGN_GLYPHS[natalSignIdx]} {signNames[natalSignIdx]} <span className="text-[#C4A97A]">{natalDegInSign}°</span>
+            <InlineSign sign={natalSignIdx} /> {signNames[natalSignIdx]} <span className="text-[#C4A97A]">{natalDegInSign}°</span>
           </p>
         </div>
       </div>
@@ -249,10 +250,10 @@ export function LunarReturnBlock({
 
       <p className="text-sm text-[#5C4530] leading-relaxed mb-4">
         {lang === "ru"
-          ? `Луна вернётся в твою натальную точку ${SIGN_GLYPHS[natalSignIdx]} ${signNames[natalSignIdx]} `
+          ? `Луна вернётся в твою натальную точку ${signNames[natalSignIdx]} `
           : lang === "en"
-          ? `The Moon returns to your natal point at ${SIGN_GLYPHS[natalSignIdx]} ${signNames[natalSignIdx]} `
-          : `Місяць повернеться у твою натальну точку ${SIGN_GLYPHS[natalSignIdx]} ${signNames[natalSignIdx]} `}
+          ? `The Moon returns to your natal point at ${signNames[natalSignIdx]} `
+          : `Місяць повернеться у твою натальну точку ${signNames[natalSignIdx]} `}
         <strong className="text-[#B8883A]">{inLabel}</strong>.{" "}
         {lang === "ru"
           ? "Это начало твоего личного 27-дневного эмоционального цикла."

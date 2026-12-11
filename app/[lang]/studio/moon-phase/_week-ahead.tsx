@@ -15,9 +15,9 @@
  */
 
 import { useMemo } from "react";
-import { SIGN_GLYPHS } from "@/lib/astro/calculations";
 import { buildWeekForecast } from "@/lib/astro/forecast";
 import type { Profile } from "@/hooks/useProfile";
+import { InlineSign } from "@/components/ui/ZodiacSign";
 
 interface Props {
   language: "uk" | "ru" | "en";
@@ -119,7 +119,7 @@ export function WeekAhead({ language, signNames, profile, natalMoonLon }: Props)
 
               {/* Moon sign + degree */}
               <div className="flex items-center gap-1.5">
-                <span className="text-base text-[#C4A97A]">{SIGN_GLYPHS[d.moonSignIdx]}</span>
+                <span className="text-base text-[#C4A97A]"><InlineSign sign={d.moonSignIdx} /></span>
                 <span className="text-sm text-[#1C1512]" style={{ fontFamily: "var(--font-cormorant)" }}>
                   {signNames[d.moonSignIdx]}
                 </span>

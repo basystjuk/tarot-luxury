@@ -18,7 +18,7 @@
  * stay glued to the viewport edge.
  */
 
-import { SIGN_GLYPHS } from "@/lib/astro/calculations";
+import { InlineSign } from "@/components/ui/ZodiacSign";
 
 interface Props {
   moonSignIdx: number;
@@ -77,7 +77,7 @@ export function SkyLivePreview({
           <span className="text-[#9A8A78]">·</span>
           <span className="flex items-center gap-1">
             <span className="text-[#C4A97A]">{IN[language]}</span>
-            <span className="text-[#E8C98A]">{SIGN_GLYPHS[moonSignIdx]}</span>
+            <span className="text-[#E8C98A]"><InlineSign sign={moonSignIdx} /></span>
             <span className="text-white">{signNames[moonSignIdx]}</span>
             <span className="text-[#C4A97A] ml-1 tabular-nums">{moonDegree}°</span>
           </span>

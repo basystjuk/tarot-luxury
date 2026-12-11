@@ -16,7 +16,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Sparkles, MoonStar, Hash, ChevronRight } from "lucide-react";
+import { Sparkles, Moon, Hash, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/useLanguage";
 import { SIGNS_UA, SIGNS_EN } from "@/lib/astro/calculations";
@@ -290,7 +290,7 @@ export function TodayWidget({ enabled, embedded = false }: { enabled: ToolId[]; 
 
           <div className={cn("grid gap-4", GRID_COLS[blocks])}>
             {showMoon && (
-              <Block icon={<MoonStar size={12} aria-hidden />} label={t.moon_in}>
+              <Block icon={<Moon size={12} aria-hidden />} label={t.moon_in}>
                 <p className="flex items-center gap-1.5 text-xl text-[#1C1512]" style={SERIF}>
                   {/* A drawing, not the glyph: iPhones show the glyph as a coloured emoji, even with \uFE0E */}
                   <ZodiacSign sign={moon.signIdx} strokeWidth={1.75} className="h-[0.9em] w-[0.9em] shrink-0" />

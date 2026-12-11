@@ -22,11 +22,12 @@ import { useProfile } from "@/hooks/useProfile";
 import { firstNameOf, knownBirthTimeOf } from "@/lib/account/profile-fields";
 import { useZodiacMode } from "@/hooks/useZodiacMode";
 import { signOf } from "@/lib/astro/natal-snapshot";
-import { dateToJD, calcPlanetDeg, SIGN_GLYPHS, SIGNS_UA, SIGNS_EN } from "@/lib/astro/calculations";
+import { dateToJD, calcPlanetDeg, SIGNS_UA, SIGNS_EN } from "@/lib/astro/calculations";
 import { localBirthOffsetHours } from "@/lib/astro/timezone";
 import { buildYearForecast } from "@/lib/astro/progressions";
 import type { PlanetName, AspectKind } from "@/lib/astro/synastry";
 import { track } from "@/lib/analytics/posthog";
+import { InlineSign, ZodiacSign } from "@/components/ui/ZodiacSign";
 
 const SIGNS_RU = ["Овен","Телец","Близнецы","Рак","Лев","Дева","Весы","Скорпион","Стрелец","Козерог","Водолей","Рыбы"];
 
@@ -259,7 +260,7 @@ export default function YearForecastPage() {
                     <div>
                       <p className="text-[10px] text-[#C4A97A] tracking-widest uppercase mb-1">{t.prog_moon}</p>
                       <p className="text-lg text-[#1C1512]" style={{ fontFamily: "var(--font-cormorant)", fontWeight: 500 }}>
-                        {SIGN_GLYPHS[zSign(data.forecast.progressed.Moon, data.natalJd)]} {signs[zSign(data.forecast.progressed.Moon, data.natalJd)]}
+                        <InlineSign sign={zSign(data.forecast.progressed.Moon, data.natalJd)} /> {signs[zSign(data.forecast.progressed.Moon, data.natalJd)]}
                       </p>
                     </div>
                   </div>
@@ -279,7 +280,7 @@ export default function YearForecastPage() {
                         <p className="text-[10px] text-[#C4A97A] tracking-widest uppercase mb-1">{t.sr_asc}</p>
                         <p className="text-2xl text-[#1C1512] flex items-center gap-2" style={{ fontFamily: "var(--font-cormorant)", fontWeight: 500 }}>
                           <Compass size={20} className="text-[#B8883A]" />
-                          {SIGN_GLYPHS[zSign(data.forecast.solarReturn.asc, data.natalJd)]} {signs[zSign(data.forecast.solarReturn.asc, data.natalJd)]}
+                          <InlineSign sign={zSign(data.forecast.solarReturn.asc, data.natalJd)} /> {signs[zSign(data.forecast.solarReturn.asc, data.natalJd)]}
                         </p>
                       </div>
                       <div>
@@ -305,16 +306,16 @@ export default function YearForecastPage() {
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div className="p-3 rounded-xl bg-[rgba(196,169,122,0.06)] border border-[rgba(196,169,122,0.15)]">
                       <p className="text-[10px] text-[#C4A97A] tracking-widest uppercase mb-1">{t.prog_moon}</p>
-                      <p className="text-lg text-[#1C1512]">{SIGN_GLYPHS[zSign(data.forecast.progressed.Moon, data.natalJd)]} {signs[zSign(data.forecast.progressed.Moon, data.natalJd)]}</p>
+                      <p className="text-lg text-[#1C1512]"><InlineSign sign={zSign(data.forecast.progressed.Moon, data.natalJd)} /> {signs[zSign(data.forecast.progressed.Moon, data.natalJd)]}</p>
                       <p className="text-xs text-[#7A6A58] mt-1">
                         {t.moon_change}: {data.forecast.progMoonNextSignChange
-                          ? `${SIGN_GLYPHS[zSign(data.forecast.progMoonNextSignChange.lon, data.natalJd)]} ${signs[zSign(data.forecast.progMoonNextSignChange.lon, data.natalJd)]} · ${data.forecast.progMoonNextSignChange.isoDate}`
+                          ? `${signs[zSign(data.forecast.progMoonNextSignChange.lon, data.natalJd)]} · ${data.forecast.progMoonNextSignChange.isoDate}`
                           : t.moon_change_none}
                       </p>
                     </div>
                     <div className="p-3 rounded-xl bg-[rgba(196,169,122,0.06)] border border-[rgba(196,169,122,0.15)]">
                       <p className="text-[10px] text-[#C4A97A] tracking-widest uppercase mb-1">{t.prog_sun}</p>
-                      <p className="text-lg text-[#1C1512]">{SIGN_GLYPHS[zSign(data.forecast.progressed.Sun, data.natalJd)]} {signs[zSign(data.forecast.progressed.Sun, data.natalJd)]}</p>
+                      <p className="text-lg text-[#1C1512]"><InlineSign sign={zSign(data.forecast.progressed.Sun, data.natalJd)} /> {signs[zSign(data.forecast.progressed.Sun, data.natalJd)]}</p>
                     </div>
                   </div>
 
@@ -332,7 +333,7 @@ export default function YearForecastPage() {
                                transitionDelay: `${i * 40}ms`,
                              }}
                              title={`${t.months[i]} · ${signs[zSign(p.lon, data.natalJd)]}`} />
-                        <p className="text-[8px] text-center text-[#9A8A78] mt-1">{SIGN_GLYPHS[zSign(p.lon, data.natalJd)]}</p>
+                        <p className="text-[8px] text-center text-[#9A8A78] mt-1"><InlineSign sign={zSign(p.lon, data.natalJd)} /></p>
                       </div>
                     ))}
                   </div>
@@ -444,7 +445,7 @@ function YearWheel({ sunHouse, ascSign, mounted }: { sunHouse: number; ascSign: 
           <text x={sunMid.x} y={sunMid.y} textAnchor="middle" dominantBaseline="central" fontSize="14" fill="#B8883A">☉</text>
         </g>
         {/* Center sign of ASC */}
-        <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontSize="22" fill="rgba(184,136,58,0.5)">{SIGN_GLYPHS[ascSign]}</text>
+        <ZodiacSign sign={ascSign} x={cx - 11} y={cy - 11} width={22} height={22} color="rgba(184,136,58,0.5)" strokeWidth={1.5} />
       </svg>
     </div>
   );

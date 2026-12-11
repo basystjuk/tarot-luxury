@@ -12,12 +12,13 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { useProfile } from "@/hooks/useProfile";
 import { birthDateOf, knownBirthTimeOf } from "@/lib/account/profile-fields";
 import { track } from "@/lib/analytics/posthog";
-import { SIGNS_UA, SIGNS_EN, SIGN_GLYPHS, dateToJD, calcPlanetDeg } from "@/lib/astro/calculations";
+import { SIGNS_UA, SIGNS_EN, dateToJD, calcPlanetDeg } from "@/lib/astro/calculations";
 import { computeSynastry, type SynastryResult, type PlanetName, type AspectKind } from "@/lib/astro/synastry";
 import { sunSignAtJd } from "@/lib/astro/sun-sign";
 import { useZodiacMode } from "@/hooks/useZodiacMode";
 import { signOf } from "@/lib/astro/natal-snapshot";
 import { reduceNum } from "@/lib/numerology/letter-values";
+import { ZodiacSign, InlineSign } from "@/components/ui/ZodiacSign";
 
 // ── Zodiac data ───────────────────────────────────────────────────────────────
 const SIGNS_RU = [
@@ -234,8 +235,8 @@ function ScoreBar({ score }: { score: number }) {
   );
 }
 
-function PersonCard({ title, sign, glyph, element, lifePath, lpKeyword, destiny, destKeyword, soul, soulKeyword, lang }:
-  { title: string; sign: string; glyph: string; element: string; lifePath: number; lpKeyword: string; destiny: number; destKeyword: string; soul: number; soulKeyword: string; lang: string }) {
+function PersonCard({ title, sign, signIdx, element, lifePath, lpKeyword, destiny, destKeyword, soul, soulKeyword, lang }:
+  { title: string; sign: string; signIdx: number; element: string; lifePath: number; lpKeyword: string; destiny: number; destKeyword: string; soul: number; soulKeyword: string; lang: string }) {
   const lpLabel   = lang === "ru" ? "Жизненный путь" : lang === "en" ? "Life Path"   : "Шлях";
   const destLabel = lang === "ru" ? "Судьба"          : lang === "en" ? "Destiny"     : "Доля";
   const soulLabel = lang === "ru" ? "Душа"            : lang === "en" ? "Soul"        : "Душа";
@@ -243,8 +244,8 @@ function PersonCard({ title, sign, glyph, element, lifePath, lpKeyword, destiny,
     <div className="flex-1 bg-[#F9F5EE] rounded-2xl p-5 border border-[rgba(196,169,122,0.2)]">
       <p className="text-[10px] text-[#C4A97A] tracking-widest uppercase mb-3">{title}</p>
       <div className="flex items-center gap-3 mb-4">
-        <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#E8C98A] to-[#C4A97A] flex items-center justify-center text-xl">
-          {glyph}
+        <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#E8C98A] to-[#C4A97A] flex items-center justify-center text-xl text-[#1C1512]">
+          <ZodiacSign sign={signIdx} strokeWidth={1.5} className="h-6 w-6" />
         </div>
         <div>
           <p className="font-medium text-[#1C1512]" style={{ fontFamily: "var(--font-cormorant)", fontSize: "1.2rem" }}>{sign}</p>
@@ -865,7 +866,7 @@ export default function CompatibilityPage() {
                   <PersonCard
                     title={p1.name.split(" ")[0]}
                     sign={signs[result.zodiacIdx1]}
-                    glyph={SIGN_GLYPHS[result.zodiacIdx1]}
+                    signIdx={result.zodiacIdx1}
                     element={result.element1}
                     lifePath={result.lifePath1}
                     lpKeyword={(LP_KEYWORDS[language] ?? LP_KEYWORDS.uk)[result.lifePath1] ?? ""}
@@ -881,7 +882,7 @@ export default function CompatibilityPage() {
                   <PersonCard
                     title={p2.name.split(" ")[0]}
                     sign={signs[result.zodiacIdx2]}
-                    glyph={SIGN_GLYPHS[result.zodiacIdx2]}
+                    signIdx={result.zodiacIdx2}
                     element={result.element2}
                     lifePath={result.lifePath2}
                     lpKeyword={(LP_KEYWORDS[language] ?? LP_KEYWORDS.uk)[result.lifePath2] ?? ""}
@@ -1089,9 +1090,9 @@ export default function CompatibilityPage() {
                           ☽ {t("Місяці · емоції","Луны · эмоции","Moons · emotion")}
                         </p>
                         <p className="text-[#5C4530]">
-                          {p1.name.split(" ")[0]}: <strong>{SIGN_GLYPHS[result.moonSignIdx1]} {signs[result.moonSignIdx1]}</strong>
+                          {p1.name.split(" ")[0]}: <strong><InlineSign sign={result.moonSignIdx1} /> {signs[result.moonSignIdx1]}</strong>
                           <span className="mx-2 text-[#C4A97A]">·</span>
-                          {p2.name.split(" ")[0]}: <strong>{SIGN_GLYPHS[result.moonSignIdx2]} {signs[result.moonSignIdx2]}</strong>
+                          {p2.name.split(" ")[0]}: <strong><InlineSign sign={result.moonSignIdx2} /> {signs[result.moonSignIdx2]}</strong>
                         </p>
                       </div>
                     )}
