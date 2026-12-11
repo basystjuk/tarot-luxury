@@ -52,6 +52,11 @@ export interface LimitsSnapshot {
   /** Коли ліміти тарифів звірено з сайтами сервісів (вручну). */
   catalogCheckedAt: string;
   services: ServiceLimits[];
+  /**
+   * Про які рядки (`сервіс/рядок`) уже написали в Telegram, що ліміт ≥ 90 %:
+   * повторно не пишемо, доки рядок не повернеться в норму (lib/limits/alerts.ts).
+   */
+  alerted?: string[];
 }
 
 export function levelOf(used: number, max: number): LimitLevel {

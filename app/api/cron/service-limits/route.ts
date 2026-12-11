@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
   const problems = snapshot.services.filter((s) => s.state === "error").map((s) => s.id);
   const alerts = snapshot.services.flatMap((s) => s.rows.filter((r) => r.level === "warn" || r.level === "danger").map((r) => r.id));
   return NextResponse.json(
-    { ok: true, saved, trigger, generatedAt: snapshot.generatedAt, problems, alerts },
+    { ok: true, saved, trigger, generatedAt: snapshot.generatedAt, problems, alerts, notified: snapshot.alerted ?? [] },
     { headers: { "Cache-Control": "no-store" } },
   );
 }
