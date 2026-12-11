@@ -66,6 +66,8 @@ const lightness = (c: Rgba) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
 
 /** What the element is filled with: a colour (for a gradient, its most solid stop), or a picture. */
 function fillOf(style: CSSStyleDeclaration): Rgba | "picture" | null {
+  // Clipped to the letters (gold text, the logo's shine): only the letters are painted, there is no box to lie on.
+  if (style.backgroundClip === "text" || style.webkitBackgroundClip === "text") return null;
   if (style.backgroundImage.includes("url(")) return "picture";
   if (style.backgroundImage !== "none") {
     const stops = (style.backgroundImage.match(COLOR) ?? []).map(rgba);

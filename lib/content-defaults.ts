@@ -13,6 +13,7 @@ import type { StudioToolOverride } from "./data/studio-tools";
 import { ALL_TOOL_IDS, DEFAULT_TOOLS_ENABLED } from "./tools-config";
 import { DEFAULT_CELEBRATION } from "./celebration";
 import { DEFAULT_SNOW } from "./snow";
+import { DEFAULT_NEWYEAR } from "./newyear";
 
 export const DEFAULT_CONTACTS = {
   telegram_handle: "@ellen_rouge",
@@ -28,6 +29,7 @@ export function contentDefaults() {
     tools_order: ALL_TOOL_IDS,
     celebration: DEFAULT_CELEBRATION,
     snow: DEFAULT_SNOW,
+    newyear: DEFAULT_NEWYEAR,
     services: DEFAULT_SERVICES,
     org: DEFAULT_ORG,
     testimonials: DEFAULT_TESTIMONIALS,

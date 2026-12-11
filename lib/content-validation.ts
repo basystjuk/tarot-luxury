@@ -10,6 +10,7 @@
 
 import type { OrgItem, ServiceItem } from "./data/services";
 import { ALL_PROMPT_TOOL_IDS, DEFAULT_PROMPTS, validatePromptOverride, type PromptOverrides } from "./ai-prompts";
+import { LANGS3, normalizeNewYear, type Lang3, type NewYearConfig } from "./newyear";
 
 export type ContentSection = "services" | "faq" | "about" | "contacts" | "celebration" | "prompts" | "testimonials";
 
@@ -89,6 +90,47 @@ export function validateContent(doc: Record<string, unknown>): ContentIssue[] {
     const { startDate, endDate } = (doc[key] ?? {}) as { startDate?: string; endDate?: string };
     if (startDate === "" || endDate === "") add("error", "celebration", `${name}: вкажіть обидві дати`);
     else if (startDate && endDate && startDate > endDate) add("error", "celebration", `${name}: дата початку пізніше за дату кінця`);
+  }
+
+  // New Year 2027 (lib/newyear.ts): days, texts in three languages, the wishes, the card's link
+  if (doc.newyear !== undefined) {
+    const ny = normalizeNewYear(doc.newyear);
+    const names: [keyof Omit<NewYearConfig, "logo">, string][] = [
+      ["sky", "Зоряний футер"],
+      ["wishes", "Побажання"],
+      ["burst", "Золотий салют"],
+      ["ornaments", "Підвіски"],
+      ["countdown", "Тихий відлік"],
+      ["card", "«Карта 2027»"],
+    ];
+    for (const [key, name] of names) {
+      const { startDate, endDate } = ny[key];
+      if (startDate === "" || endDate === "") add("error", "celebration", `${name}: вкажіть обидві дати`);
+      else if (startDate > endDate) add("error", "celebration", `${name}: дата початку пізніше за дату кінця`);
+    }
+    const texts: [string, Lang3][] = [
+      ["Зоряний футер, напис", ny.sky.label],
+      ["Тихий відлік, заголовок", ny.countdown.title],
+      ["Тихий відлік, привітання", ny.countdown.greeting],
+      ["«Карта 2027», заголовок", ny.card.title],
+      ["«Карта 2027», текст", ny.card.text],
+      ["«Карта 2027», кнопка", ny.card.button],
+    ];
+    for (const [name, text] of texts) {
+      if (blank(text.uk)) add("error", "celebration", `${name}: порожньо українською`);
+      for (const lang of ["ru", "en"] as const) if (blank(text[lang])) add("warning", "celebration", `${name}: не перекладено ${LANG_NAME[lang]}`);
+    }
+    ny.wishes.list.forEach((w, i) => {
+      if (LANGS3.every((lang) => blank(w[lang]))) add("error", "celebration", `Побажання №${i + 1}: порожнє — заповніть або видаліть`);
+      else if (blank(w.uk)) add("error", "celebration", `Побажання №${i + 1}: немає тексту українською`);
+      else for (const lang of ["ru", "en"] as const) if (blank(w[lang])) add("warning", "celebration", `Побажання №${i + 1}: не перекладено ${LANG_NAME[lang]}`);
+    });
+    if (ny.wishes.enabled && ny.wishes.list.length === 0) add("warning", "celebration", "Побажання: список порожній — у футері їх не буде");
+    if (ny.ornaments.enabled && ny.ornaments.symbols.length === 0) add("warning", "celebration", "Підвіски: не обрано жодної — їх не буде");
+    const href = ny.card.href.trim();
+    if (!(href.startsWith("/") && !href.startsWith("//")) && !isOpenableUrl(href)) {
+      add("error", "celebration", "«Карта 2027»: посилання має починатися з / або https://");
+    }
   }
 
   // AI prompts — required variables

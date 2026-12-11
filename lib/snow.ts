@@ -15,6 +15,10 @@ export interface SnowConfig {
   amount: SnowAmount;
   /** Новорічні прикраси в ті самі дні: гірлянда під шапкою, сани й сніговик над футером. */
   decor: boolean;
+  /** Раз за візит лампочки гірлянди загоряються хвилею, зліва направо за 1,2 с. */
+  garlandWave: boolean;
+  /** Яскравіші лампочки з теплим ореолом, що менше пригасають (полотно 2026-12-09); false — як було. */
+  garlandBright: boolean;
 }
 
 /** У тому порядку, в якому їх показує адмінка. */
@@ -31,6 +35,8 @@ export const DEFAULT_SNOW: SnowConfig = {
   endDate: "2027-01-14",
   amount: "normal",
   decor: true,
+  garlandWave: true,
+  garlandBright: true,
 };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -45,6 +51,8 @@ export function normalizeSnow(raw: unknown): SnowConfig {
     endDate: day(c.endDate, DEFAULT_SNOW.endDate),
     amount: SNOW_AMOUNTS.some((a) => a.id === c.amount) ? (c.amount as SnowAmount) : DEFAULT_SNOW.amount,
     decor: typeof c.decor === "boolean" ? c.decor : DEFAULT_SNOW.decor,
+    garlandWave: typeof c.garlandWave === "boolean" ? c.garlandWave : DEFAULT_SNOW.garlandWave,
+    garlandBright: typeof c.garlandBright === "boolean" ? c.garlandBright : DEFAULT_SNOW.garlandBright,
   };
 }
 

@@ -30,6 +30,12 @@ export const translations = {
     'snow.name': 'Сніг',
     'snow.hide': 'Вимкнути сніг',
     'snow.show': 'Увімкнути сніг',
+    // New Year 2027: the block «Карта 2027» on the home page (components/newyear/YearCard.tsx); its own texts are in the admin.
+    'newyear.card.eyebrow': 'Карта року · 2027',
+    'newyear.card.arcana': 'майстер-число · аркан XI',
+    'newyear.card.daily': 'Карта дня →',
+    'newyear.card.flip': 'Перевернути карту року',
+    'newyear.card.alt': 'Аркан XI — Справедливість',
 
     // ── Home — Hero ──────────────────────────────────────────────────────────
     'home.hero.tags': 'ТАРО · ПСИХОЛОГІЯ · ВІДНОСИНИ',
@@ -321,6 +327,11 @@ export const translations = {
     'snow.name': 'Снег',
     'snow.hide': 'Выключить снег',
     'snow.show': 'Включить снег',
+    'newyear.card.eyebrow': 'Карта года · 2027',
+    'newyear.card.arcana': 'мастер-число · аркан XI',
+    'newyear.card.daily': 'Карта дня →',
+    'newyear.card.flip': 'Перевернуть карту года',
+    'newyear.card.alt': 'Аркан XI — Справедливость',
 
     // ── Home — Hero ──────────────────────────────────────────────────────────
     'home.hero.tags': 'ТАРО · ПСИХОЛОГИЯ · ОТНОШЕНИЯ',
@@ -611,6 +622,11 @@ export const translations = {
     'snow.name': 'Snow',
     'snow.hide': 'Turn the snow off',
     'snow.show': 'Turn the snow on',
+    'newyear.card.eyebrow': 'Card of the year · 2027',
+    'newyear.card.arcana': 'master number · arcana XI',
+    'newyear.card.daily': 'Card of the day →',
+    'newyear.card.flip': 'Turn the card of the year over',
+    'newyear.card.alt': 'Arcana XI — Justice',
 
     // ── Home — Hero ──────────────────────────────────────────────────────────
     'home.hero.tags': 'TAROT · PSYCHOLOGY · RELATIONSHIPS',

@@ -4,7 +4,11 @@ import { usePathname } from 'next/navigation';
 import { useLanguage } from '@/hooks/useLanguage';
 import FooterScene from '@/components/celebration/FooterScene';
 import { WinterScene } from '@/components/snow/WinterDecor';
+import { NightSky, SkyLabel } from '@/components/newyear/NightSky';
+import Wish from '@/components/newyear/Wish';
+import LogoName from './LogoName';
 import type { SnowAmount } from '@/lib/snow';
+import type { LogoConfig, NewYearToday } from '@/lib/newyear';
 
 function InstagramIcon() {
   return (
@@ -32,7 +36,14 @@ function TelegramIcon() {
   );
 }
 
-export default function Footer({ snow, decor }: { snow: SnowAmount | null; decor: boolean }) {
+export default function Footer({ snow, decor, logo, sky, wishes }: {
+  snow: SnowAmount | null;
+  decor: boolean;
+  logo: LogoConfig;
+  /** New Year 2027 (lib/newyear.ts): the night sky and the wishes. */
+  sky: NewYearToday["sky"];
+  wishes: NewYearToday["wishes"];
+}) {
   const { t, language } = useLanguage();
   const pathname = usePathname();
   const isRu = language === 'ru';
@@ -46,19 +57,21 @@ export default function Footer({ snow, decor }: { snow: SnowAmount | null; decor
     <WinterScene scheduled={snow} decor={decor} />
     <footer className="relative overflow-hidden bg-[#1C1512] text-white/90">
       <FooterScene />
+      <NightSky on={sky.on} />
       <div className="relative z-10 h-px bg-gradient-to-r from-transparent via-[#C4A97A] to-transparent" />
 
       <div className="relative z-10 max-w-7xl mx-auto px-6 lg:px-10 pt-16 pb-10">
         <div className="flex flex-col items-center text-center mb-14">
           {/* Brand */}
           <div className="mb-4">
-            <span
-              data-birthday-glow
-              className="text-3xl text-white tracking-wide block mb-1"
-              style={{ fontFamily: "var(--font-cormorant, 'Cormorant Garamond')", fontWeight: 300 }}
-            >
-              Ellen Soul
-            </span>
+            <div className="mb-1">
+              <LogoName
+                logo={logo}
+                className="text-3xl text-white tracking-wide [--sheen-base:#fff]"
+                style={{ fontFamily: "var(--font-cormorant, 'Cormorant Garamond')", fontWeight: 300 }}
+                starClassName="-right-3.5 -top-1 size-[13px]"
+              />
+            </div>
             <span
               className="text-xs tracking-[0.18em] uppercase text-[#C4A97A]"
               style={{ fontFamily: "var(--font-jost, 'Jost')" }}
@@ -66,6 +79,8 @@ export default function Footer({ snow, decor }: { snow: SnowAmount | null; decor
               {t('header.logo.subtitle')}
             </span>
           </div>
+          <SkyLabel on={sky.on} label={sky.label} />
+          <Wish wishes={wishes} />
           <p className="text-sm leading-relaxed text-white/75 mb-8 max-w-xs">
             {isRu
               ? "Помогаю найти ответы через язык карт и глубинную психологию."

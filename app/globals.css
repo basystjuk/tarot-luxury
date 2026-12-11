@@ -30,6 +30,13 @@
 /* In the snow days the garland hangs 2.25rem under the header (components/snow/WinterDecor.tsx). */
 :root:has([data-garland]) { --under-header: 7.25rem; }
 
+/* Noto Serif Display (next/font, app/layout.tsx) for numbers and holiday lines: the
+   countdown, «Карта 2027», the burst and the wishes. Its digits stand on the line and
+   are of one width; Cormorant's drop below it (owner, 2026-12-09). Headings stay Cormorant. */
+@theme inline {
+  --font-display: var(--font-noto-display), Georgia, serif;
+}
+
 /* ─── Base Reset ────────────────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -286,6 +293,106 @@ h1, h2, h3, h4, h5, h6 {
 @keyframes garland-glow {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.3; }
+}
+
+/* New Year ornaments on the first screen of the home page (components/newyear/Ornaments.tsx): they barely sway, ±3°. */
+@keyframes ny-sway {
+  from { rotate: -3deg; }
+  to { rotate: 3deg; }
+}
+
+/* «Яскравість гірлянди: яскравіша» (the snow card in the admin): a warm halo, and the
+   bulbs dim less as they blink (canvas, 2026-12-09). The halo is the light of the bulbs. */
+.garland-lit {
+  filter: brightness(1.16) saturate(1.1) drop-shadow(0 0 3px rgba(255, 214, 140, 0.95)) drop-shadow(0 0 8px rgba(232, 201, 138, 0.6));
+}
+@keyframes garland-glow-bright {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+/* «Гірлянда вмикається хвилею»: once a visit the lights come on left to right in 1.2 s;
+   components/snow/early.ts turns the rule on before the first paint of the visit's first
+   page. The insets reach past the box, so that the halo is not cut. */
+@keyframes garland-wave {
+  from { clip-path: inset(-1.5rem 100% -1.5rem -1.5rem); }
+  to { clip-path: inset(-1.5rem -1.5rem -1.5rem -1.5rem); }
+}
+
+/* «Ellen Soul» in the header and the footer (components/layout/LogoName.tsx) and the title
+   of «Карта 2027»: light runs over the letters once a period, as over gold foil. The logo
+   has it for good, not only for the holidays (owner, 2026-12-09); the period is the admin's
+   (lib/newyear.ts). --sheen-base is the letters' own colour. Still in «reduced motion». */
+.gold-sheen {
+  background: linear-gradient(100deg, var(--sheen-base, var(--warm-900)) 42%, var(--gold-500) 46%, var(--gold-300) 50%, var(--gold-500) 54%, var(--sheen-base, var(--warm-900)) 58%) 100% 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gold-sheen { animation: gold-sheen var(--sheen-period, 9s) ease-in-out infinite; }
+}
+.gold-sheen[data-sheen="6"] { --sheen-period: 6s; }
+.gold-sheen[data-sheen="12"] { --sheen-period: 12s; }
+@keyframes gold-sheen {
+  0%, 50% { background-position: 100% 0; }
+  80%, 100% { background-position: 0 0; }
+}
+/* Little gold stars: by the logo, on the countdown's frame, in the footer's night sky. */
+@keyframes ny-twinkle {
+  0%, 100% { opacity: 0.35; transform: scale(0.75); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+/* The footer's night sky (components/newyear/NightSky.tsx): a shooting star every 30–40 s,
+   and «Загадайте бажання» under the logo for a moment after it. */
+@keyframes ny-shoot {
+  0% { opacity: 0; transform: rotate(16deg) translateX(0); }
+  12%, 70% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(16deg) translateX(20rem); }
+}
+@keyframes ny-wish {
+  0%, 22% { opacity: 0; }
+  36%, 79% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* The gold burst at midnight (components/newyear/Burst.tsx): thin rays open like a
+   dandelion and melt in 2.5 s, leaving the greeting. Once a person, no sound. */
+.ny-ray { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ny-ray 6s cubic-bezier(0.16, 0.8, 0.3, 1) forwards; }
+.ny-spark { opacity: 0; animation: ny-spark 6s ease-out forwards; }
+.ny-flash { transform-box: fill-box; transform-origin: center; opacity: 0; animation: ny-flash 6s ease-out forwards; }
+.ny-hello { opacity: 0; animation: ny-hello 6s ease-in-out forwards; }
+.ny-glow { opacity: 0; animation: ny-glow 6s ease-in-out forwards; }
+@keyframes ny-ray {
+  0% { stroke-dashoffset: 1; opacity: 1; }
+  22% { stroke-dashoffset: 0; opacity: 1; }
+  46%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes ny-spark {
+  0%, 15% { opacity: 0; }
+  24% { opacity: 1; }
+  56%, 100% { opacity: 0; }
+}
+@keyframes ny-flash {
+  0% { opacity: 0; transform: scale(0.2); }
+  5% { opacity: 1; }
+  30%, 100% { opacity: 0; transform: scale(1.8); }
+}
+@keyframes ny-hello {
+  0%, 34% { opacity: 0; transform: translateY(6px); }
+  48%, 84% { opacity: 1; transform: translateY(0); }
+  96%, 100% { opacity: 0; }
+}
+@keyframes ny-glow {
+  0%, 30% { opacity: 0; }
+  46%, 84% { opacity: 1; }
+  100% { opacity: 0; }
+}
+/* «Reduced motion»: no rays; the greeting just stands there for the same six seconds. */
+@media (prefers-reduced-motion: reduce) {
+  .ny-ray, .ny-spark, .ny-flash { display: none; }
+  .ny-hello, .ny-glow { animation: none; opacity: 1; }
 }
 
 @keyframes shimmer {
