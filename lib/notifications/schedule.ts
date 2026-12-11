@@ -17,6 +17,17 @@
 export const DEFAULT_NOTIFY_HOUR = 9;
 export const SEND_WINDOW_HOURS = 3;
 
+/**
+ * For now one hour for everyone (owner 2026-12-11: «зміни поки запуск
+ * повідомлень на 8 год по києву щодня без можливості вибирати годину»).
+ * GitHub ran the "hourly" workflow only 1–3 times a day, so a chosen hour
+ * was mostly missed; the daily Vercel crons (vercel.json, 05:00 and 06:00
+ * UTC: 08:xx Kyiv in summer and in winter) hit this one. The stored
+ * notify_hour stays in the database for the hour choice (BACKLOG C27).
+ */
+export const FIXED_NOTIFY_HOUR = 8;
+export const FIXED_NOTIFY_ZONE = "Europe/Kyiv";
+
 /** A stored hour, or 9 when there is none or it is out of range. */
 export function notifyHourOf(v: unknown): number {
   return typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 23 ? v : DEFAULT_NOTIFY_HOUR;

@@ -144,6 +144,7 @@ export interface CabinetTexts {
   /** The hour and the language of the bot's messages (task C20). */
   send_hour_title: string;
   send_hour_tip: string;
+  send_hour_fixed: string;
   send_lang_title: string;
   send_lang_tip: string;
 
@@ -316,12 +317,13 @@ const uk: CabinetTexts = {
   prefs_saved: "Збережено",
   prefs_err: "Не вдалось зберегти. Спробуй ще раз.",
   tz_title: "Часовий пояс",
-  tz_tip: "У цьому поясі показуємо час у повідомленнях (затемнення, Новий Місяць, вікна удачі) і рахуємо годину, коли їх надсилати.",
+  tz_tip: "У цьому поясі показуємо час у повідомленнях (затемнення, Новий Місяць, вікна удачі).",
   tz_default_note: "За замовчуванням — Київ",
   tz_use_browser: "Взяти з пристрою",
   tz_now: "Зараз у тебе",
   send_hour_title: "Час повідомлень",
-  send_hour_tip: "О цій годині за твоїм часовим поясом (нижче) бот надсилає повідомлення, увімкнені вище: карту дня, гороскоп, Місяць. Іноді вони приходять трохи пізніше. За замовчуванням — 09:00.",
+  send_hour_tip: "Поки що бот надсилає повідомлення, увімкнені вище (карту дня, гороскоп, Місяць), усім в один час — щодня о 08:00 за Києвом. Іноді вони приходять трохи пізніше. Згодом тут можна буде вибрати свою годину.",
+  send_hour_fixed: "Щодня о 08:00 за Києвом",
   send_lang_title: "Мова повідомлень",
   send_lang_tip: "Цією мовою бот пише тобі в Telegram, і посилання з повідомлень відкривають сайт цією ж мовою.",
 
@@ -498,12 +500,13 @@ const ru: CabinetTexts = {
   prefs_saved: "Сохранено",
   prefs_err: "Не удалось сохранить. Попробуй ещё раз.",
   tz_title: "Часовой пояс",
-  tz_tip: "В этом поясе показываем время в сообщениях (затмения, Новая Луна, окна удачи) и считаем час, когда их присылать.",
+  tz_tip: "В этом поясе показываем время в сообщениях (затмения, Новая Луна, окна удачи).",
   tz_default_note: "По умолчанию — Киев",
   tz_use_browser: "Взять с устройства",
   tz_now: "Сейчас у тебя",
   send_hour_title: "Время сообщений",
-  send_hour_tip: "В этот час по твоему часовому поясу (ниже) бот присылает сообщения, включённые выше: карту дня, гороскоп, Луну. Иногда они приходят чуть позже. По умолчанию — 09:00.",
+  send_hour_tip: "Пока бот присылает сообщения, включённые выше (карту дня, гороскоп, Луну), всем в одно время — каждый день в 08:00 по Киеву. Иногда они приходят чуть позже. Позже здесь можно будет выбрать свой час.",
+  send_hour_fixed: "Каждый день в 08:00 по Киеву",
   send_lang_title: "Язык сообщений",
   send_lang_tip: "На этом языке бот пишет тебе в Telegram, и ссылки из сообщений открывают сайт на этом же языке.",
 
@@ -680,12 +683,13 @@ const en: CabinetTexts = {
   prefs_saved: "Saved",
   prefs_err: "Could not save. Please try again.",
   tz_title: "Time zone",
-  tz_tip: "Times in the messages (eclipses, New Moon, windows of luck) are shown in this zone, and the hour they are sent is counted in it.",
+  tz_tip: "Times in the messages (eclipses, New Moon, windows of luck) are shown in this zone.",
   tz_default_note: "Default — Kyiv",
   tz_use_browser: "Use my device's zone",
   tz_now: "Your time now",
   send_hour_title: "Message time",
-  send_hour_tip: "At this hour in your time zone (below) the bot sends the messages switched on above: the card of the day, the horoscope, the Moon. Now and then they come a little later. Default — 09:00.",
+  send_hour_tip: "For now the bot sends the messages switched on above (the card of the day, the horoscope, the Moon) to everyone at one time: every day at 08:00 Kyiv time. Now and then they come a little later. Later you will be able to choose your own hour here.",
+  send_hour_fixed: "Every day at 08:00 Kyiv time",
   send_lang_title: "Message language",
   send_lang_tip: "The bot writes to you in Telegram in this language, and the links in its messages open the site in the same language.",
 
