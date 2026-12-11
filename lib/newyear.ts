@@ -70,8 +70,6 @@ export const ORNAMENTS: { id: OrnamentId; label: string }[] = [
 ];
 
 export interface OrnamentsConfig extends Schedule {
-  /** Android: підвіски гойдаються від нахилу й руху телефона. На ПК та iPhone гойдаються самі. */
-  motion: boolean;
   /** Які підвіски висять. На телефоні — лише куля зі сніговиком і зірка з них. */
   symbols: OrnamentId[];
 }
@@ -163,7 +161,6 @@ export const DEFAULT_NEWYEAR: NewYearConfig = {
   burst: { enabled: true, startDate: "2027-01-01", endDate: "2027-01-03" },
   ornaments: {
     enabled: true,
-    motion: true,
     symbols: ["globe", "star", "ball"],
     startDate: "2026-12-01",
     endDate: "2027-01-14",
@@ -239,7 +236,6 @@ export function normalizeNewYear(raw: unknown): NewYearConfig {
     burst: schedule(burst, D.burst),
     ornaments: {
       ...schedule(orn, D.ornaments),
-      motion: flag(orn.motion, D.ornaments.motion),
       symbols: Array.isArray(orn.symbols)
         ? ORNAMENTS.map((s) => s.id).filter((id) => (orn.symbols as unknown[]).includes(id))
         : D.ornaments.symbols,
@@ -300,7 +296,7 @@ export interface NewYearToday {
    * не далі за добу від днів салюту, бо пояси світу розходяться з Києвом менше ніж на добу.
    */
   burst: { on: boolean; startDate: string; endDate: string; greeting: Lang3 };
-  ornaments: { on: boolean; symbols: OrnamentId[]; motion: boolean };
+  ornaments: { on: boolean; symbols: OrnamentId[] };
   countdown: { on: boolean; title: Lang3; greeting: Lang3 };
   card: { on: boolean; cover: CoverId; title: Lang3; text: Lang3; button: Lang3; href: string };
 }
@@ -315,7 +311,7 @@ export function newYearToday(raw: unknown, today = studioDayISO()): NewYearToday
     sky: { on: isOn(c.sky, today), label: c.sky.label },
     wishes: { on: isOn(c.wishes, today) && list.length > 0, list, signature: c.wishes.signature, mode: c.wishes.mode },
     burst: { on: isOn(burstWide, today), startDate: c.burst.startDate, endDate: c.burst.endDate, greeting: c.countdown.greeting },
-    ornaments: { on: isOn(c.ornaments, today) && c.ornaments.symbols.length > 0, symbols: c.ornaments.symbols, motion: c.ornaments.motion },
+    ornaments: { on: isOn(c.ornaments, today) && c.ornaments.symbols.length > 0, symbols: c.ornaments.symbols },
     countdown: { on: isOn(c.countdown, today), title: c.countdown.title, greeting: c.countdown.greeting },
     card: { on: isOn(c.card, today), cover: c.card.cover, title: c.card.title, text: c.card.text, button: c.card.button, href: c.card.href },
   };

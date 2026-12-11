@@ -295,10 +295,22 @@ h1, h2, h3, h4, h5, h6 {
   50% { opacity: 0.3; }
 }
 
-/* New Year ornaments on the first screen of the home page (components/newyear/Ornaments.tsx): they barely sway, ±3°. */
+/* New Year ornaments on the first screen of the home page (components/newyear/Ornaments.tsx).
+   A slow sway with an uneven beat, up to ±4°, so no two swings are alike; each ornament
+   has its own length of it and starts at a random point. A light tremble runs over it at
+   its own pace. Together they never repeat in step (owner 2026-12-11: «у довільному форматі»). */
 @keyframes ny-sway {
-  from { rotate: -3deg; }
-  to { rotate: 3deg; }
+  0%, 100% { rotate: -2.2deg; }
+  14% { rotate: 3.4deg; }
+  27% { rotate: -1.2deg; }
+  43% { rotate: 4.2deg; }
+  58% { rotate: -3.4deg; }
+  71% { rotate: 1.6deg; }
+  86% { rotate: -1deg; }
+}
+@keyframes ny-tremble {
+  0%, 100% { rotate: -0.9deg; }
+  50% { rotate: 0.9deg; }
 }
 
 /* «Яскравість гірлянди: яскравіша» (the snow card in the admin): a warm halo, and the

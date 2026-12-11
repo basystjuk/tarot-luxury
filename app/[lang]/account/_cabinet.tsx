@@ -21,8 +21,8 @@ import type { Profile } from "@/hooks/useProfile";
 import type { ToolId } from "@/lib/tools-config";
 import { firstNameOf, sunSignOf } from "@/lib/account/profile-fields";
 import { isTelegramLoginEmail } from "@/lib/auth/telegram-login-shared";
-import { SIGN_GLYPHS } from "@/lib/astro/calculations";
 import { InfoTip } from "@/components/ui/InfoTip";
+import { ZodiacSign } from "@/components/ui/ZodiacSign";
 import { cn } from "@/lib/utils";
 import { TodayWidget } from "../_today-widget";
 import { MigrationModal } from "./_migration-modal";
@@ -33,9 +33,6 @@ import { NotificationsCard } from "./_notifications";
 import { DeleteAccount } from "./_delete-account";
 import { CARD } from "./_ui";
 import { CABINET_TEXTS, langOf } from "./_texts";
-
-/** ︎: the sign as a text glyph in the palette, not a coloured emoji. */
-const TEXT_GLYPH = "︎";
 
 interface Props {
   initialProfile: Profile | null;
@@ -69,15 +66,16 @@ export function CabinetClient({ initialProfile, email, lang: langProp, enabledTo
       <MigrationModal language={language} onImported={() => router.refresh()} />
 
       <div className="relative isolate overflow-x-clip bg-[#FDFBF7]">
-        {/* The Sun sign behind the page; it stays in view while the cards scroll by. */}
+        {/* The Sun sign behind the page; it stays in view while the cards scroll by. Fixed,
+            not sticky: on the iPhone the sticky sign shook while the page scrolled, and the
+            fixed header did not (owner's video, 2026-12-11). The footer comes right after
+            this block and slides over it. */}
         {sign != null && (
           <div aria-hidden data-no-snow className="pointer-events-none absolute inset-0 -z-10 select-none">
-            <div className="sticky top-24 flex justify-center pt-8">
+            <div className="fixed inset-x-0 top-24 flex justify-center pt-8">
               <div className="relative flex h-[19rem] w-[19rem] items-center justify-center rounded-full border border-[#C4A97A]/20 sm:h-[27rem] sm:w-[27rem]">
                 <div className="absolute inset-5 rounded-full border border-dashed border-[#C4A97A]/15" />
-                <span className="font-[family-name:var(--font-cormorant)] text-[12rem] leading-none text-[#B8883A]/[0.09] sm:text-[17rem]">
-                  {SIGN_GLYPHS[sign]}{TEXT_GLYPH}
-                </span>
+                <ZodiacSign sign={sign} strokeWidth={1} className="h-[10.5rem] w-[10.5rem] text-[#B8883A] opacity-[0.09] sm:h-[15rem] sm:w-[15rem]" />
               </div>
             </div>
           </div>
@@ -97,7 +95,7 @@ export function CabinetClient({ initialProfile, email, lang: langProp, enabledTo
                 {name && sign != null && <span aria-hidden className="text-[#C4A97A]">·</span>}
                 {sign != null && (
                   <span className="inline-flex items-center gap-1.5 text-base text-[#5C4530]">
-                    <span aria-hidden className="text-lg text-[#B8883A]">{SIGN_GLYPHS[sign]}{TEXT_GLYPH}</span>
+                    <ZodiacSign sign={sign} strokeWidth={1.75} className="h-[1.125rem] w-[1.125rem] shrink-0 text-[#B8883A]" />
                     {t.signs[sign]}
                     <InfoTip label={t.sign_tip_label}>{t.sign_tip}</InfoTip>
                   </span>
