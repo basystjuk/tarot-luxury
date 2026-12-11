@@ -65,11 +65,12 @@ export function CabinetClient({ initialProfile, email, lang: langProp, enabledTo
       {/* One-time offer to bring what this browser kept before the account existed */}
       <MigrationModal language={language} onImported={() => router.refresh()} />
 
-      <div className="relative isolate overflow-x-clip bg-[#FDFBF7]">
+      {/* No overflow clip on this block: the iPhone shook the fixed sign and the sticky
+          «Save» bar inside it while the page scrolled, and the fixed header outside it stood
+          still (owner's videos, 2026-12-11; W42). The body already stops sideways scrolling. */}
+      <div className="relative isolate bg-[#FDFBF7]">
         {/* The Sun sign behind the page; it stays in view while the cards scroll by. Fixed,
-            not sticky: on the iPhone the sticky sign shook while the page scrolled, and the
-            fixed header did not (owner's video, 2026-12-11). The footer comes right after
-            this block and slides over it. */}
+            not sticky (PR #58). The footer comes right after this block and slides over it. */}
         {sign != null && (
           <div aria-hidden data-no-snow className="pointer-events-none absolute inset-0 -z-10 select-none">
             <div className="fixed inset-x-0 top-24 flex justify-center pt-8">
