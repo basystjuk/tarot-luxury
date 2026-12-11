@@ -29,6 +29,20 @@ import { ALL_TOOL_IDS, toolsOrder, withToolAt } from "../tools-config";
 import { jsonLd } from "../seo/json-ld";
 import { lowestPrice } from "../data/services";
 import { DEFAULT_SNOW, normalizeSnow, snowNow } from "../snow";
+import {
+  DEFAULT_NEWYEAR,
+  anyNewYear,
+  cardHref,
+  dayIn,
+  inLang,
+  isOn,
+  lastFestiveDay,
+  midnightIn,
+  newYearToday,
+  normalizeNewYear,
+  validZone,
+  yearArcana,
+} from "../newyear";
 import { validateContent } from "../content-validation";
 
 function eq(label: string, actual: unknown, expected: unknown) {
@@ -201,12 +215,78 @@ function snow() {
     startDate: DEFAULT_SNOW.startDate,
     amount: DEFAULT_SNOW.amount,
     decor: DEFAULT_SNOW.decor,
+    garlandWave: DEFAULT_SNOW.garlandWave,
+    garlandBright: DEFAULT_SNOW.garlandBright,
   });
+  eq("snow: the garland wave and the brighter bulbs are on until switched off", [normalizeSnow(winter).garlandWave, normalizeSnow({ ...winter, garlandBright: false }).garlandBright], [true, false]);
   eq("snow: decorations are on until switched off", [normalizeSnow(winter).decor, normalizeSnow({ ...winter, decor: false }).decor], [true, false]);
   const errors = (doc: Record<string, unknown>) => validateContent(doc).filter((i) => i.severity === "error").map((i) => i.message);
   eq("days in the wrong order block saving", errors({ snow: { ...winter, endDate: "2026-12-01" } }), ["Сніг: дата початку пізніше за дату кінця"]);
   eq("an empty day blocks saving", errors({ celebration: { startDate: "", endDate: "2026-07-21" } }), ["Святкова анімація: вкажіть обидві дати"]);
   eq("correct days pass", errors({ snow: winter }), []);
+}
+
+function newYear() {
+  const on = (day: string) => {
+    const t = newYearToday(undefined, day);
+    return [t.ornaments.on, t.sky.on, t.countdown.on, t.card.on, t.wishes.on];
+  };
+  const days = ["2026-11-30", "2026-12-01", "2026-12-21", "2027-01-01", "2027-01-03", "2027-01-04", "2027-01-14", "2027-01-15"];
+  eq("newyear: nothing saved → the agreed days (ornaments, sky, countdown, card, wishes)", days.map(on), [
+    [false, false, false, false, false],
+    [true, true, false, false, false],
+    [true, true, true, true, false],
+    [true, true, true, true, true],
+    [true, true, true, true, true],
+    [true, true, false, true, true],
+    [true, true, false, true, true],
+    [false, false, false, false, false],
+  ]);
+  eq(
+    "newyear: the burst is sent a day either side, the browser decides by the person's own day",
+    ["2026-12-30", "2026-12-31", "2027-01-04", "2027-01-05"].map((day) => newYearToday(undefined, day).burst.on),
+    [false, true, true, false],
+  );
+  eq("newyear: the snowflake is in the header while anything festive is on", [anyNewYear(newYearToday(undefined, "2026-11-30")), anyNewYear(newYearToday(undefined, "2026-12-01"))], [false, true]);
+  eq("newyear: switched off", newYearToday({ countdown: { enabled: false } }, "2026-12-25").countdown.on, false);
+  const broken = normalizeNewYear({ countdown: { startDate: "21.12.2026", enabled: "yes", title: { uk: 5, ru: "До", en: "" } }, card: { cover: "none" }, logo: { period: 7 }, wishes: { mode: "often", list: "five" } });
+  eq("newyear: broken fields fall back one by one, typed text stays", [broken.countdown.startDate, broken.countdown.enabled, broken.countdown.title, broken.card.cover, broken.logo.period, broken.wishes.mode, broken.wishes.list.length], [
+    DEFAULT_NEWYEAR.countdown.startDate,
+    true,
+    { uk: DEFAULT_NEWYEAR.countdown.title.uk, ru: "До", en: "" },
+    "aqua",
+    9,
+    "visit",
+    5,
+  ]);
+  const cleared = normalizeNewYear({ sky: { startDate: "" } }).sky;
+  eq("newyear: a day cleared in the admin stays empty and is off", [cleared.startDate, isOn(cleared, "2026-12-25")], ["", false]);
+  eq("newyear: empty wishes are not sent to the site", newYearToday({ wishes: { list: [{ uk: " ", ru: "", en: "" }, { uk: "Тепла", ru: "", en: "" }] } }, "2027-01-02").wishes.list.length, 1);
+  eq("newyear: a missing translation shows Ukrainian", inLang({ uk: "Тепла", ru: "", en: " " }, "en"), "Тепла");
+  eq(
+    "newyear: the card's link gets the page's language",
+    ["/studio/year-forecast", "https://example.com/x", "/uk/studio", "studio", "//example.com", "/"].map((h) => cardHref(h, "en")),
+    ["/en/studio/year-forecast", "https://example.com/x", "/uk/studio", "/en/studio/year-forecast", "/en/studio/year-forecast", "/en"],
+  );
+  eq(
+    "newyear: midnight of 1 January in the person's zone",
+    ["Europe/Kyiv", "America/New_York", "Asia/Kolkata", "Pacific/Auckland"].map((z) => new Date(midnightIn("2027-01-01", z)).toISOString()),
+    ["2026-12-31T22:00:00.000Z", "2027-01-01T05:00:00.000Z", "2026-12-31T18:30:00.000Z", "2026-12-31T11:00:00.000Z"],
+  );
+  eq("newyear: an unknown zone is not used", [validZone("Mars/Olympus"), validZone("Europe/Kyiv"), validZone(null)], [null, "Europe/Kyiv", null]);
+  eq("newyear: the person's day", [dayIn(Date.UTC(2026, 11, 31, 23), "Europe/Kyiv"), dayIn(Date.UTC(2026, 11, 31, 23), "America/New_York")], ["2027-01-01", "2026-12-31"]);
+  eq("newyear: 2 + 0 + 2 + 7 = 11, a big sum is added up again", [yearArcana(2027), yearArcana(1999).sum], [{ digits: [2, 0, 2, 7], sum: 11 }, 10]);
+  eq("newyear: the last festive day", [lastFestiveDay(undefined), lastFestiveDay({ card: { endDate: "2027-01-20" } })], ["2027-01-14", "2027-01-20"]);
+
+  const errors = (doc: Record<string, unknown>) => validateContent(doc).filter((i) => i.severity === "error").map((i) => i.message);
+  const warnings = (doc: Record<string, unknown>) =>
+    validateContent(doc).filter((i) => i.severity === "warning" && i.section === "celebration").map((i) => i.message);
+  eq("newyear: the agreed settings pass", [errors({ newyear: DEFAULT_NEWYEAR }), warnings({ newyear: DEFAULT_NEWYEAR })], [[], []]);
+  eq("newyear: days in the wrong order block saving", errors({ newyear: { countdown: { startDate: "2027-01-05", endDate: "2027-01-03" } } }), ["Тихий відлік: дата початку пізніше за дату кінця"]);
+  eq("newyear: an empty day blocks saving", errors({ newyear: { burst: { startDate: "" } } }), ["Золотий салют: вкажіть обидві дати"]);
+  eq("newyear: a link that is not a page blocks saving", errors({ newyear: { card: { href: "javascript:alert(1)" } } }), ["«Карта 2027»: посилання має починатися з / або https://"]);
+  eq("newyear: a wish without Ukrainian blocks saving", errors({ newyear: { wishes: { list: [{ uk: "", ru: "Тепла", en: "" }] } } }), ["Побажання №1: немає тексту українською"]);
+  eq("newyear: a missing translation only warns", warnings({ newyear: { sky: { label: { uk: "Загадайте бажання", ru: "", en: "Make a wish" } } } }), ["Зоряний футер, напис: не перекладено російською"]);
 }
 
 function seo() {
@@ -267,6 +347,7 @@ function prices() {
   studio();
   toolOrder();
   snow();
+  newYear();
   seo();
   console.log("\ncontent sanity checks done");
 })();

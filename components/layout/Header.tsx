@@ -9,11 +9,19 @@ import { cn } from "@/lib/utils";
 import { useLanguage } from '@/hooks/useLanguage';
 import { useModal } from '@/contexts/ModalContext';
 import SnowSwitch from '@/components/snow/SnowSwitch';
-import { Garland } from '@/components/snow/WinterDecor';
+import { Garland, type GarlandLook } from '@/components/snow/WinterDecor';
 import { AccountButton, AccountMenuLink } from './AccountButton';
+import LogoName from './LogoName';
 import type { SnowAmount } from '@/lib/snow';
+import type { LogoConfig } from '@/lib/newyear';
 
-export default function Header({ snow, decor }: { snow: SnowAmount | null; decor: boolean }) {
+export default function Header({ snow, decor, festive, garland, logo }: {
+  snow: SnowAmount | null;
+  decor: boolean;
+  festive: boolean;
+  garland: GarlandLook;
+  logo: LogoConfig;
+}) {
   const { t, language, setLanguage } = useLanguage();
   const { openBooking } = useModal();
   const pathname = usePathname();
@@ -110,13 +118,12 @@ export default function Header({ snow, decor }: { snow: SnowAmount | null; decor
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 flex items-center justify-between h-20">
           {/* Logo */}
           <Link href={`/${language}`} className="flex flex-col items-center leading-none group">
-            <span
-              data-birthday-glow
-              className="text-2xl tracking-wide text-[#1C1512] transition-colors group-hover:text-[#B8883A]"
+            <LogoName
+              logo={logo}
+              className="text-2xl tracking-wide text-[#1C1512] transition-colors group-hover:text-[#B8883A] group-hover:[--sheen-base:#B8883A]"
               style={{ fontFamily: "var(--font-cormorant, 'Cormorant Garamond')", fontWeight: 400 }}
-            >
-              Ellen Soul
-            </span>
+              starClassName="-right-3 -top-1.5 size-[11px]"
+            />
             <span
               className="text-[10px] tracking-[0.18em] uppercase text-[#7A6A58] mt-0.5"
               style={{ fontFamily: "var(--font-jost, 'Jost')", fontWeight: 400 }}
@@ -164,6 +171,7 @@ export default function Header({ snow, decor }: { snow: SnowAmount | null; decor
             </div>
             <SnowSwitch
               scheduled={snow}
+              festive={festive}
               className="hidden lg:inline-flex -mx-2 p-2 text-[#B8883A] hover:text-[#1C1512] aria-[pressed=false]:text-[#7A6A58]"
             />
             {/* The cabinet: in the bar from `sm` up; on phones it is the first
@@ -187,7 +195,7 @@ export default function Header({ snow, decor }: { snow: SnowAmount | null; decor
           </div>
         </div>
       </header>
-      <Garland scheduled={snow} decor={decor} />
+      <Garland scheduled={snow} decor={decor} look={garland} />
 
       {/* Mobile Overlay */}
       <AnimatePresence>
@@ -262,6 +270,7 @@ export default function Header({ snow, decor }: { snow: SnowAmount | null; decor
                   ))}
                   <SnowSwitch
                     scheduled={snow}
+                    festive={festive}
                     menu
                     onSwitch={() => setMenuOpen(false)}
                     className="ml-auto inline-flex min-h-11 gap-2 pl-4 text-[#C9A96E] hover:text-white/80 aria-[pressed=false]:text-white/50"

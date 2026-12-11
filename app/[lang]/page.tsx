@@ -1,6 +1,8 @@
 import type { Language } from "@/lib/i18n/translations";
 import { visibleStudioTools } from "@/lib/data/studio-tools";
 import { getCachedPublicContent, getPublicServices } from "@/lib/public-content";
+import { newYearToday } from "@/lib/newyear";
+import { normalizeSnow, snowNow } from "@/lib/snow";
 import HomePageClient from "./HomePageClient";
 
 // Hero photo is served as a static asset (4 pre-generated sizes in /public).
@@ -14,6 +16,16 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
   const { lang: raw } = await params;
   const lang: Language = raw === "ru" || raw === "en" ? raw : "uk";
   // The same cards as in Soul Studio: one list, one order, set in the admin.
-  const tools = visibleStudioTools(await getCachedPublicContent(), lang);
-  return <HomePageClient photoUrl={HERO_PHOTO} tools={tools} services={await getPublicServices()} />;
+  const content = await getCachedPublicContent();
+  const tools = visibleStudioTools(content, lang);
+  return (
+    <HomePageClient
+      photoUrl={HERO_PHOTO}
+      tools={tools}
+      services={await getPublicServices()}
+      newYear={newYearToday(content.newyear)}
+      snow={snowNow(content.snow)}
+      decor={normalizeSnow(content.snow).decor}
+    />
+  );
 }

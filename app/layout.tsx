@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Jost } from "next/font/google";
+import { Cormorant_Garamond, Jost, Noto_Serif_Display } from "next/font/google";
 import Script from "next/script";
 import { headers } from "next/headers";
 import "./globals.css";
@@ -16,8 +16,11 @@ import CelebrationOverlay from '@/components/celebration/CelebrationOverlay';
 import BirthdayAtmosphere from '@/components/celebration/BirthdayAtmosphere';
 import BrowserSignals from '@/components/celebration/BrowserSignals';
 import Snow from '@/components/snow/Snow';
+import { EARLY_SNOW_SCRIPT } from '@/components/snow/early';
+import Burst from '@/components/newyear/Burst';
 import { getCachedPublicContent, getLowestServicePrice } from '@/lib/public-content';
 import { normalizeSnow, snowNow } from '@/lib/snow';
+import { anyNewYear, newYearToday } from '@/lib/newyear';
 // Vercel Analytics disabled — PostHog (Phase Б) is our product analytics
 // and Hobby plan's Vercel Analytics has a 1500-event/month cap that's
 // useless for any real traffic. Re-enable only if upgrading to Pro AND
@@ -37,6 +40,19 @@ const jost = Jost({
   weight: ["300", "400", "500", "600"],
   variable: "--font-jost",
   display: "swap",
+});
+
+// Numbers and holiday lines of the New Year decor: the countdown, «Карта 2027», the
+// burst, the wishes (`font-display`, globals.css). Its digits stand on the line and are
+// of one width; Cormorant's drop below it (owner, 2026-12-09). Not preloaded: only that
+// decor uses it, so the other pages do not wait for it.
+const notoDisplay = Noto_Serif_Display({
+  subsets: ["latin", "cyrillic"],
+  weight: ["400"],
+  style: ["normal", "italic"],
+  variable: "--font-noto-display",
+  display: "swap",
+  preload: false,
 });
 
 // "From $X" follows the admin prices, as in every [lang] layout: this text is
@@ -106,14 +122,21 @@ export default async function RootLayout({
   // routes without a locale prefix (e.g. /admin).
   const [hdrs, content] = await Promise.all([headers(), getCachedPublicContent()]);
   const snow = snowNow(content.snow);
+  const snowConfig = normalizeSnow(content.snow);
   // Garland, sleigh and snowman: on the same days as the snow, unless switched off in the admin.
-  const decor = normalizeSnow(content.snow).decor;
+  const decor = snowConfig.decor;
+  const garland = { wave: snowConfig.garlandWave, bright: snowConfig.garlandBright };
+  // New Year 2027 (lib/newyear.ts): the logo's shine, the footer's sky and wishes, the burst.
+  const newYear = newYearToday(content.newyear);
+  // The snowflake in the header turns off all the New Year decor, so it is there
+  // while any of it is on, not only on the snow days.
+  const festive = snow !== null || anyNewYear(newYear);
   const xLocale = hdrs.get("x-locale");
   const lang = xLocale === "ru" || xLocale === "en" ? xLocale : "uk";
   return (
     <html
       lang={lang}
-      className={`${cormorant.variable} ${jost.variable} h-full antialiased`}
+      className={`${cormorant.variable} ${jost.variable} ${notoDisplay.variable} h-full antialiased`}
       // Smooth scrolling (globals.css) is for scrolls within a page: Next 16 jumps to
       // the top of a new page at once only with this attribute (BACKLOG W25).
       data-scroll-behavior="smooth"
@@ -122,6 +145,10 @@ export default async function RootLayout({
         {/* Daily card: when today's card is already in this browser, hides the
             form before the first paint (BACKLOG W24). Does nothing on other pages. */}
         <script dangerouslySetInnerHTML={{ __html: TODAY_HINT_SCRIPT }} />
+        {/* Snow switched off by the visitor: hides the New Year decor before the first
+            paint; on the visit's first page lets the garland light up as a wave
+            (components/snow/early.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: EARLY_SNOW_SCRIPT }} />
         {/* dns-prefetch only: GTM/GA are deferred (strategy=lazyOnload), full
             preconnect would waste connection budget for the LCP critical path.
             next/font handles font preconnects automatically; Blob is fetched
@@ -134,15 +161,16 @@ export default async function RootLayout({
         <PostHogProvider>
           <LanguageProvider>
             <ModalProvider>
-              <Header snow={snow} decor={decor} />
+              <Header snow={snow} decor={decor} festive={festive} garland={garland} logo={newYear.logo} />
               <main className="flex-1">{children}</main>
-              <Footer snow={snow} decor={decor} />
+              <Footer snow={snow} decor={decor} logo={newYear.logo} sky={newYear.sky} wishes={newYear.wishes} />
               <BookingModal />
               <QuickContactModal />
               <BirthdayAtmosphere />
               <CelebrationOverlay />
               <BrowserSignals />
               <Snow scheduled={snow} />
+              <Burst burst={newYear.burst} />
             </ModalProvider>
           </LanguageProvider>
         </PostHogProvider>

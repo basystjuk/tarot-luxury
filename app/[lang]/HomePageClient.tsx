@@ -12,6 +12,11 @@ import * as Accordion from "@radix-ui/react-accordion";
 import { useLanguage } from '@/hooks/useLanguage';
 import type { StudioToolItem } from "@/lib/data/studio-tools";
 import type { ServiceItem } from "@/lib/data/services";
+import type { NewYearToday } from "@/lib/newyear";
+import type { SnowAmount } from "@/lib/snow";
+import Ornaments from "@/components/newyear/Ornaments";
+import Countdown from "@/components/newyear/Countdown";
+import YearCard from "@/components/newyear/YearCard";
 
 /**
  * The prices come from the server (page.tsx) as edited in the admin, so the
@@ -19,10 +24,15 @@ import type { ServiceItem } from "@/lib/data/services";
  * here in the browser: until then the page showed the code defaults, the $20
  * price among them.
  */
-export default function HomePageClient({ photoUrl, tools, services: apiServices }: {
+export default function HomePageClient({ photoUrl, tools, services: apiServices, newYear, snow, decor }: {
   photoUrl: string;
   tools: StudioToolItem[];
   services: ServiceItem[];
+  /** New Year 2027 decor of the home page (lib/newyear.ts): ornaments, countdown, «Карта 2027». */
+  newYear: NewYearToday;
+  /** For the garland the ornaments hang on (root layout passes the same to the header). */
+  snow: SnowAmount | null;
+  decor: boolean;
 }) {
   const { language } = useLanguage();
   const isRu = language === 'ru';
@@ -87,6 +97,8 @@ export default function HomePageClient({ photoUrl, tools, services: apiServices 
           <svg width="48" height="48" viewBox="0 0 48 48" fill="none"><path d="M24 2 L24 46 M2 24 L46 24" stroke="#C4A97A" strokeWidth="0.75"/><circle cx="24" cy="24" r="8" stroke="#C4A97A" strokeWidth="0.75"/></svg>
         </div>
 
+        <Ornaments on={newYear.ornaments.on} config={newYear.ornaments} snow={snow} decor={decor} />
+
         <div className="relative z-10 w-full max-w-6xl mx-auto px-6 lg:px-10 pt-28 pb-20">
           {/* Tag — NO motion: above-the-fold, must render synchronously */}
           <div className="text-center mb-10">
@@ -144,6 +156,9 @@ export default function HomePageClient({ photoUrl, tools, services: apiServices 
                   </span>
                 ))}
               </div>
+
+              {/* New Year countdown on wide screens; on phones it stands under the photo */}
+              <Countdown countdown={newYear.countdown} wide className="mt-[22px] hidden lg:block" />
             </div>
 
             {/* Right — photo (order-1 on mobile so it appears first). NO motion wrapper: LCP must render immediately */}
@@ -158,7 +173,7 @@ export default function HomePageClient({ photoUrl, tools, services: apiServices 
 
               {/* Photo */}
               <div className="flex flex-col items-center gap-3">
-                <div className="relative w-[280px] h-[370px] lg:w-[310px] lg:h-[410px] rounded-3xl overflow-hidden shadow-[0_24px_80px_rgba(196,169,122,0.3)] bg-[#EDE5D4]">
+                <div data-hero-photo className="relative w-[280px] h-[370px] lg:w-[310px] lg:h-[410px] rounded-3xl overflow-hidden shadow-[0_24px_80px_rgba(196,169,122,0.3)] bg-[#EDE5D4]">
                   <HeroPhoto
                     photoUrl={photoUrl}
                     alt="Ellen Soul — таролог онлайн"
@@ -171,6 +186,7 @@ export default function HomePageClient({ photoUrl, tools, services: apiServices 
                 <div className="px-5 py-2 rounded-full border border-[rgba(196,169,122,0.35)] bg-white/60 backdrop-blur-sm">
                   <p className="text-[#C4A97A] text-xs tracking-[0.18em] uppercase">Ellen Soul · Tarot</p>
                 </div>
+                <Countdown countdown={newYear.countdown} wide={false} className="lg:hidden" />
               </div>
             </div>
           </div>
@@ -181,6 +197,9 @@ export default function HomePageClient({ photoUrl, tools, services: apiServices 
           <ChevronDown size={20} />
         </div>
       </section>
+
+      {/* ── New Year 2027: «Карта 2027», right after the first screen ── */}
+      <YearCard card={newYear.card} />
 
       <GoldDivider />
 

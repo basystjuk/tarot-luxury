@@ -21,7 +21,7 @@ import {
   type ButtonHTMLAttributes,
   type ReactNode,
 } from "react";
-import { ArrowUpRight, ChevronDown, ChevronUp, CircleCheck, Info, Loader2, Trash2, TriangleAlert, X, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown, ChevronUp, CircleCheck, Info, Loader2, Trash2, TriangleAlert, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
@@ -449,6 +449,66 @@ export function SwitchRow({
         {description && <p className="mt-0.5 text-xs leading-relaxed text-[var(--muted)]">{description}</p>}
       </div>
       <Switch checked={checked} onChange={onChange} label={label} disabled={disabled} />
+    </div>
+  );
+}
+
+// ── Choices ───────────────────────────────────────────────────────────────
+
+const chipVariants = cva(
+  "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors sm:min-h-9 " +
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold-400)] focus-visible:ring-offset-2",
+  {
+    variants: {
+      pressed: {
+        true: "border-[var(--success)]/35 bg-[var(--success)]/5 text-[var(--warm-900)]",
+        false: "border-[var(--sand-200)] bg-white text-[var(--muted)] hover:border-[var(--sand-400)] hover:text-[var(--warm-900)]",
+      },
+    },
+    defaultVariants: { pressed: false },
+  },
+);
+
+/** One of several things that are each on or off, as a pill; a check mark while it is on. */
+export function ToggleChip({ pressed, onChange, children }: { pressed: boolean; onChange: (next: boolean) => void; children: ReactNode }) {
+  return (
+    <button type="button" aria-pressed={pressed} onClick={() => onChange(!pressed)} className={chipVariants({ pressed })}>
+      {pressed && <Check size={14} className="text-[var(--success)]" aria-hidden />}
+      {children}
+    </button>
+  );
+}
+
+/** One picture of several to choose from (a card's back, say): a gold ring marks the chosen one. */
+export function PictureChoice({ label, selected, onSelect, children }: { label: string; selected: boolean; onSelect: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-pressed={selected}
+      title={label}
+      onClick={onSelect}
+      className={cn(
+        "block h-[100px] w-[58px] shrink-0 overflow-hidden rounded-[7px] transition-shadow",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold-400)] focus-visible:ring-offset-4",
+        selected
+          ? "shadow-[0_0_0_2px_#fff,0_0_0_4px_var(--gold-500),0_6px_16px_rgba(28,21,18,0.2)]"
+          : "shadow-[0_4px_12px_rgba(28,21,18,0.16)] hover:shadow-[0_6px_16px_rgba(28,21,18,0.24)]",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** A heading between groups of cards on one page. */
+export function SectionHeading({ title, description }: { title: string; description?: ReactNode }) {
+  return (
+    <div className="pt-2 sm:pt-4">
+      <h2 className="text-2xl leading-tight sm:text-[1.75rem]" style={{ fontFamily: "var(--font-cormorant)", fontWeight: 500 }}>
+        {title}
+      </h2>
+      {description && <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-[var(--muted)]">{description}</p>}
     </div>
   );
 }
