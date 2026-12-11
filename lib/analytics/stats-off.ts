@@ -13,6 +13,16 @@ export function statsOffHere(): boolean {
   }
 }
 
+/**
+ * Фільтр PostHog `before_send`: подію з вимкненого браузера викидаємо. Потрібен для вкладок
+ * сайту, відкритих ще до натискання кнопки: там PostHog уже працює й сам надсилає кліки
+ * (autocapture) і виходи зі сторінки ($pageleave), повз `track()`. Прапорець читаємо щоразу,
+ * тож вкладка замовкає одразу, без перезавантаження.
+ */
+export function dropWhenStatsOff<T>(event: T): T | null {
+  return statsOffHere() ? null : event;
+}
+
 export function setStatsOffHere(off: boolean): void {
   try {
     if (off) window.localStorage.setItem(STATS_OFF_KEY, "1");

@@ -60,7 +60,7 @@
  */
 
 import posthog from "posthog-js";
-import { statsOffHere } from "./stats-off";
+import { dropWhenStatsOff, statsOffHere } from "./stats-off";
 
 /**
  * PostHog stays off without a key, and in a browser the owner left out of the
@@ -91,6 +91,8 @@ export function initPostHog(): void {
     // bugs, but eats both PostHog's event budget and the user's bandwidth.
     // Re-enable per-incident by setting NEXT_PUBLIC_POSTHOG_REPLAY=1.
     disable_session_recording: process.env.NEXT_PUBLIC_POSTHOG_REPLAY !== "1",
+    // A tab opened before «Не рахувати цей браузер» was pressed sends nothing from then on.
+    before_send: dropWhenStatsOff,
     loaded: () => {
       initialised = true;
     },
