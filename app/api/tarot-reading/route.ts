@@ -8,20 +8,15 @@ import { getMeaning } from "@/lib/data/tarot-meanings";
 import { canonReading, loadCanon } from "@/lib/data/tarot-canon";
 import { TAROT_CARDS, getCardName } from "@/lib/data/tarot-cards";
 import { clientIp, consumeDailyQuota } from "@/lib/rate-limit";
-import { cleanText, readJsonBody } from "@/lib/request-limits";
+import { cleanText, readJsonBody, TAROT_READINGS_PER_ADDRESS } from "@/lib/request-limits";
 
 export const maxDuration = 30;
 
 // Anonymous endpoint, small bodies only.
 const BODY_LIMIT_BYTES = 4 * 1024;
 
-/**
- * Personal readings a Kyiv day from one network address (owner, 2026-12-05).
- * Not one: a home Wi-Fi or a mobile operator gives many people the same
- * address, and the browser already keeps one card per device a day. The cap
- * only stops a single address from spending everybody's AI quota.
- */
-const READINGS_PER_ADDRESS = 20;
+/** Personal readings a Kyiv day from one network address: see lib/request-limits.ts. */
+const READINGS_PER_ADDRESS = TAROT_READINGS_PER_ADDRESS;
 
 type Lang = "uk" | "ru" | "en";
 

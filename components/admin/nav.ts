@@ -4,6 +4,7 @@ import {
   Brain,
   CircleHelp,
   Clapperboard,
+  Gauge,
   History,
   House,
   Images,
@@ -78,6 +79,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: "/admin/celebration", label: "Сніг і свята", icon: Snowflake, section: "celebration" },
       { href: "/admin/history", label: "Історія версій", icon: History },
+      { href: "/admin/limits", label: "Ліміти сервісів", icon: Gauge },
       { href: "/admin/settings", label: "Налаштування і стан", icon: Settings },
     ],
   },
