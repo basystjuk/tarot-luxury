@@ -7,6 +7,7 @@ import { adminFetch } from "@/components/admin/admin-fetch";
 import { AiDownNotice, aiIsDown, useAiStatus } from "@/components/admin/ai-status";
 import { AudienceCard } from "@/components/admin/audience";
 import { useAdminContent } from "@/components/admin/content-context";
+import { LimitsAlert } from "@/components/admin/limits-alert";
 import { formatAgo, plural } from "@/components/admin/format";
 import { SECTION_HREF } from "@/components/admin/nav";
 import { Badge, Card, Notice, PageHeader, Skeleton } from "@/components/admin/ui";
@@ -62,6 +63,8 @@ export default function DashboardPage() {
           Збережіть їх кнопкою внизу екрана або Ctrl/⌘+S.
         </Notice>
       )}
+
+      <LimitsAlert className="mb-6" />
 
       <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
         <Card title="Контент" className="lg:col-span-2">
