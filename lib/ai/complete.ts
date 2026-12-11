@@ -172,3 +172,41 @@ export async function checkAi(fresh = false): Promise<AiHealth[]> {
   health = { at: Date.now(), data };
   return data;
 }
+
+// ── Ліміти Groq для вкладки «Ліміти сервісів» ─────────────────────────────
+
+export interface RateLimitProbe {
+  model: string;
+  status: number;
+  /** x-ratelimit-limit-requests / remaining-requests: запити за добу (RPD). */
+  requestsPerDay: number;
+  requestsLeft: number;
+  /** x-ratelimit-limit-tokens: токени за хвилину (TPM). */
+  tokensPerMinute: number;
+}
+
+/** Одне крихітне запитання кожній моделі Groq, щоб прочитати заголовки лімітів (console.groq.com/docs/rate-limits). */
+export async function probeGroqLimits(): Promise<RateLimitProbe[]> {
+  const key = apiKey("groq");
+  if (!key) return [];
+  const prompt: Prompt = { system: "Answer with one word.", user: "Say: ok", maxTokens: 20, temperature: 0 };
+  const out: RateLimitProbe[] = [];
+  for (const model of AI_MODELS.filter((m) => m.provider === "groq")) {
+    const res = await fetch(ENDPOINTS.groq.url, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify(requestBody(model, prompt)),
+      signal: AbortSignal.timeout(10_000),
+    });
+    await res.body?.cancel();
+    const n = (h: string) => Number(res.headers.get(h));
+    out.push({
+      model: model.id,
+      status: res.status,
+      requestsPerDay: n("x-ratelimit-limit-requests"),
+      requestsLeft: n("x-ratelimit-remaining-requests"),
+      tokensPerMinute: n("x-ratelimit-limit-tokens"),
+    });
+  }
+  return out;
+}

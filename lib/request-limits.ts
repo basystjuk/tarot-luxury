@@ -5,6 +5,22 @@
 
 import { NextResponse } from "next/server";
 
+/**
+ * Our own per-visitor limits. Kept here so the admin «Ліміти сервісів» tab
+ * shows the same numbers the routes use.
+ *
+ * Personal readings a Kyiv day from one network address (owner, 2026-12-05).
+ * Not one: a home Wi-Fi or a mobile operator gives many people the same
+ * address, and the browser already keeps one card per device a day. The cap
+ * only stops a single address from spending everybody's AI quota.
+ */
+export const TAROT_READINGS_PER_ADDRESS = 20;
+/** Booking-form messages an hour from one address. */
+export const LEADS_PER_HOUR = 5;
+/** Admin sign-in attempts per address per window. */
+export const ADMIN_LOGIN_ATTEMPTS = 10;
+export const ADMIN_LOGIN_WINDOW_SECONDS = 15 * 60;
+
 /** Comfortably above the largest payload the Studio tools send. */
 export const AI_BODY_LIMIT_BYTES = 16 * 1024;
 

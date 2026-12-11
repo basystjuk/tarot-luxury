@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminPassword, setAdminSessionCookie } from "@/lib/admin-auth";
 import { safeEqual } from "@/lib/admin-session";
 import { clientIp, consumeRateLimit } from "@/lib/rate-limit";
-import { readJsonBody } from "@/lib/request-limits";
+import { ADMIN_LOGIN_ATTEMPTS, ADMIN_LOGIN_WINDOW_SECONDS, readJsonBody } from "@/lib/request-limits";
 
-const MAX_ATTEMPTS = 10;
-const WINDOW_SECONDS = 15 * 60;
+const MAX_ATTEMPTS = ADMIN_LOGIN_ATTEMPTS;
+const WINDOW_SECONDS = ADMIN_LOGIN_WINDOW_SECONDS;
 const NO_STORE = { "Cache-Control": "no-store" };
 
 /** POST { password } — checks the password on the server and opens a session. */

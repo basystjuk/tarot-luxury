@@ -1,0 +1,42 @@
+# Refreshes the admin «Ліміти сервісів» table right after every successful
+# production deploy. Vercel reports each deploy to GitHub as a deployment
+# with a status; this runs on the "success" status of the Production one.
+#
+# The daily refresh is a Vercel cron (vercel.json). The admin page also
+# refreshes the table itself when it was made on an older deploy, so a
+# missed run here only means the numbers wait for the next admin visit.
+#
+# Uses the same repository secret CRON_SECRET as notifications-hourly.yml.
+name: Service limits after deploy
+
+on:
+  deployment_status:
+
+permissions: {}
+
+concurrency:
+  group: service-limits-after-deploy
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    if: github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Refresh the limits snapshot
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::warning::The repository secret CRON_SECRET is not set: nothing called."
+            exit 0
+          fi
+          # The domain switches to the new deploy a moment after "success".
+          sleep 30
+          code=$(curl -sS -o response.json -w '%{http_code}' --max-time 60 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://ellen-soul.com/api/cron/service-limits?after=deploy")
+          echo "HTTP $code"
+          cat response.json; echo
+          [ "$code" = "200" ]

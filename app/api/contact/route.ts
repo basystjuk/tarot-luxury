@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { DEFAULT_SERVICES, type ServiceItem } from "@/lib/data/services";
 import { loadPublicContent } from "@/lib/public-content";
 import { clientIp, consumeRateLimit } from "@/lib/rate-limit";
-import { cleanText, readJsonBody } from "@/lib/request-limits";
+import { cleanText, LEADS_PER_HOUR, readJsonBody } from "@/lib/request-limits";
 
-const MAX_LEADS_PER_HOUR = 5;
+const MAX_LEADS_PER_HOUR = LEADS_PER_HOUR;
 const BODY_LIMIT_BYTES = 16 * 1024;
 
 export async function POST(req: NextRequest) {
