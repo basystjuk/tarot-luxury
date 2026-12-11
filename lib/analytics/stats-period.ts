@@ -17,6 +17,9 @@ export interface StatsRange {
 /** Готові періоди: стільки останніх днів разом із сьогоднішнім. */
 export const PERIOD_PRESETS = [1, 7, 30, 90] as const;
 
+/** Що показано, коли статистику щойно відкрили: «День», тобто сьогодні (рішення власника 2026-12-11). */
+export const DEFAULT_PERIOD_DAYS = 1;
+
 export type StatsUnit = "hour" | "day" | "month";
 
 /** День, коли на сайті зʼявилась аналітика: раніше рахувати нічого. */
