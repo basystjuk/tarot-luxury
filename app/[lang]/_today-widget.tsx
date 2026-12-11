@@ -19,7 +19,8 @@ import Image from "next/image";
 import { Sparkles, MoonStar, Hash, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/useLanguage";
-import { SIGNS_UA, SIGNS_EN, SIGN_GLYPHS } from "@/lib/astro/calculations";
+import { SIGNS_UA, SIGNS_EN } from "@/lib/astro/calculations";
+import { ZodiacSign } from "@/components/ui/ZodiacSign";
 import { useProfile, type Profile } from "@/hooks/useProfile";
 import { firstNameOf } from "@/lib/account/profile-fields";
 import { lunarState, type PhaseKey } from "@/lib/astro/moon-state";
@@ -290,9 +291,10 @@ export function TodayWidget({ enabled, embedded = false }: { enabled: ToolId[]; 
           <div className={cn("grid gap-4", GRID_COLS[blocks])}>
             {showMoon && (
               <Block icon={<MoonStar size={12} aria-hidden />} label={t.moon_in}>
-                <p className="text-xl text-[#1C1512]" style={SERIF}>
-                  {/* \uFE0E: the sign as a text glyph in the palette, not a purple emoji */}
-                  {SIGN_GLYPHS[moon.signIdx]}{"\uFE0E"} {signNames[moon.signIdx]}
+                <p className="flex items-center gap-1.5 text-xl text-[#1C1512]" style={SERIF}>
+                  {/* A drawing, not the glyph: iPhones show the glyph as a coloured emoji, even with \uFE0E */}
+                  <ZodiacSign sign={moon.signIdx} strokeWidth={1.75} className="h-[0.9em] w-[0.9em] shrink-0" />
+                  {signNames[moon.signIdx]}
                 </p>
                 <p className="text-xs text-[#7A6A58] mt-0.5">{phaseLabel}</p>
               </Block>

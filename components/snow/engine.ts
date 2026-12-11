@@ -21,6 +21,15 @@ const AMOUNT: Record<SnowAmount, { flakes: number; drift: number }> = {
 /** How far outside the window drifts are kept ready, px. */
 const MARGIN = 160;
 
+/**
+ * Screen pixels per CSS pixel the snow is drawn for, at most. Phones have 3:
+ * drawn for 2, the drifts came out blurred there and stood on half pixels
+ * (owner's video, 2026-12-11).
+ */
+const SHARPEST = 3;
+
+const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+
 export interface SnowLayers {
   /** Holds the drifts of the page; scrolls with it. */
   page: HTMLElement;
@@ -41,7 +50,7 @@ export function startSnow(layers: SnowLayers, amount: SnowAmount): () => void {
   const listeners = new AbortController();
   const { signal } = listeners;
   let stopped = false;
-  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let dpr = Math.min(window.devicePixelRatio || 1, SHARPEST);
   let drifts: Drift[] = [];
   const bar = createDrift(null, performance.now());
 
@@ -209,7 +218,7 @@ export function startSnow(layers: SnowLayers, amount: SnowAmount): () => void {
   let header: HTMLElement | null = null;
   /** The slow check of everything, a few times a second. */
   function survey() {
-    const sharpness = Math.min(window.devicePixelRatio || 1, 2);
+    const sharpness = Math.min(window.devicePixelRatio || 1, SHARPEST);
     if (sharpness !== dpr) {
       // The page was zoomed in or out (or moved to another screen). Every drift
       // gets a canvas of the new resolution: drawn into the old one, the new
@@ -238,7 +247,6 @@ export function startSnow(layers: SnowLayers, amount: SnowAmount): () => void {
   const hand: Hand = { on: false, x: 0, y: 0, vx: 0, vy: 0 };
   let handX = 0;
   let handY = 0;
-  let touched = 0;
   /** Where the hand was over each drift a frame ago: scrolling moves the snow under a still cursor too. */
   const over = new Map<Drift, [number, number]>();
 
@@ -266,7 +274,6 @@ export function startSnow(layers: SnowLayers, amount: SnowAmount): () => void {
     document.documentElement.addEventListener("pointerleave", letGo, { signal });
     const finger = (e: TouchEvent) => {
       const t = e.touches[0];
-      touched = performance.now();
       reachOut(t.clientX, t.clientY, e.target);
     };
     window.addEventListener("touchstart", (e) => {
@@ -302,20 +309,24 @@ export function startSnow(layers: SnowLayers, amount: SnowAmount): () => void {
 
   // ── Frames ──────────────────────────────────────────────────────────────
   let raf = 0;
-  let last = performance.now();
+  const started = performance.now();
+  let last = started;
   let time = 0;
   let scroll = window.scrollY;
   let scrolledAt = 0;
+  /** How fast the page scrolls, px/s, smoothed. */
+  let speed = 0;
   let slow = 0;
   let lightened = 0;
 
   function frame(now: number) {
     raf = requestAnimationFrame(frame);
     const elapsed = now - last;
-    // 60 frames a second at most; a phone at rest gets 30 to spare its battery.
+    // 60 frames a second at most, phones at rest too: at 30 the flakes went by
+    // in visible steps on their sharp screens (owner, 2026-12-11). With reduced
+    // motion nothing falls, so 11 a second do, unless a carousel moves the snow.
     const stirring = now - stirred < 400;
-    const restless = stirring || (calm ? false : !touch || sky?.busy() || now - scrolledAt < 400 || now - touched < 1500);
-    if (elapsed < (restless ? 10 : calm ? 90 : 28)) return;
+    if (elapsed < (calm && !stirring ? 90 : 10)) return;
     last = now;
     const dt = Math.min(elapsed, 50) / 1000;
     time += dt;
@@ -323,6 +334,11 @@ export function startSnow(layers: SnowLayers, amount: SnowAmount): () => void {
     const scrolled = window.scrollY - scroll;
     scroll = window.scrollY;
     if (scrolled) scrolledAt = now;
+    // A phone tells the script where the page is late and in uneven steps; flakes
+    // moved by those steps shook (owner's video, 2026-12-11). They follow this
+    // smoothed speed instead, and only a little: they are not tied to the page.
+    speed += (clamp(scrolled / (elapsed / 1000), -2000, 2000) - speed) * (1 - Math.exp(-dt / 0.25));
+    if (Math.abs(speed) < 1) speed = 0;
 
     if (now >= nextSurvey) {
       nextSurvey = now + 250;
@@ -355,10 +371,12 @@ export function startSnow(layers: SnowLayers, amount: SnowAmount): () => void {
     }
 
     if (sky) {
-      sky.step(dt, time, scrolled, hand, all);
+      sky.step(dt, time, { by: scrolled, speed, still: now - scrolledAt > 400 }, hand, all);
       sky.draw(all);
-      // A device that cannot keep up gets fewer flakes, twice at most.
-      slow = restless && elapsed < 250 && elapsed > 30 ? slow + 1 : Math.max(0, slow - 2);
+      // A device that cannot keep up gets fewer flakes, twice at most. Not while
+      // the page is still loading, and not for 30 frames a second: an iPhone in
+      // Low Power Mode never gives more, and the snow is smooth enough at that.
+      slow = now - started > 5000 && elapsed < 250 && elapsed > 45 ? slow + 1 : Math.max(0, slow - 2);
       if (slow > 90 && lightened < 2) {
         slow = 0;
         lightened++;

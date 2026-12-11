@@ -379,12 +379,11 @@ function OrnamentsCard({ ny, set, today }: PartProps) {
     >
       <div className="space-y-4">
         <div className="divide-y divide-[var(--sand-100)]">
-          <SwitchRow label="Підвіски увімкнено" description="Головний вимикач." checked={orn.enabled} onChange={(enabled) => update({ enabled })} />
           <SwitchRow
-            label="На телефоні — від руху"
-            description="На Android — від нахилу телефона. На iPhone гойдаються самі, як на ПК: дозволу не питаємо."
-            checked={orn.motion}
-            onChange={(motion) => update({ motion })}
+            label="Підвіски увімкнено"
+            description="Головний вимикач. Гойдаються самі, кожна у своєму темпі, на всіх пристроях."
+            checked={orn.enabled}
+            onChange={(enabled) => update({ enabled })}
           />
         </div>
         <div>

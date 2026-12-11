@@ -14,6 +14,16 @@ export interface Hand {
   vy: number;
 }
 
+/** The page scrolling since the last frame. */
+export interface Scroll {
+  /** How far, px: pieces of the drifts go with the page. */
+  by: number;
+  /** How fast, px/s, smoothed: it stirs the air the flakes are in. */
+  speed: number;
+  /** Not scrolled for a while. */
+  still: boolean;
+}
+
 interface Flake {
   x: number;
   y: number;
@@ -57,12 +67,14 @@ interface Glint {
 /**
  * Far flakes are small and slow and pass behind cards, like the near ones,
  * which also settle on the drifts. A few fly in front of everything.
- * `scroll` is how much a flake moves along with the page.
+ * `air` is how much the scrolling page carries a flake along: a little, and
+ * the nearer the more. Tied to the page (as before 2026-12-11), flakes shook
+ * on phones, which scroll the page ahead of the script.
  */
 const LAYERS = [
-  { size: [1.5, 2.1], fall: [17, 30], scroll: 0.55, alpha: 0.85 },
-  { size: [2.1, 3.3], fall: [30, 50], scroll: 1, alpha: 1 },
-  { size: [2.8, 3.7], fall: [50, 70], scroll: 1.2, alpha: 0.95 },
+  { size: [1.5, 2.1], fall: [17, 30], air: 0.1, alpha: 0.85 },
+  { size: [2.1, 3.3], fall: [30, 50], air: 0.18, alpha: 1 },
+  { size: [2.8, 3.7], fall: [50, 70], air: 0.28, alpha: 0.95 },
 ] as const;
 
 const REACH = 130;
@@ -101,27 +113,28 @@ const ball = (scale: number) =>
     spot(-0.2, -0.4, 6, 0.6, "255, 255, 255", 1);
   });
 
-/** A thin golden snowflake. */
-const crystal = (scale: number) =>
-  picture(20, scale, (ctx) => {
-    ctx.strokeStyle = "#c79d5c";
-    ctx.lineWidth = 0.8;
-    ctx.lineCap = "round";
-    for (let arm = 0; arm < 6; arm++) {
-      ctx.rotate(Math.PI / 3);
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(0, -9);
-      ctx.moveTo(-2.3, -8);
-      ctx.lineTo(0, -5.4);
-      ctx.lineTo(2.3, -8);
-      ctx.stroke();
-    }
-    ctx.beginPath();
-    ctx.arc(0, 0, 1.1, 0, Math.PI * 2);
-    ctx.fillStyle = "#c79d5c";
-    ctx.fill();
-  });
+const GOLD = "#c79d5c";
+
+/**
+ * A thin golden snowflake, 20 units across: six arms with a fork each and a
+ * dot in the middle. Drawn as lines every frame, not from a picture: scaled
+ * pictures of such thin lines came out blurred (owner's video, 2026-12-11).
+ */
+function crystal(): { arms: Path2D; dot: Path2D } {
+  const arms = new Path2D();
+  for (let arm = 1; arm <= 6; arm++) {
+    const a = (arm * Math.PI) / 3;
+    const at = (x: number, y: number): [number, number] => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+    arms.moveTo(0, 0);
+    arms.lineTo(...at(0, -9));
+    arms.moveTo(...at(-2.3, -8));
+    arms.lineTo(...at(0, -5.4));
+    arms.lineTo(...at(2.3, -8));
+  }
+  const dot = new Path2D();
+  dot.arc(0, 0, 1.1, 0, Math.PI * 2);
+  return { arms, dot };
+}
 
 /** A lump of snow with uneven round sides. */
 const lump = (scale: number) =>
@@ -178,12 +191,10 @@ const spark = (scale: number) =>
   });
 
 export interface Sky {
-  /** Anything that needs smooth frames right now. */
-  busy(): boolean;
   resize(): void;
-  /** Half as many flakes and a coarser canvas, for a device that cannot keep up. */
+  /** Half as many flakes and a less sharp canvas, for a device that cannot keep up. */
   lighten(): void;
-  step(dt: number, time: number, scrolled: number, hand: Hand, drifts: Drift[]): void;
+  step(dt: number, time: number, scroll: Scroll, hand: Hand, drifts: Drift[]): void;
   draw(drifts: Drift[]): void;
   breakOff(from: Drift, x: number, y: number, size: number, hand: Hand): void;
   /** A tap blows the flakes around it away. */
@@ -194,13 +205,15 @@ export function createSky(canvas: HTMLCanvasElement, amount: number, small: bool
   const context = canvas.getContext("2d");
   if (!context) return null;
   const ctx = context;
-  const detail = Math.min(2, window.devicePixelRatio || 1) * 1.5;
-  const look = { ball: ball(detail), crystal: crystal(detail), spark: spark(detail), lumps: Array.from({ length: 6 }, () => lump(detail)) };
+  // Pictures a little sharper than the screen: they are only ever drawn smaller.
+  const detail = Math.min(3, window.devicePixelRatio || 1) * 1.5;
+  const look = { ball: ball(detail), crystal: crystal(), spark: spark(detail), lumps: Array.from({ length: 6 }, () => lump(detail)) };
 
   let width = 0;
   let height = 0;
   let scale = 1;
-  let coarse = false;
+  /** The sharpest the canvas may be: a device that cannot keep up gets less. */
+  let sharpest = 3;
   let share = 1;
   /** Flakes appear softly when the snow starts. */
   let dawn = 0;
@@ -239,8 +252,10 @@ export function createSky(canvas: HTMLCanvasElement, amount: number, small: bool
     const before = { width, height };
     width = w;
     height = h;
-    // A huge window at full sharpness is too many pixels to clear every frame.
-    scale = coarse ? 1 : Math.min(window.devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(4_500_000 / (w * h))));
+    // As sharp as the screen, phones with 3 screen pixels to a CSS pixel too (at 2
+    // their flakes came out blurred); but a huge window at full sharpness is too
+    // many pixels to clear every frame.
+    scale = Math.min(window.devicePixelRatio || 1, sharpest, Math.max(1, Math.sqrt(8_000_000 / (w * h))));
     canvas.width = Math.round(w * scale);
     canvas.height = Math.round(h * scale);
     const count = Math.round(clamp((w * h) / (small ? 9_500 : 13_000), 20, 130) * amount * share);
@@ -278,7 +293,7 @@ export function createSky(canvas: HTMLCanvasElement, amount: number, small: bool
     return open;
   }
 
-  function stepFlakes(dt: number, time: number, scrolled: number, hand: Hand, drifts: Drift[]) {
+  function stepFlakes(dt: number, time: number, scroll: Scroll, hand: Hand, drifts: Drift[]) {
     const wind = 9 * Math.sin(time * 0.13) + 6 * Math.sin(time * 0.31 + 1);
     const speed = Math.hypot(hand.vx, hand.vy);
     const calm = Math.exp(-1.7 * dt);
@@ -317,7 +332,7 @@ export function createSky(canvas: HTMLCanvasElement, amount: number, small: bool
         }
       }
 
-      f.y -= scrolled * layer.scroll;
+      f.y -= scroll.speed * layer.air * dt;
       if (f.y > height + 14) Object.assign(f, born(-12));
       else if (f.y < -height * 0.35) f.y += height * 1.35;
       if (f.x > width + 14) f.x = -12;
@@ -356,11 +371,12 @@ export function createSky(canvas: HTMLCanvasElement, amount: number, small: bool
     for (const [x, y, r] of crumbs) powder(x, y - 1, r > 4 ? 4 : 2, 0, -50, null);
   }
 
-  function stepGlints(dt: number, drifts: Drift[]) {
+  function stepGlints(dt: number, still: boolean, drifts: Drift[]) {
     for (const g of glints) g.age += dt;
-    glints = glints.filter((g) => g.age < 1.3 && g.drift.shown);
+    // Only on a page at rest: the drifts scroll with the page, this canvas does not.
+    glints = still ? glints.filter((g) => g.age < 1.3 && g.drift.shown) : [];
     nextGlint -= dt;
-    if (nextGlint > 0) return;
+    if (nextGlint > 0 || !still) return;
     nextGlint = between(1.2, 3);
     const places = drifts.filter((d) => d.shown && d.top > 90 && d.top < height - 10);
     const d = places[Math.floor(Math.random() * places.length)];
@@ -374,10 +390,11 @@ export function createSky(canvas: HTMLCanvasElement, amount: number, small: bool
     if (alpha < 0.02) return;
     ctx.globalAlpha = alpha;
     if (f.gold) {
-      const s = f.r * 2.3;
-      ctx.setTransform(scale, 0, 0, scale, f.x * scale, f.y * scale);
+      const k = (f.r * 2.3 * scale) / 20;
+      ctx.setTransform(k, 0, 0, k, f.x * scale, f.y * scale);
       ctx.rotate(f.angle);
-      ctx.drawImage(look.crystal.image, -s / 2, -s / 2, s, s);
+      ctx.stroke(look.crystal.arms);
+      ctx.fill(look.crystal.dot);
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
     } else {
       const s = f.r * 3.1;
@@ -386,23 +403,28 @@ export function createSky(canvas: HTMLCanvasElement, amount: number, small: bool
   }
 
   return {
-    busy: () => pieces.length > 0,
     resize,
     lighten() {
-      coarse = true;
+      // Fewer flakes first; the canvas stays sharp enough for a phone the first time.
       share *= 0.5;
+      sharpest = sharpest > 2 ? 2 : 1.5;
       resize();
     },
-    step(dt, time, scrolled, hand, drifts) {
+    step(dt, time, scroll, hand, drifts) {
       dawn = Math.min(1, dawn + dt / 1.6);
-      stepFlakes(dt, time, scrolled, hand, drifts);
-      stepPieces(dt, scrolled, drifts);
-      stepGlints(dt, drifts);
+      stepFlakes(dt, time, scroll, hand, drifts);
+      stepPieces(dt, scroll.by, drifts);
+      stepGlints(dt, scroll.still, drifts);
     },
     draw(drifts) {
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
       ctx.globalAlpha = 1;
       ctx.clearRect(0, 0, width, height);
+      // Set again every frame: a new canvas size forgets them.
+      ctx.imageSmoothingQuality = "high";
+      ctx.strokeStyle = ctx.fillStyle = GOLD;
+      ctx.lineWidth = 0.8;
+      ctx.lineCap = "round";
       for (const f of flakes) if (f.layer < 2) drawFlake(f, drifts);
       for (const g of glints) {
         const glow = Math.sin((g.age / 1.3) * Math.PI);
