@@ -15,7 +15,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { Sparkles, Moon, Hash, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -28,6 +27,7 @@ import { ianaToOffsetHours } from "@/lib/astro/timezone";
 import { calcPersonalDayFromISO } from "@/lib/numerology/calculators";
 import { studioDayISO, localDayParts } from "@/lib/time/day";
 import { TAROT_CARDS, getCardName } from "@/lib/data/tarot-cards";
+import { CardFace } from "@/components/tarot/CardFace";
 import type { ToolId } from "@/lib/tools-config";
 import { syncAccountJournal } from "./studio/daily-card/_account-journal";
 
@@ -387,9 +387,7 @@ function CardThumb({ cardIdx, reversed, lang, t }: { cardIdx: number; reversed: 
   const card = TAROT_CARDS[cardIdx];
   return (
     <Link href={`/${lang}/studio/daily-card`} className="flex items-center gap-3 hover:opacity-90">
-      <span className={cn("block h-24 w-14 shrink-0 overflow-hidden rounded-lg border border-[#C4A97A]/40 bg-[#F5F0E8]", reversed && "rotate-180")}>
-        <Image src={card.image} alt={getCardName(card, lang)} width={56} height={96} className="h-full w-full object-contain" />
-      </span>
+      <CardFace index={card.index} reversed={reversed} alt={getCardName(card, lang)} variant="thumb" className="w-14" />
       <span className="min-w-0">
         <span className="block text-lg leading-snug text-[#1C1512]" style={SERIF}>{getCardName(card, lang)}</span>
         {reversed && <span className="mt-0.5 block text-[11px] tracking-widest uppercase text-[#9A6E28]">{t.reversed}</span>}

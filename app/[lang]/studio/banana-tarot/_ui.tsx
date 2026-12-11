@@ -1,15 +1,19 @@
 "use client";
 
 /**
- * Візуальні частини Banana Tarot: сорочка колоди сайту, переворот карти, тасування,
- * банан у реальному масштабі та оверлей «богиня». Логіки тут немає — лише показ.
+ * Візуальні частини Banana Tarot: переворот карти, тасування, банан у реальному масштабі
+ * та оверлей «богиня». Логіки тут немає — лише показ. Карти й сорочка — спільні для всіх
+ * інструментів (`components/tarot`, `lib/tarot/deck.ts`): та сама колода, що в «Карті дня»,
+ * і сорочка, яку людина обрала (Ellen Soul / Стандартна).
  */
 
 import { Fragment, useEffect, useRef } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
-import { TAROT_CARDS } from "@/lib/data/tarot-cards";
 import type { BananaCard } from "@/lib/banana-tarot/types";
+import { CardBack } from "@/components/tarot/CardBack";
+import { FlipCard } from "@/components/tarot/FlipCard";
+import { CARD_ASPECT } from "@/lib/tarot/deck";
 import { photoMeta, photoSizeCm, photoSrc } from "@/lib/banana-tarot/photos";
 import { splitEmoji } from "@/lib/banana-tarot/texts";
 
@@ -30,45 +34,11 @@ export function Upright({ text }: { text: string }) {
   );
 }
 
-/**
- * Сорочка колоди Ellen Soul — та сама, що в «Карті дня».
- * `flat` — легка тінь для колоди при тасуванні: сім глибоких тіней разом зливаються в сіру пляму.
- */
-export function CardBack({ flat = false }: { flat?: boolean }) {
-  const shadow = flat
-    ? "shadow-[0_4px_14px_rgba(28,21,18,0.12)]"
-    : "shadow-[0_20px_60px_rgba(0,0,0,0.28),0_0_0_1px_rgba(196,169,122,0.18)]";
-  return (
-    <div className={`absolute inset-0 overflow-hidden rounded-2xl border-4 border-[#C4A97A] ${shadow}`}>
-      <div className="flex h-full w-full flex-col items-center justify-between bg-[linear-gradient(160deg,#4A2E08_0%,#7A5018_20%,#C4A250_50%,#7A5018_80%,#4A2E08_100%)] px-4 py-6">
-        <div className="flex w-full flex-col items-center gap-1">
-          <div className="w-[76%] border-t-2 border-[rgba(255,238,180,0.65)]" />
-          <div className="w-[52%] border-t border-[rgba(255,238,180,0.4)]" />
-        </div>
-        <div className="text-center">
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full border-2 border-[rgba(255,238,180,0.55)] bg-[rgba(0,0,0,0.18)]">
-            <span className="text-2xl text-[#FFF8E7]">✦</span>
-          </div>
-          <p className="text-[8px] font-medium uppercase tracking-[0.32em] text-[rgba(255,240,190,0.88)]">Ellen Soul</p>
-        </div>
-        <div className="flex w-full flex-col items-center gap-1">
-          <div className="w-[52%] border-b border-[rgba(255,238,180,0.4)]" />
-          <div className="w-[76%] border-b-2 border-[rgba(255,238,180,0.65)]" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const CARD_SIZE = {
-  lg: "h-[352px] w-[200px]",
-  sm: "h-[240px] w-[136px]",
-} as const;
+const CARD_WIDTH = { lg: 200, sm: 136 } as const;
 
 /**
- * Карта колоди сайту з 3D-переворотом (як у «Карті дня»).
- * Фото — напряму з /public (unoptimized): сторінка підвантажує їх під час тасування,
- * тож до перевороту картинка вже в кеші.
+ * Карта колоди з 3D-переворотом — спільна `FlipCard` у темпі Banana Tarot.
+ * Фото лицьової сторінка підвантажує під час тасування, тож до перевороту воно вже в кеші.
  */
 export function TarotFlipCard({
   index,
@@ -81,24 +51,19 @@ export function TarotFlipCard({
   flipped: boolean;
   reduced: boolean;
   alt: string;
-  size?: keyof typeof CARD_SIZE;
+  size?: keyof typeof CARD_WIDTH;
 }) {
-  const card = TAROT_CARDS[index];
   return (
-    <div className={`${CARD_SIZE[size]} shrink-0 [perspective:1200px]`}>
-      <div
-        className={`relative h-full w-full will-change-transform [transform-style:preserve-3d] ${
-          reduced ? "" : "transition-transform duration-[850ms] ease-[cubic-bezier(0.33,1,0.68,1)]"
-        } ${flipped ? "[transform:rotateY(180deg)]" : ""}`}
-      >
-        <div className="absolute inset-0 [-webkit-backface-visibility:hidden] [backface-visibility:hidden]">
-          <CardBack />
-        </div>
-        <div className="absolute inset-0 overflow-hidden rounded-2xl border-4 border-[#C4A97A] bg-[#F5F0E8] shadow-[0_20px_60px_rgba(0,0,0,0.32)] [-webkit-backface-visibility:hidden] [backface-visibility:hidden] [transform:rotateY(180deg)]">
-          {card && <Image src={card.image} alt={alt} fill unoptimized loading="eager" className="object-contain" />}
-        </div>
-      </div>
-    </div>
+    <FlipCard
+      index={index}
+      flipped={flipped}
+      instant={reduced}
+      alt={alt}
+      width={CARD_WIDTH[size]}
+      durationMs={850}
+      ease="cubic-bezier(0.33,1,0.68,1)"
+      eager
+    />
   );
 }
 
@@ -152,11 +117,12 @@ export function ShuffleDeck({
 }) {
   const dur = durationMs / 1000;
   const count = compact ? 4 : 7;
-  const box = compact ? "h-[184px] w-[104px]" : "h-[264px] w-[150px]";
+  // Висота — з пропорції колоди (lib/tarot/deck.ts).
+  const box = compact ? "w-[104px]" : "w-[150px]";
   const per = dur / Math.max(lines.length, 1);
   return (
     <div className="flex w-full flex-col items-center gap-8 py-2" role="status" aria-live="polite">
-      <div className={`relative ${box}`}>
+      <div className={`relative ${box}`} style={{ aspectRatio: CARD_ASPECT }}>
         <motion.div
           aria-hidden
           className="absolute -inset-14 rounded-full bg-[radial-gradient(circle,rgba(212,168,83,0.32),transparent_65%)] will-change-[transform,opacity]"
@@ -177,7 +143,7 @@ export function ShuffleDeck({
                 delay: reduced ? 0 : i * 0.03,
               }}
             >
-              <CardBack flat />
+              <CardBack flat className="h-full w-full" />
             </motion.div>
           );
         })}

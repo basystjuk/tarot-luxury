@@ -14,6 +14,8 @@
  * країна 60%, система 25%) → криптовипадковість. Регіон для другої карти — за країною/часовим поясом.
  * Логіка — lib/banana-tarot (база base.json правиться вручну), памʼять — localStorage + копія в cookie
  * від сервера (/api/banana-keep, 400 днів: Safari стирає localStorage після 7 днів без візиту).
+ * Колода й сорочка — спільні з «Картою дня» (lib/tarot/deck.ts, components/tarot; W34): памʼять
+ * тримає лише номери карт, тож збережені обранці показуються вже новою колодою.
  * Імена й вік не йдуть ні на сервер, ні в аналітику.
  */
 
@@ -28,6 +30,10 @@ import { useProfile } from "@/hooks/useProfile";
 import { firstNameOf } from "@/lib/account/profile-fields";
 import { INSTAGRAM_HANDLE, InstagramIcon, SOCIAL_LINKS, TelegramIcon, TikTokIcon, YouTubeIcon } from "@/components/ui/SocialIcons";
 import { TAROT_CARDS, getCardName } from "@/lib/data/tarot-cards";
+import { cardFace } from "@/lib/tarot/deck";
+import { CardFace } from "@/components/tarot/CardFace";
+import { CoverPicker } from "@/components/tarot/CoverPicker";
+import { useDeckCover } from "@/hooks/useDeckCover";
 import { track } from "@/lib/analytics/posthog";
 import {
   BANANA_BASE,
@@ -218,7 +224,7 @@ function storyInput(view: View, texts: BananaTexts, lang: Lang): StoryInput | nu
   return {
     tag: `${ui.title} · 18+`,
     title: ui.storyTitle,
-    tarotSrc: tarot.image,
+    tarotSrc: cardFace(index),
     cardName: getCardName(tarot, lang),
     typeLine: typeLine(card, texts),
     photoSrc: photoSrc(card.photo),
@@ -289,6 +295,7 @@ export default function BananaTarot({ geoCountry }: { geoCountry: string | null 
   const texts = getBananaTexts(lang);
   const ui = texts.ui;
   const reduced = useReducedMotion() ?? false;
+  const [cover] = useDeckCover();
 
   const [step, setStep] = useState<Step>("form");
   const [girlName, setGirlName] = useState("");
@@ -356,7 +363,7 @@ export default function BananaTarot({ geoCountry }: { geoCountry: string | null 
   function showDraw(store: BananaStore, base: Omit<View, "draws" | "guys" | "repeat" | "chosen">, card: BananaCard, tier: AgeTier) {
     const r = recordDraw(store, base.girl, base.guy, { name: base.guyName, age: base.guyAge }, card.index, Date.now());
     saveStore(r.store);
-    preload(TAROT_CARDS[card.index].image);
+    preload(cardFace(card.index));
     preload(photoSrc(card.photo));
     storyRef.current = null;
     setView({ ...base, draws: r.draws, chosen: null, guys: r.guys, repeat: false });
@@ -376,6 +383,7 @@ export default function BananaTarot({ geoCountry }: { geoCountry: string | null 
       age_tier: tier,
       region,
       region_source: source,
+      cover,
     });
     const fate = fateKind(r.draws);
     if (fate) track("banana_fate", { kind: fate, attempt: r.attempt });
@@ -476,7 +484,7 @@ export default function BananaTarot({ geoCountry }: { geoCountry: string | null 
       pick = { status: drawn.status, card: drawn.card.index };
       saveStore(recordCard2(loadStore(), view.girl, view.guy, pick, Date.now()));
     }
-    preload(TAROT_CARDS[pick.card].image);
+    preload(cardFace(pick.card));
     storyRef.current = null;
     setView({ ...view, card2: pick });
     setCard2Flipped(false);
@@ -704,6 +712,7 @@ export default function BananaTarot({ geoCountry }: { geoCountry: string | null 
                   {error === "girl" ? ui.errGirlName : error === "guy" ? ui.errGuyName : ui.errGuyAge}
                 </p>
               )}
+              <CoverPicker />
               <div className="flex justify-center pt-1">
                 <button type="submit" className="btn-primary w-full sm:w-auto">
                   <Sparkles size={16} />
@@ -838,9 +847,12 @@ export default function BananaTarot({ geoCountry }: { geoCountry: string | null 
                             onClick={() => chooseByHeart(index)}
                             className="group flex flex-col items-center gap-2 rounded-xl p-1.5 transition-colors hover:bg-[rgba(212,168,83,0.12)] focus-visible:bg-[rgba(212,168,83,0.12)]"
                           >
-                            <span className="relative block aspect-[200/352] w-full max-w-[96px] overflow-hidden rounded-lg border-2 border-[#C4A97A] bg-[#F5F0E8] shadow-[0_8px_20px_rgba(28,21,18,0.18)] transition-transform group-hover:-translate-y-1">
-                              <Image src={t.image} alt={getCardName(t, lang)} fill unoptimized className="object-contain" />
-                            </span>
+                            <CardFace
+                              index={index}
+                              alt={getCardName(t, lang)}
+                              variant="framed"
+                              className="w-full max-w-[96px] rounded-lg shadow-[0_8px_20px_rgba(28,21,18,0.18)] transition-transform group-hover:-translate-y-1"
+                            />
                             {/* Мініатюра банана цієї карти — усі три в одному масштабі (частка кадру колоди). */}
                             {(() => {
                               const size = photoSizeCm(c);

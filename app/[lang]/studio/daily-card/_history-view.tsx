@@ -10,9 +10,9 @@
  */
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import { ChevronDown, Download, AlertTriangle } from "lucide-react";
 import { TAROT_CARDS, getCardName } from "@/lib/data/tarot-cards";
+import { CardFace } from "@/components/tarot/CardFace";
 import { canonReading } from "@/lib/data/tarot-canon";
 import { useCanon } from "@/hooks/useCanon";
 import { listHistory, type HistoryEntry, nearingCap, isAccountJournal } from "./_history";
@@ -153,12 +153,13 @@ export function HistoryView({ language, refreshToken, onDownload }: Props) {
                 onClick={() => setOpenDay(o => o === entry.day ? null : entry.day)}
                 className="w-full flex items-center gap-3 p-3 text-left hover:bg-[rgba(196,169,122,0.05)] transition-colors"
               >
-                <div
-                  className="flex-shrink-0 rounded-lg overflow-hidden border border-[#C4A97A]/30"
-                  style={{ width: 48, height: 84, background: "#F5F0E8", transform: entry.reversed ? "rotate(180deg)" : "none" }}
-                >
-                  <Image src={card.image} alt={card.nameEn} width={48} height={84} className="object-contain" />
-                </div>
+                <CardFace
+                  index={card.index}
+                  reversed={entry.reversed}
+                  alt={getCardName(card, language)}
+                  variant="thumb"
+                  className="w-12"
+                />
                 <div className="flex-1 min-w-0">
                   <p className="text-[10px] text-[#9A8A78] tracking-widest uppercase">
                     {fmtDay(entry.day, lang)}

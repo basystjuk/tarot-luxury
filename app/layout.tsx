@@ -11,6 +11,7 @@ import { PostHogProvider } from '@/components/PostHogProvider';
 import BookingModal from '@/components/ui/BookingModal';
 import GlobalSchema from '@/components/seo/GlobalSchema';
 import { TODAY_HINT_SCRIPT } from '@/app/[lang]/studio/daily-card/_today-hint';
+import { COVER_SCRIPT } from '@/lib/tarot/deck';
 import QuickContactModal from '@/components/ui/QuickContactModal';
 import CelebrationOverlay from '@/components/celebration/CelebrationOverlay';
 import BirthdayAtmosphere from '@/components/celebration/BirthdayAtmosphere';
@@ -145,6 +146,9 @@ export default async function RootLayout({
         {/* Daily card: when today's card is already in this browser, hides the
             form before the first paint (BACKLOG W24). Does nothing on other pages. */}
         <script dangerouslySetInnerHTML={{ __html: TODAY_HINT_SCRIPT }} />
+        {/* The deck's back the visitor picked («Стандартна»): shown from the first paint,
+            before the page has read the choice (lib/tarot/deck.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: COVER_SCRIPT }} />
         {/* Snow switched off by the visitor: hides the New Year decor before the first
             paint; on the visit's first page lets the garland light up as a wave
             (components/snow/early.ts). */}

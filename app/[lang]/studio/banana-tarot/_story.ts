@@ -6,6 +6,8 @@
  */
 
 import { splitEmoji } from "@/lib/banana-tarot/texts";
+import { drawCard } from "@/lib/tarot/canvas";
+import { cardHeight } from "@/lib/tarot/deck";
 
 export interface StoryInput {
   tag: string;
@@ -57,7 +59,6 @@ const C = {
   gold500: "#B8883A",
   gold600: "#9A6E28",
   muted: "#7A6A58",
-  cardFace: "#F5F0E8",
 };
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -276,31 +277,12 @@ export async function renderStory(input: StoryInput): Promise<Blob> {
   ctx.font = `400 92px ${serif}`;
   ctx.fillText(input.title, W / 2, 268);
 
-  // Карта таро.
+  // Карта таро — у пропорції колоди, як на сторінці (lib/tarot/canvas.ts, спільне з «Картою дня»).
   const cw = 270;
-  const ch = Math.round((cw * 352) / 200);
+  const ch = Math.round(cardHeight(cw));
   const cx = (W - cw) / 2;
   const cy = 312;
-  ctx.save();
-  ctx.shadowColor = "rgba(28,21,18,0.28)";
-  ctx.shadowBlur = 40;
-  ctx.shadowOffsetY = 18;
-  ctx.fillStyle = C.cardFace;
-  roundRect(ctx, cx, cy, cw, ch, 18);
-  ctx.fill();
-  ctx.restore();
-  ctx.save();
-  roundRect(ctx, cx, cy, cw, ch, 18);
-  ctx.clip();
-  const fit = Math.min(cw / tarot.naturalWidth, ch / tarot.naturalHeight);
-  const tw = tarot.naturalWidth * fit;
-  const th = tarot.naturalHeight * fit;
-  ctx.drawImage(tarot, cx + (cw - tw) / 2, cy + (ch - th) / 2, tw, th);
-  ctx.restore();
-  ctx.strokeStyle = C.sand400;
-  ctx.lineWidth = 6;
-  roundRect(ctx, cx, cy, cw, ch, 18);
-  ctx.stroke();
+  drawCard(ctx, tarot, cx, cy, cw, { frame: 6 });
 
   // Назва карти й тип.
   let y = cy + ch + 74;

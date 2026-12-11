@@ -71,6 +71,9 @@ const moonMessage: Measure = { event: "moon_ai_message_open" };
 const moonTips: Measure = { event: "moon_recs_requested" };
 const moonNatal: Measure = { event: "moon_natal_saved" };
 
+/** Сорочка, з якої витягнули карту (W34, перемикач з 11.12.2026; раніше вибору не було). */
+const COVER_LABELS = { ellen: "Ellen Soul", standard: "Стандартна", "?": "До перемикача сорочки" };
+
 const CALCULATION: ToolStatsSpec["forms"] = ["розрахунок", "розрахунки", "розрахунків"];
 const PORTRAIT: ToolStatsSpec["forms"] = ["портрет", "портрети", "портретів"];
 
@@ -111,6 +114,10 @@ export const TOOL_STATS: Record<ToolId, ToolStatsSpec> = {
             },
           },
         ],
+      },
+      {
+        title: "Сорочка карт",
+        groups: [{ of: cardDrawn, by: prop("cover"), labels: COVER_LABELS }],
       },
     ],
     columns: [
@@ -276,6 +283,10 @@ export const TOOL_STATS: Record<ToolId, ToolStatsSpec> = {
             labels: { same: "Та сама карта", similar: "Той самий тип", triple: "Утретє той самий тип" },
           },
         ],
+      },
+      {
+        title: "Сорочка карт",
+        groups: [{ of: bananaDraws, by: prop("cover"), labels: COVER_LABELS }],
       },
       {
         title: "Збереження · соцмережі",

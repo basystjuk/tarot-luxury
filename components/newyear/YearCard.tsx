@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { cardHref, inLang, yearArcana, type NewYearToday } from "@/lib/newyear";
 import { useDecorOn, useNewYearPreview } from "@/components/snow/useSnow";
 import { COVER_ART } from "./covers";
+import { cardFace } from "@/lib/tarot/deck";
 
 export default function YearCard({ card }: { card: NewYearToday["card"] }) {
   const { language, t } = useLanguage();
@@ -48,7 +49,7 @@ export default function YearCard({ card }: { card: NewYearToday["card"] }) {
                 <Cover />
               </span>
               <span className="absolute inset-0 overflow-hidden rounded-xl shadow-[0_14px_40px_rgba(28,21,18,0.22)] backface-hidden rotate-y-180">
-                <Image src="/tarot/11.webp" alt={t("newyear.card.alt")} fill sizes="150px" className="object-cover" />
+                <Image src={cardFace(11)} alt={t("newyear.card.alt")} fill unoptimized className="object-cover" />
               </span>
             </span>
           </button>

@@ -1,0 +1,10 @@
+{
+  "about": "Колода сайту: одне місце для всіх інструментів (lib/tarot/deck.ts). Генерує scripts/deck/import-deck.mjs з PNG-оригіналів власника; файли — public/tarot/<id>/: NN.webp, sm/NN.webp, back.webp (сорочка колоди).",
+  "id": "rws-1909",
+  "width": 1430,
+  "height": 2400,
+  "files": {
+    "full": [600, 1007],
+    "sm": [240, 403]
+  }
+}

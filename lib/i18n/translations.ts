@@ -36,6 +36,11 @@ export const translations = {
     'newyear.card.daily': 'Карта дня →',
     'newyear.card.flip': 'Перевернути карту року',
     'newyear.card.alt': 'Аркан XI — Справедливість',
+    // ── Deck: the back picker (Карта дня, Banana Tarot) ───────────────────────
+    'deck.cover.label': 'Сорочка карт',
+    'deck.cover.ellen': 'Ellen Soul',
+    'deck.cover.standard': 'Стандартна',
+    'deck.cover.hint': 'Вибір запамʼятається для всіх карт на сайті.',
 
     // ── Home — Hero ──────────────────────────────────────────────────────────
     'home.hero.tags': 'ТАРО · ПСИХОЛОГІЯ · ВІДНОСИНИ',
@@ -332,6 +337,11 @@ export const translations = {
     'newyear.card.daily': 'Карта дня →',
     'newyear.card.flip': 'Перевернуть карту года',
     'newyear.card.alt': 'Аркан XI — Справедливость',
+    // ── Deck: the back picker (Карта дня, Banana Tarot) ───────────────────────
+    'deck.cover.label': 'Рубашка карт',
+    'deck.cover.ellen': 'Ellen Soul',
+    'deck.cover.standard': 'Стандартная',
+    'deck.cover.hint': 'Выбор запомнится для всех карт на сайте.',
 
     // ── Home — Hero ──────────────────────────────────────────────────────────
     'home.hero.tags': 'ТАРО · ПСИХОЛОГИЯ · ОТНОШЕНИЯ',
@@ -627,6 +637,11 @@ export const translations = {
     'newyear.card.daily': 'Card of the day →',
     'newyear.card.flip': 'Turn the card of the year over',
     'newyear.card.alt': 'Arcana XI — Justice',
+    // ── Deck: the back picker (Карта дня, Banana Tarot) ───────────────────────
+    'deck.cover.label': 'Card back',
+    'deck.cover.ellen': 'Ellen Soul',
+    'deck.cover.standard': 'Standard',
+    'deck.cover.hint': 'Your choice is remembered for every card on the site.',
 
     // ── Home — Hero ──────────────────────────────────────────────────────────
     'home.hero.tags': 'TAROT · PSYCHOLOGY · RELATIONSHIPS',
