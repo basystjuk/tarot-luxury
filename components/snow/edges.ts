@@ -153,8 +153,8 @@ export function* findEdges(root: HTMLElement): Generator<void, { edges: Edge[]; 
 
     const solidCard = holder(el);
     if (rect.height <= 3) {
-      // A line inside a solid card is its ornament.
-      if ((contrast >= 10 || top) && !solidCard) add(el, rect, "top", "line", style);
+      // A line inside any card is its ornament: on a light card snow there reads as a grey bar.
+      if ((contrast >= 10 || top) && solidCard === undefined) add(el, rect, "top", "line", style);
       return "past";
     }
 
@@ -176,7 +176,7 @@ export function* findEdges(root: HTMLElement): Generator<void, { edges: Edge[]; 
         add(el, rect, "top", rect.height < 90 ? "button" : "card", style);
         boxes.set(el, contrast >= 60);
       }
-    } else if (!sides && solidCard !== true && rect.width >= 100) {
+    } else if (!sides && solidCard === undefined && rect.width >= 100) {
       if (top) add(el, rect, "top", "line", style);
       if (bottom && parseFloat(style.paddingBottom) >= 10) add(el, rect, "bottom", "line", style);
     }
