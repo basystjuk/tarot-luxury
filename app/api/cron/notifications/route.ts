@@ -6,10 +6,10 @@
  * by the daily Vercel Cron (vercel.json) as a backup. Verified by a
  * CRON_SECRET header to keep it from being triggered by the public.
  *
- * Each person gets their messages at their own hour, in their own zone, in
- * the language they chose in the cabinet (task C20, lib/notifications/
- * schedule.ts and messages.ts). Before migration 0010 nobody has chosen:
- * 9:00 and Ukrainian for everyone.
+ * Everyone gets their messages at 08:00 Kyiv time for now (owner
+ * 2026-12-11; the hour choice is BACKLOG C27), in the language they chose in
+ * the cabinet (task C20, lib/notifications/schedule.ts and messages.ts).
+ * Before migration 0010 nobody has chosen a language: Ukrainian for everyone.
  *
  * Categories evaluated each run (per-user, per-preference toggle):
  *   1. eclipse_alerts  — a real eclipse within 36h of "now" (Meeus ch.54)
@@ -56,7 +56,7 @@ import {
   mercuryRetroMessage, notifLangOf, phasePeakMessage, solarReturnMessage, weeklyCardMessage,
   type NotifLang,
 } from "@/lib/notifications/messages";
-import { notifyHourOf, slotMoment } from "@/lib/notifications/schedule";
+import { FIXED_NOTIFY_HOUR, FIXED_NOTIFY_ZONE, slotMoment } from "@/lib/notifications/schedule";
 
 export const maxDuration = 60; // up to a minute — many small Telegram calls
 
@@ -352,6 +352,10 @@ export async function GET(req: NextRequest) {
   let sentCount = 0;
 
   let outOfHour = 0;
+  // One hour for everyone for now: 08:00 Kyiv (lib/notifications/schedule.ts).
+  // `slot` is a moment inside that hour; "today" is read from it, so a late
+  // run in the window still belongs to the morning's day.
+  const slot = slotMoment(now, FIXED_NOTIFY_ZONE, FIXED_NOTIFY_HOUR);
 
   /**
    * Sends one kind of message to one person, once. The notification_log row
@@ -393,10 +397,6 @@ export async function GET(req: NextRequest) {
     // Everything below renders in the user's own zone; "today" and the
     // day's slot grid are theirs too, not Kyiv's.
     const tz = zoneOf(profile);
-    // Only at the person's hour (9 until they choose; lib/notifications/
-    // schedule.ts). `slot` is a moment inside that hour: "today" is read
-    // from it, so a late run after midnight still belongs to the day before.
-    const slot = slotMoment(now, tz, notifyHourOf(row.notify_hour));
     if (!slot) { outOfHour++; continue; }
     const lang = notifLangOf(row.notify_lang);
     const tzOffset = ianaToOffsetHours(slot, tz);

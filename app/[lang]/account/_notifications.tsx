@@ -7,10 +7,12 @@
  * switches on brings its settings back; the cron follows the same list
  * (lib/notifications/prefs.ts).
  *
- * Also the hour and the language of the messages (task C20, migration 0010)
- * and the time zone both are read in. Before 0010 is applied the database has
- * no hour or language: GET shows no such fields, and the two selects stay
- * hidden.
+ * Also the language of the messages (task C20, migration 0010) and the time
+ * zone they are read in. The hour is not chosen for now (owner 2026-12-11:
+ * «поки не обирають»): everyone gets them at 08:00 Kyiv time, shown here as
+ * a line (lib/notifications/schedule.ts; the choice comes back with C27).
+ * Before 0010 is applied the database has no language: GET shows no such
+ * field, and the block stays hidden.
  */
 
 import { useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
@@ -21,7 +23,6 @@ import {
   NOTIF_PREF_KEYS, PREF_TOOL, hasTimingColumns, prefIsLive, prefsFromRow,
   type NotifPrefKey, type NotifPrefs,
 } from "@/lib/notifications/prefs";
-import { notifyHourOf } from "@/lib/notifications/schedule";
 import { CabinetCard, Switch } from "./_ui";
 import type { CabinetTexts, Lang } from "./_texts";
 
@@ -84,7 +85,7 @@ export function NotificationsCard({
         setPrefs(prefsFromRow(row));
         if (!hasTimingColumns(row)) return;
         const savedLang = LANGS.find((l) => l === row.notify_lang);
-        setTiming({ hour: notifyHourOf(row.notify_hour), lang: savedLang ?? lang });
+        setTiming({ lang: savedLang ?? lang });
         // Nobody chose yet: the language this page is open in becomes the
         // language of the messages, as the owner asked (C20). Blocked
         // accounts cannot save, so they are left alone.
@@ -193,15 +194,13 @@ function PrefRow({ prefKey, t, checked, disabled, onToggle }: {
   );
 }
 
-type Timing = { hour: number; lang: Lang };
+type Timing = { lang: Lang };
 
 const LANGS: readonly Lang[] = ["uk", "ru", "en"];
 /** Each language in its own name: someone who cannot read the page still finds theirs. */
 const LANG_NAMES: Record<Lang, string> = { uk: "Українська", ru: "Русский", en: "English" };
-const HOURS = Array.from({ length: 24 }, (_, h) => h);
-const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
 
-/** The hour and the language of the bot's messages, side by side on a wide screen. */
+/** When (fixed for now) and in which language the bot writes, side by side on a wide screen. */
 function SendTiming({ t, timing, onChange, blocked }: {
   t: CabinetTexts;
   timing: Timing;
@@ -209,7 +208,6 @@ function SendTiming({ t, timing, onChange, blocked }: {
   blocked: boolean;
 }) {
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const hourId = useId();
   const langId = useId();
 
   async function save(next: Timing) {
@@ -220,7 +218,7 @@ function SendTiming({ t, timing, onChange, blocked }: {
       const res = await fetch("/api/account/notification-prefs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ notify_hour: next.hour, notify_lang: next.lang }),
+        body: JSON.stringify({ notify_lang: next.lang }),
       });
       if (!res.ok) throw new Error(String(res.status));
       setStatus("saved");
@@ -241,16 +239,10 @@ function SendTiming({ t, timing, onChange, blocked }: {
         <div>
           <div className="mb-2 flex items-center gap-1.5">
             <Clock aria-hidden size={13} className="text-[#9A6E28]" />
-            <label htmlFor={hourId} className="field-label mb-0">{t.send_hour_title}</label>
+            <span className="field-label mb-0">{t.send_hour_title}</span>
             <InfoTip label={t.tip_label(t.send_hour_title)}>{t.send_hour_tip}</InfoTip>
           </div>
-          <div className="relative">
-            <select id={hourId} value={timing.hour} disabled={blocked} className={selectClass}
-                    onChange={(e) => save({ ...timing, hour: Number(e.target.value) })}>
-              {HOURS.map((h) => <option key={h} value={h}>{hh(h)}</option>)}
-            </select>
-            {chevron}
-          </div>
+          <p className="flex min-h-11 items-center text-sm text-[#3D2E1F]">{t.send_hour_fixed}</p>
         </div>
         <div>
           <div className="mb-2 flex items-center gap-1.5">
@@ -260,7 +252,7 @@ function SendTiming({ t, timing, onChange, blocked }: {
           </div>
           <div className="relative">
             <select id={langId} value={timing.lang} disabled={blocked} className={selectClass}
-                    onChange={(e) => save({ ...timing, lang: e.target.value as Lang })}>
+                    onChange={(e) => save({ lang: e.target.value as Lang })}>
               {LANGS.map((l) => <option key={l} value={l} lang={l}>{LANG_NAMES[l]}</option>)}
             </select>
             {chevron}

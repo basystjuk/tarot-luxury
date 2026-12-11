@@ -15,7 +15,7 @@ import { isCuspDate } from "../astro/sun-sign";
 import { cleanProfilePatch } from "../account/profile-patch";
 import { ALL_TOOL_IDS, type ToolId } from "../tools-config";
 import { cleanPrefsPatch, hasTimingColumns } from "../notifications/prefs";
-import { DEFAULT_NOTIFY_HOUR, localHour, notifyHourOf, slotMoment } from "../notifications/schedule";
+import { DEFAULT_NOTIFY_HOUR, FIXED_NOTIFY_HOUR, FIXED_NOTIFY_ZONE, localHour, notifyHourOf, slotMoment } from "../notifications/schedule";
 import {
   NOTIF_LANGS, dailyCardMessage, dailyHoroscopeMessage, eclipseMessage, fmtDateTime, localDay,
   lunarReturnMessage, mercuryRetroMessage, notifLangOf, phasePeakMessage, solarReturnMessage, weeklyCardMessage,
@@ -136,6 +136,23 @@ eq("slot: one and two hours late still send", [8, 7].map((h) => slotMoment(winte
 eq("slot: three hours late, or early, do not", [6, 10, 21].map((h) => slotMoment(winter, "Europe/Kyiv", h)), [null, null, null]);
 eq("slot: Vercel's 07:00 UTC run serves 9 in Kyiv in summer too (10:00 local)",
   slotMoment(new Date("2026-07-06T07:00:00Z"), "Europe/Kyiv", 9) !== null, true);
+// One hour for everyone for now (owner 2026-12-11): 08:00 Kyiv. Vercel's two
+// daily crons (vercel.json: 05:00 and 06:00 UTC) may fire anywhere in their
+// hour; in winter (UTC+2) 06:xx is 08:xx in Kyiv, in summer (UTC+3) 05:xx is.
+{
+  const fixed = (iso: string) => slotMoment(new Date(iso), FIXED_NOTIFY_ZONE, FIXED_NOTIFY_HOUR);
+  eq("fixed hour: 8 in Kyiv", [FIXED_NOTIFY_HOUR, FIXED_NOTIFY_ZONE], [8, "Europe/Kyiv"]);
+  eq("fixed hour: winter, the 06:00 UTC cron sends at 08:00–08:59",
+    [fixed("2026-12-11T06:00:00Z"), fixed("2026-12-11T06:59:00Z")].map((d) => d?.toISOString() ?? null),
+    ["2026-12-11T06:00:00.000Z", "2026-12-11T06:59:00.000Z"]);
+  eq("fixed hour: winter, the 05:00 UTC cron (07:xx Kyiv) is too early", [fixed("2026-12-11T05:00:00Z"), fixed("2026-12-11T05:59:00Z")], [null, null]);
+  eq("fixed hour: summer, the 05:00 UTC cron sends at 08:00–08:59",
+    [fixed("2027-07-06T05:00:00Z"), fixed("2027-07-06T05:59:00Z")].map((d) => d?.toISOString() ?? null),
+    ["2027-07-06T05:00:00.000Z", "2027-07-06T05:59:00.000Z"]);
+  eq("fixed hour: summer, the 06:00 UTC cron is late (09:xx) but names the same day, so the send log stops a second message",
+    [fixed("2027-07-06T05:10:00Z"), fixed("2027-07-06T06:40:00Z")].map((d) => d && localDay(d, "Europe/Kyiv")), ["2027-07-06", "2027-07-06"]);
+  eq("fixed hour: no message at other hours", ["2026-12-11T10:00:00Z", "2026-12-11T18:00:00Z", "2026-12-11T03:00:00Z"].map(fixed), [null, null, null]);
+}
 // 23:00 slot, run at 01:30 the next day: still yesterday, so no second card.
 const lateNight = new Date("2026-12-07T23:30:00Z"); // 01:30 on the 8th in Kyiv
 eq("slot: a run after midnight belongs to yesterday's 23:00", localDay(slotMoment(lateNight, "Europe/Kyiv", 23)!, "Europe/Kyiv"), "2026-12-07");
