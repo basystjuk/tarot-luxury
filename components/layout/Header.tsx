@@ -117,7 +117,7 @@ export default function Header({ snow, decor, festive, garland, logo }: {
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 flex items-center justify-between h-20">
           {/* Logo */}
-          <Link href={`/${language}`} className="flex flex-col items-center leading-none group">
+          <Link href={`/${language}`} className="flex shrink-0 flex-col items-center whitespace-nowrap leading-none group">
             <LogoName
               logo={logo}
               className="text-2xl tracking-wide text-[#1C1512] transition-colors group-hover:text-[#B8883A] group-hover:[--sheen-base:#B8883A]"
@@ -133,7 +133,8 @@ export default function Header({ snow, decor, festive, garland, logo }: {
           </Link>
 
           {/* Desktop Nav */}
-          <nav className="hidden lg:flex items-center gap-5 xl:gap-7">
+          {/* From xl only: at 1024–1279 seven links in uk/ru squeezed the logo onto two lines (W37). */}
+          <nav className="hidden xl:flex items-center gap-7">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
@@ -187,7 +188,7 @@ export default function Header({ snow, decor, festive, garland, logo }: {
             </button>
             <button
               onClick={() => setMenuOpen(true)}
-              className="lg:hidden -mr-2 sm:mr-0 p-2 text-[#1C1512] hover:text-[#B8883A] transition-colors"
+              className="xl:hidden -mr-2 sm:mr-0 p-2 text-[#1C1512] hover:text-[#B8883A] transition-colors"
               aria-label={t('header.menu.open')}
             >
               <Menu size={24} />
