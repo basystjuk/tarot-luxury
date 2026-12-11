@@ -20,15 +20,20 @@
  *   8. Local journal of the last 30 days with prune warning + per-day PNG.
  *   9. Card of the Week block (Monday 00:00 Kyiv).
  *  10. Today's reading, or a day of the journal, saved as a picture (_share-image.ts).
+ *  11. The deck and its back come from lib/tarot/deck.ts and components/tarot (W34): the same
+ *      cards as Banana Tarot, and the back the person picked in the form (Ellen Soul / Стандартна).
  */
 
 import { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
-import Image from "next/image";
 import { Sparkles, Share2, HelpCircle } from "lucide-react";
 import AnimatedSection from "@/components/ui/AnimatedSection";
 import GoldDivider from "@/components/ui/GoldDivider";
 import { useLanguage } from "@/hooks/useLanguage";
 import { TAROT_CARDS, getCardName, drawCard, type TarotCard } from "@/lib/data/tarot-cards";
+import { cardFace } from "@/lib/tarot/deck";
+import { FlipCard } from "@/components/tarot/FlipCard";
+import { CoverPicker } from "@/components/tarot/CoverPicker";
+import { useDeckCover } from "@/hooks/useDeckCover";
 import { TODAY_HINT_STYLE_ID } from "./_today-hint";
 import { canonReading } from "@/lib/data/tarot-canon";
 import { useCanon } from "@/hooks/useCanon";
@@ -46,8 +51,8 @@ import { track } from "@/lib/analytics/posthog";
 type Step = "form" | "breathing" | "reading" | "result";
 
 const RITUAL_MS = 3000;
+/** Css px; the height follows from the deck's ratio (lib/tarot/deck.ts). */
 const CARD_W  = 200;
-const CARD_H  = 352;
 const FLIP_MS = 800;
 /** How long the card lies face up before the page moves on to its text. */
 const REVEAL_HOLD_MS = 1200;
@@ -128,6 +133,7 @@ export default function DailyCardPage() {
   const [step, setStep]               = useState<Step>("form");
   const [flipped, setFlipped]         = useState(false);
   const canon = useCanon(language);
+  const [cover] = useDeckCover();
   const [reading, setReading]         = useState<HistoryReading | null>(null);
   const [classic, setClassic]         = useState<ClassicReason | null>(null);
   const [question, setQuestion]       = useState("");
@@ -414,6 +420,7 @@ export default function DailyCardPage() {
       suit: card.suit,
       reversed: cardReversed,
       has_question: question.trim().length > 0,
+      cover,
     });
 
     // The card belongs to this day from the moment it is drawn: reloading the
@@ -540,7 +547,7 @@ export default function DailyCardPage() {
     return renderCardImage({
       tag: `Ellen Soul · ${t("title")}`,
       date: formatDay(p.day, lang),
-      cardSrc: p.card.image,
+      cardSrc: cardFace(p.card.index),
       reversed: p.reversed,
       cardName: getCardName(p.card, language),
       reversedTag: t("reversedTag"),
@@ -595,81 +602,18 @@ export default function DailyCardPage() {
   const classicText = card ? canon?.(card.nameEn, reversed) ?? null : null;
 
   const flipCard = (
-    <div ref={cardRef} className="daily-card-flip" style={{ perspective: "1200px", width: CARD_W, flexShrink: 0 }}>
-      <div
-        style={{
-          position: "relative",
-          width: CARD_W, height: CARD_H,
-          transformStyle: "preserve-3d",
-          transition: noTurn ? "none" : `transform ${FLIP_MS}ms cubic-bezier(0.4,0,0.2,1)`,
-          transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)",
-        }}
-      >
-        {/* Back face */}
-        <div
-          style={{
-            position: "absolute", inset: 0,
-            borderRadius: 16, overflow: "hidden",
-            border: "4px solid #C4A97A",
-            boxShadow: "0 20px 60px rgba(0,0,0,0.28), 0 0 0 1px rgba(196,169,122,0.18)",
-            backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden",
-          }}
-        >
-          <div style={{
-            width: "100%", height: "100%",
-            display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between",
-            padding: "24px 16px",
-            background: "linear-gradient(160deg,#4A2E08 0%,#7A5018 20%,#C4A250 50%,#7A5018 80%,#4A2E08 100%)",
-          }}>
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, width: "100%" }}>
-              <div style={{ width: "76%", borderTop: "2px solid rgba(255,238,180,0.65)" }} />
-              <div style={{ width: "52%", borderTop: "1px solid rgba(255,238,180,0.4)" }} />
-            </div>
-            <div style={{ textAlign: "center" }}>
-              <div style={{
-                width: 64, height: 64, borderRadius: "50%",
-                background: "rgba(0,0,0,0.18)", border: "2px solid rgba(255,238,180,0.55)",
-                display: "flex", alignItems: "center", justifyContent: "center",
-                margin: "0 auto 14px",
-              }}>
-                <span style={{ color: "#FFF8E7", fontSize: 30 }}>✦</span>
-              </div>
-              <p style={{ color: "rgba(255,240,190,0.88)", fontSize: 9, letterSpacing: "0.32em", textTransform: "uppercase", fontWeight: 500 }}>
-                Ellen Soul
-              </p>
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, width: "100%" }}>
-              <div style={{ width: "52%", borderBottom: "1px solid rgba(255,238,180,0.4)" }} />
-              <div style={{ width: "76%", borderBottom: "2px solid rgba(255,238,180,0.65)" }} />
-            </div>
-          </div>
-        </div>
-
-        {/* Front face — rotated 180° if drawn reversed */}
-        {card && (
-          <div
-            style={{
-              position: "absolute", inset: 0,
-              borderRadius: 16, overflow: "hidden",
-              border: "4px solid #C4A97A",
-              boxShadow: "0 20px 60px rgba(0,0,0,0.32)",
-              backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden",
-              transform: "rotateY(180deg)",
-              background: "#F5F0E8",
-            }}
-          >
-            <div style={{
-              position: "relative",
-              width: "100%", height: "100%",
-              transform: reversed ? "rotate(180deg)" : "none",
-              transition: "transform 600ms ease",
-            }}>
-              <Image src={card.image} alt={card.nameEn} fill className="object-contain" sizes="200px" priority />
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
+    <FlipCard
+      ref={cardRef}
+      className="daily-card-flip"
+      index={card ? card.index : null}
+      flipped={flipped}
+      reversed={reversed}
+      instant={noTurn}
+      width={CARD_W}
+      durationMs={FLIP_MS}
+      alt={card ? getCardName(card, language) : ""}
+      eager
+    />
   );
 
   return (
@@ -735,6 +679,8 @@ export default function DailyCardPage() {
                       <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${withReversed ? "translate-x-5" : ""}`} />
                     </button>
                   </div>
+
+                  <CoverPicker className="pt-1" />
                 </div>
               </AnimatedSection>
             )}

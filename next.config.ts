@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import deck from "./lib/tarot/deck.json";
 
 // ── PostHog defaults baked at build time ────────────────────────────────────
 // `NEXT_PUBLIC_*` env vars are inlined into the client bundle by design and
@@ -46,6 +47,14 @@ const nextConfig: NextConfig = {
   },
   reactStrictMode: true,
   compress: true,
+  // The deck before 2026-12-11 lay in /tarot/NN.webp (and unused NN.jpg). Tabs opened before the
+  // release and links from search still ask for those files: they get the same card of the
+  // site's deck now (lib/tarot/deck.ts).
+  async redirects() {
+    return [
+      { source: "/tarot/:card(\\d{2}).:ext(webp|jpg)", destination: `/tarot/${deck.id}/:card.webp`, permanent: true },
+    ];
+  },
   // Reverse-proxy PostHog through /ingest so ad-blockers don't strip
   // analytics requests. The SDK is configured with `api_host: "/ingest"`,
   // so all event POSTs hit our own origin and we forward them to PostHog

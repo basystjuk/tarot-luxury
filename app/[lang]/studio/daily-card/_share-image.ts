@@ -7,7 +7,11 @@
  * broke, the question ran past its frame, the buttons covered the affirmation, the footer was
  * cut and the fonts were the phone's own. This picture is the same on every phone and
  * computer: the site's fonts, no buttons, 1080 px wide and as tall as its text needs.
+ * The card is drawn by `lib/tarot/canvas.ts`, the same as in Banana Tarot's pictures.
  */
+
+import { drawCard } from "@/lib/tarot/canvas";
+import { cardHeight } from "@/lib/tarot/deck";
 
 export interface ImageBlock {
   label: string;
@@ -19,7 +23,7 @@ export interface CardImageInput {
   tag: string;
   /** The card's day, in words. */
   date: string;
-  /** The card's face, `/tarot/NN.webp`. */
+  /** The card's face: `cardFace(index)` of lib/tarot/deck.ts. */
   cardSrc: string;
   reversed: boolean;
   cardName: string;
@@ -158,32 +162,6 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, width: number): strin
     });
 }
 
-function drawCard(ctx: CanvasRenderingContext2D, img: HTMLImageElement | null, x: number, y: number, w: number, h: number, reversed: boolean) {
-  ctx.save();
-  ctx.shadowColor = "rgba(28,21,18,0.28)";
-  ctx.shadowBlur = 40;
-  ctx.shadowOffsetY = 18;
-  ctx.fillStyle = C.cream50;
-  roundRect(ctx, x, y, w, h, 18);
-  ctx.fill();
-  ctx.restore();
-  if (img) {
-    ctx.save();
-    roundRect(ctx, x, y, w, h, 18);
-    ctx.clip();
-    if (reversed) {
-      ctx.translate(x + w / 2, y + h / 2);
-      ctx.rotate(Math.PI);
-      ctx.drawImage(img, -w / 2, -h / 2, w, h);
-    } else ctx.drawImage(img, x, y, w, h);
-    ctx.restore();
-  }
-  ctx.strokeStyle = C.sand400;
-  ctx.lineWidth = 5;
-  roundRect(ctx, x, y, w, h, 18);
-  ctx.stroke();
-}
-
 /**
  * Lays the picture out from `top` and returns its height. With `draw` false it only measures,
  * so the canvas can be made exactly as tall as the text needs.
@@ -236,7 +214,7 @@ function compose(ctx: CanvasRenderingContext2D, input: CardImageInput, f: Fonts,
   // The card, in a soft golden glow.
   y += 40;
   const cw = 300;
-  const ch = card ? Math.round((cw * card.naturalHeight) / card.naturalWidth) : 516;
+  const ch = Math.round(cardHeight(cw));
   if (draw) {
     const cy = y + ch / 2;
     const glow = ctx.createRadialGradient(W / 2, cy, 40, W / 2, cy, 640);
@@ -244,7 +222,7 @@ function compose(ctx: CanvasRenderingContext2D, input: CardImageInput, f: Fonts,
     glow.addColorStop(1, "rgba(212,168,83,0)");
     ctx.fillStyle = glow;
     ctx.fillRect(0, cy - 640, W, 1280);
-    drawCard(ctx, card, (W - cw) / 2, y, cw, ch, input.reversed);
+    drawCard(ctx, card, (W - cw) / 2, y, cw, { reversed: input.reversed });
   }
   y += ch + 44;
 

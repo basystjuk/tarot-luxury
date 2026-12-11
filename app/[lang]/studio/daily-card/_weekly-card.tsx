@@ -15,8 +15,8 @@
  */
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import { TAROT_CARDS, getCardName, drawCard } from "@/lib/data/tarot-cards";
+import { CardFace } from "@/components/tarot/CardFace";
 import { STUDIO_ZONE } from "@/lib/time/day";
 import { useCanon } from "@/hooks/useCanon";
 import { track } from "@/lib/analytics/posthog";
@@ -165,12 +165,13 @@ export function WeeklyCard({ language }: Props) {
       </div>
 
       <div className="flex items-start gap-4 flex-wrap sm:flex-nowrap">
-        <div
-          className="flex-shrink-0 rounded-xl overflow-hidden border-2 border-[#C4A97A]"
-          style={{ width: 120, height: 210, background: "#F5F0E8", transform: draw.reversed ? "rotate(180deg)" : "none" }}
-        >
-          <Image src={card.image} alt={card.nameEn} width={120} height={210} className="object-contain" priority />
-        </div>
+        <CardFace
+          index={card.index}
+          reversed={draw.reversed}
+          alt={getCardName(card, language)}
+          variant="framed"
+          className="w-[120px]"
+        />
         <div className="flex-1 min-w-0">
           <p className="text-base text-[#B8883A]" style={{ fontFamily: "var(--font-cormorant)", fontWeight: 500 }}>
             {getCardName(card, language)}
