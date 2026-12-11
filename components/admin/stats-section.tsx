@@ -12,7 +12,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useSelectedLayoutSegment } from "next/navigation";
 import { BarChart3, ChartLine, Inbox, RefreshCw } from "lucide-react";
-import { lastDays, type StatsRange } from "@/lib/analytics/stats-period";
+import { DEFAULT_PERIOD_DAYS, lastDays, type StatsRange } from "@/lib/analytics/stats-period";
 import { cn } from "@/lib/utils";
 import { ExcludeBrowser } from "./exclude-browser";
 import { Button, PageHeader, SectionTabs } from "./ui";
@@ -68,7 +68,7 @@ export function StatsSection({ children }: { children: ReactNode }) {
   const segment = useSelectedLayoutSegment();
   const current = STATS_TABS.find((t) => t.id === segment)?.id ?? null;
 
-  const [range, setRangeState] = useState<StatsRange>(() => lastDays(30));
+  const [range, setRangeState] = useState<StatsRange>(() => lastDays(DEFAULT_PERIOD_DAYS));
   const [attempt, setAttempt] = useState(0);
   const [tabs, setTabs] = useState<Partial<Record<StatsTabId, StatsTabInfo>>>({});
 

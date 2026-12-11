@@ -5,7 +5,7 @@
 import { existsSync, readFileSync, readdirSync } from "fs";
 import { join } from "path";
 import {
-  STATS_SINCE, addDays, bucketsOf, dayStartUnix, daysIn, lastDays, parseRange, percents, shiftRange, unevenColumns, unitOf, type StatsRange,
+  DEFAULT_PERIOD_DAYS, STATS_SINCE, addDays, bucketsOf, dayStartUnix, daysIn, lastDays, parseRange, percents, shiftRange, unevenColumns, unitOf, type StatsRange,
 } from "../analytics/stats-period";
 import { TEST_DEVICES, TOOL_VIEW_GAP, excludedDevices, shapeStats, statsQueries } from "../analytics/tool-stats";
 import { TOOL_STATS, type Measure } from "../analytics/tool-stats-specs";
@@ -432,4 +432,23 @@ const TODAY = "2026-12-04";
   );
   const route = readFileSync(join(root, "app/api/admin/lead-stats/route.ts"), "utf8");
   ok("leads: only the admin can read them", route.includes("if (!isAdminRequest(req)) return adminUnauthorized();"));
+}
+
+// 11. Opening the statistics and browsers left out of them (owner, 2026-12-11)
+{
+  const root = process.cwd();
+  const section = readFileSync(join(root, "components/admin/stats-section.tsx"), "utf8");
+  ok(
+    "statistics open on «День» on every tab",
+    DEFAULT_PERIOD_DAYS === 1 && same(lastDays(DEFAULT_PERIOD_DAYS, TODAY), { from: TODAY, to: TODAY }) &&
+      section.includes("useState<StatsRange>(() => lastDays(DEFAULT_PERIOD_DAYS))") && !/lastDays\(\d+\)/.test(section),
+  );
+
+  const off = readFileSync(join(root, "lib/analytics/stats-off.ts"), "utf8");
+  ok(
+    "a browser left out sends nothing, even from a tab opened before the button",
+    /export function dropWhenStatsOff<T>\(event: T\): T \| null \{\s*return statsOffHere\(\) \? null : event;\s*\}/.test(off),
+  );
+  const client = readFileSync(join(root, "lib/analytics/posthog.ts"), "utf8");
+  ok("PostHog runs every event through that filter", /before_send: dropWhenStatsOff,/.test(client));
 }
